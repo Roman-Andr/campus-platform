@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../listings/presentation/components/food_time_left.dart';
+import 'assistant_gallery_view.dart';
 import 'assistant_photo_view.dart';
 import 'assistant_publication_view.dart';
 
@@ -19,6 +21,8 @@ class AssistantActionView extends StatefulWidget {
     this.onEdit,
     this.onReject,
     this.onRefresh,
+    this.onSelectGallery,
+    this.gallerySession,
     super.key,
   });
 
@@ -28,6 +32,8 @@ class AssistantActionView extends StatefulWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onReject;
   final VoidCallback? onRefresh;
+  final ValueChanged<List<String>>? onSelectGallery;
+  final CancelToken? gallerySession;
 
   @override
   State<AssistantActionView> createState() => _AssistantActionViewState();
@@ -89,6 +95,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
     };
     final data = card.parameters;
     final listingPreview = card.listingPreview;
+    final galleryAction = card.operation == 'edit_own_listing_gallery';
     final targetId = Uri.encodeComponent(card.targetId);
     final path = switch (card.operation) {
       'draft_message' => '/users/$targetId',
@@ -144,6 +151,14 @@ class _AssistantActionViewState extends State<AssistantActionView> {
             if (data.listingEdit case final preview?)
               _ListingEditDiff(preview: preview),
             Text(card.consequence),
+            if (state == ActionState.proposed && data.gallery != null)
+              AssistantGalleryView(
+                listingId: card.targetId,
+                preview: data.gallery!,
+                onSelect: widget.onSelectGallery,
+                session: widget.gallerySession,
+                onConfirm: widget.onConfirm,
+              ),
             if (status != null) Text(status),
             if (attachment && state == ActionState.confirmed)
               TextButton(
@@ -165,26 +180,29 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               Wrap(
                 spacing: CampusSpace.xs,
                 children: [
-                  FilledButton(
-                    onPressed:
-                        (listingEdit && data.listingEdit == null) ||
-                            (attachment &&
-                                (_loadedPhoto == null ||
-                                    _loadedPhoto != data.photoId))
-                        ? null
-                        : widget.onConfirm,
-                    child: Text(switch (card.operation) {
-                      'draft_message' => l10n.assistantActionSendDraft,
-                      'edit_own_listing_text' => l10n.assistantListingEditApply,
-                      _ when listingPreview != null =>
-                        l10n.assistantPublishListing,
-                      _ => l10n.assistantActionConfirm,
-                    }),
-                  ),
-                  TextButton(
-                    onPressed: widget.onEdit,
-                    child: Text(l10n.assistantActionEdit),
-                  ),
+                  if (!galleryAction)
+                    FilledButton(
+                      onPressed:
+                          (listingEdit && data.listingEdit == null) ||
+                              (attachment &&
+                                  (_loadedPhoto == null ||
+                                      _loadedPhoto != data.photoId))
+                          ? null
+                          : widget.onConfirm,
+                      child: Text(switch (card.operation) {
+                        'draft_message' => l10n.assistantActionSendDraft,
+                        'edit_own_listing_text' =>
+                          l10n.assistantListingEditApply,
+                        _ when listingPreview != null =>
+                          l10n.assistantPublishListing,
+                        _ => l10n.assistantActionConfirm,
+                      }),
+                    ),
+                  if (!galleryAction)
+                    TextButton(
+                      onPressed: widget.onEdit,
+                      child: Text(l10n.assistantActionEdit),
+                    ),
                   TextButton(
                     onPressed: widget.onReject,
                     child: Text(l10n.consentCancel),

@@ -61,6 +61,14 @@ class AssistantApi {
       );
     }
     return switch (decision) {
+      AssistantDecision.confirm
+          when card.operation == 'edit_own_listing_gallery' =>
+        _client.confirmAssistantGalleryEdit(
+          actionId: card.id,
+          options: options,
+          conversationId: conversationId,
+          cancelToken: cancel,
+        ),
       AssistantDecision.confirm when card.parameters.listingEdit != null =>
         _client.confirmAssistantListingEdit(
           actionId: card.id,

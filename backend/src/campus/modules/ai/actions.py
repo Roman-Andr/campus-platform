@@ -8,7 +8,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid7
 from zoneinfo import ZoneInfo
 
-from fastapi import Request
+from fastapi import Request, status
 from httpx2 import ASGITransport, AsyncClient
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from pydantic.json_schema import SkipJsonSchema
@@ -32,6 +32,14 @@ from campus.core.web.routing import (
     IDEMPOTENCY_KEY_HEADER,
     MemberActionDispatch,
     check_account_gates,
+)
+from campus.modules.ai.gallery import (
+    EDIT_GALLERY,
+    GALLERY_CHANGED,
+    GALLERY_UNAVAILABLE,
+    AssistantGalleryPreview,
+    GalleryProposal,
+    current_gallery,
 )
 from campus.modules.ai.listing_edit import (
     EDIT_LISTING,
@@ -77,6 +85,7 @@ ACTION_LABELS = {
     "cancel_my_listing_interaction": N_("Cancel my participation"),
     BOOK_RESOURCE: N_("Book this resource"),
     CANCEL_RESOURCE: N_("Cancel this resource booking"),
+    EDIT_GALLERY: N_("Edit my listing photos"),
     DRAFT: N_("Send this message"),
     ATTACH_PHOTO: N_("Attach this photo"),
     EDIT_LISTING: N_("Edit my listing"),
@@ -99,6 +108,7 @@ CONSEQUENCES = {
     ),
     BOOK_RESOURCE: N_("The selected slots are reserved for you."),
     CANCEL_RESOURCE: N_("All slots in this booking will be released."),
+    EDIT_GALLERY: N_("Choose photos yourself, then confirm the displayed gallery."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
     ATTACH_PHOTO: N_("People who can see this listing will be able to see this photo."),
     EDIT_LISTING: N_("Only the title and description shown here can change."),
@@ -177,6 +187,9 @@ class AssistantActionParameters(BaseModel):
     timezone: str | None = None
     interaction_id: UUID | None = None
     photo_id: UUID | None = None
+    gallery: AssistantGalleryPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     listing_edit: AssistantListingEditPreview | SkipJsonSchema[None] = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -260,7 +273,12 @@ async def actions_by_turn(
         ):
             stale = as_domain_error(
                 request,
-                ProblemError(EDIT_STALE if row.operation == EDIT_LISTING else CHANGED),
+                ProblemError(
+                    {
+                        EDIT_GALLERY: GALLERY_CHANGED,
+                        EDIT_LISTING: EDIT_STALE,
+                    }.get(row.operation, CHANGED)
+                ),
             ).problem
             card = card.model_copy(
                 update={"state": ActionState.EXPIRED, "failure_text": stale.detail}
@@ -360,20 +378,28 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
         "create_chat",
         "send_message",
         "get_listing",
+        "set_listing_photos",
         "edit_listing",
         "get_booking_resource",
         "get_public_profile",
-    } - {DRAFT, EDIT_LISTING}
+    } - {DRAFT, EDIT_GALLERY, EDIT_LISTING}
     operations = {
         data["operationId"]: _operation(method, path, data, document)
         for path, entry in document["paths"].items()
         for method, data in entry.items()
-        if method in {"get", "post", "patch"}
+        if method in {"get", "post", "put", "patch"}
         and data.get("operationId") in needed
+        and (method != "put" or data["operationId"] == "set_listing_photos")
         and (method != "patch" or data["operationId"] == "edit_listing")
     }
     if operations.keys() != needed:
         raise RuntimeError("Assistant domain operations are missing from OpenAPI")
+    gallery = operations["set_listing_photos"]
+    if (
+        gallery.method != "put"
+        or gallery.path != "/api/v1/listings/{listing_id}/photos"
+    ):
+        raise RuntimeError("Invalid assistant gallery domain operation")
     return operations
 
 
@@ -433,7 +459,12 @@ def _publication_operation(name: str, op: Operation) -> Operation:
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
-    for name in ACTION_LABELS.keys() - {ATTACH_PHOTO, DRAFT, EDIT_LISTING}:
+    for name in ACTION_LABELS.keys() - {
+        ATTACH_PHOTO,
+        DRAFT,
+        EDIT_GALLERY,
+        EDIT_LISTING,
+    }:
         op = operations[name]
         if name == CANCEL_RESOURCE:
             valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
@@ -551,6 +582,14 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             "additionalProperties": False,
         },
     )
+    catalog[EDIT_GALLERY] = Operation(
+        "",
+        "",
+        "Open the user's own listing gallery for manual photo selection. "
+        "Pass only the exact listing ID. The user selects thumbnails and reviews "
+        "the new order. Do not resolve visual descriptions or choose photos.",
+        GalleryProposal.model_json_schema(),
+    )
     catalog[EDIT_LISTING] = Operation(
         "",
         "",
@@ -646,6 +685,8 @@ class MemberDomain:
                 if (value := response.headers.get("Retry-After"))
                 else None,
             )
+        if response.status_code == status.HTTP_204_NO_CONTENT:
+            return {}
         result: dict[str, Any] = response.json()
         return result
 
@@ -701,8 +742,22 @@ class MemberDomain:
             return
 
         path = {"listing_id": str(action.target_id)}
+        if action.operation == EDIT_GALLERY:
+            preview = AssistantGalleryPreview.model_validate(
+                action.parameters["gallery"]
+            )
+            if preview.after is None:
+                raise ProblemError(GALLERY_CHANGED)
+            await self.call(
+                session,
+                action.id,
+                "set_listing_photos",
+                path,
+                {"file_ids": [str(photo) for photo in preview.after]},
+            )
+            return
         if action.operation == EDIT_LISTING:
-            preview = AssistantListingEditPreview.model_validate(
+            edit_preview = AssistantListingEditPreview.model_validate(
                 action.parameters["listing_edit"]
             )
             await self.call(
@@ -710,7 +765,7 @@ class MemberDomain:
                 action.id,
                 "edit_listing",
                 path,
-                {**preview.after.model_dump(), "version": action.target_version},
+                {**edit_preview.after.model_dump(), "version": action.target_version},
             )
             return
         body = dict(action.parameters)
@@ -864,7 +919,7 @@ class Proposals:
                     )
                     # Cancellation needs the checked booking snapshot for the
                     # card; _prepare already called the domain endpoint for it.
-                    if name not in (CANCEL_RESOURCE, ATTACH_PHOTO):
+                    if name not in {CANCEL_RESOURCE, ATTACH_PHOTO, EDIT_GALLERY}:
                         await self.domain.execute(session, action)
                     await session.flush()
                 finally:
@@ -993,17 +1048,10 @@ class Proposals:
             target_id = UUID(arguments["listing_id"])
             listing = await self.domain.lock_listing(session, key, target_id)
             label, version = listing["title"], listing["version"]
-            parameters = (
-                _listing_edit_parameters(
-                    arguments, listing, self.principal.user_id, aliases
-                )
-                if name == EDIT_LISTING
-                else _listing_parameters(self.request, name, arguments, listing)
+            parameters = await self._prepare_listing_parameters(
+                session, name, arguments, aliases, listing=listing
             )
-            if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
-                parameters["food_expires_at"] = deadline
-                if name == "reserve_giveaway":
-                    expires_at = min(expires_at, datetime.fromisoformat(deadline))
+            expires_at = _listing_action_expiry(name, parameters, expires_at)
         return AssistantAction(
             id=key,
             operation=name,
@@ -1014,6 +1062,34 @@ class Proposals:
             expires_at=expires_at,
             state=ActionState.PROPOSED,
         )
+
+    async def _prepare_listing_parameters(
+        self,
+        session: AsyncSession,
+        name: str,
+        arguments: dict[str, Any],
+        aliases: Pseudonyms,
+        *,
+        listing: dict[str, Any],
+    ) -> dict[str, Any]:
+        if name == EDIT_GALLERY:
+            photos = await current_gallery(session, listing, self.principal.user_id)
+            if not photos:
+                raise ProblemError(GALLERY_UNAVAILABLE)
+            parameters = {
+                "gallery": AssistantGalleryPreview(before=photos).model_dump(
+                    mode="json"
+                )
+            }
+        elif name == EDIT_LISTING:
+            parameters = _listing_edit_parameters(
+                arguments, listing, self.principal.user_id, aliases
+            )
+        else:
+            parameters = _listing_parameters(self.request, name, arguments, listing)
+        if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
+            parameters["food_expires_at"] = deadline
+        return parameters
 
     async def _clarify(self, arguments: dict[str, Any], aliases: Pseudonyms) -> str:
         self.clarifications += 1
@@ -1110,6 +1186,14 @@ def _listing_edit_parameters(
     }
 
 
+def _listing_action_expiry(
+    name: str, parameters: dict[str, Any], expires_at: datetime
+) -> datetime:
+    if name == "reserve_giveaway" and (deadline := parameters.get("food_expires_at")):
+        return min(expires_at, datetime.fromisoformat(deadline))
+    return expires_at
+
+
 def _listing_parameters(
     request: Request, name: str, arguments: dict[str, Any], listing: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1181,6 +1265,18 @@ def expire_action(row: AssistantAction, exc: DomainError) -> None:
     row.failure = exc.problem.model_dump(mode="json")
 
 
+async def check_gallery_snapshot(
+    session: AsyncSession, row: AssistantAction, owner: UUID, target: dict[str, Any]
+) -> AssistantGalleryPreview:
+    preview = AssistantGalleryPreview.model_validate(row.parameters["gallery"])
+    if (
+        target["version"] != row.target_version
+        or await current_gallery(session, target, owner) != preview.before
+    ):
+        raise ProblemError(GALLERY_CHANGED)
+    return preview
+
+
 async def _check_confirmation_target(
     domain: MemberDomain, session: AsyncSession, row: AssistantAction
 ) -> None:
@@ -1189,12 +1285,16 @@ async def _check_confirmation_target(
             raise ProblemError(EDIT_STALE)
         if row.operation == ATTACH_PHOTO:
             raise ProblemError(CHANGED)
+        if row.operation == EDIT_GALLERY:
+            raise ProblemError(GALLERY_CHANGED)
         return
     lock = (
         domain.lock_resource if row.operation == BOOK_RESOURCE else domain.lock_listing
     )
     target = await lock(session, row.id, row.target_id)
-    if row.operation == EDIT_LISTING:
+    if row.operation == EDIT_GALLERY:
+        await check_gallery_snapshot(session, row, domain.user_id, target)
+    elif row.operation == EDIT_LISTING:
         current = editable_listing(target, domain.user_id)
         before = AssistantListingEditPreview.model_validate(
             row.parameters["listing_edit"]

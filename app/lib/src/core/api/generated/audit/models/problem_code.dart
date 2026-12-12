@@ -26,6 +26,10 @@ enum ProblemCodeValue {
   assistantCleared("assistant-cleared"),
   assistantConversationLimit("assistant-conversation-limit"),
   assistantEventFull("assistant-event-full"),
+  assistantGalleryChanged("assistant-gallery-changed"),
+  assistantGallerySelectionInvalid("assistant-gallery-selection-invalid"),
+  assistantGallerySelectionLocked("assistant-gallery-selection-locked"),
+  assistantGalleryUnavailable("assistant-gallery-unavailable"),
   assistantListingEditChanged("assistant-listing-edit-changed"),
   assistantListingEditUnavailable("assistant-listing-edit-unavailable"),
   assistantPhotoNotAttached("assistant-photo-not-attached"),
@@ -378,6 +382,18 @@ sealed class ProblemCode {
   );
   static const assistantEventFull = ProblemCodeKnown(
     ProblemCodeValue.assistantEventFull,
+  );
+  static const assistantGalleryChanged = ProblemCodeKnown(
+    ProblemCodeValue.assistantGalleryChanged,
+  );
+  static const assistantGallerySelectionInvalid = ProblemCodeKnown(
+    ProblemCodeValue.assistantGallerySelectionInvalid,
+  );
+  static const assistantGallerySelectionLocked = ProblemCodeKnown(
+    ProblemCodeValue.assistantGallerySelectionLocked,
+  );
+  static const assistantGalleryUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantGalleryUnavailable,
   );
   static const assistantListingEditChanged = ProblemCodeKnown(
     ProblemCodeValue.assistantListingEditChanged,
