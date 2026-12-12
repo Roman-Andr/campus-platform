@@ -2,6 +2,7 @@
 
 import 'action_state.dart';
 import 'assistant_action_parameters.dart';
+import 'assistant_listing_preview.dart';
 
 class AssistantActionCard {
   const AssistantActionCard({
@@ -18,6 +19,7 @@ class AssistantActionCard {
     required this.expiresAt,
     this.chatId,
     this.failureText,
+    this.listingPreview,
     this.additionalProperties = const {},
   });
 
@@ -37,6 +39,11 @@ class AssistantActionCard {
         chatId: json.containsKey("chat_id") ? json["chat_id"] as String? : null,
         failureText: json.containsKey("failure_text")
             ? json["failure_text"] as String?
+            : null,
+        listingPreview: json.containsKey("listing_preview")
+            ? AssistantListingPreview.fromJson(
+                json["listing_preview"] as Map<String, Object?>,
+              )
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -67,6 +74,8 @@ class AssistantActionCard {
 
   final String? failureText;
 
+  final AssistantListingPreview? listingPreview;
+
   static const _knownKeys = <String>{
     "id",
     "operation",
@@ -79,6 +88,7 @@ class AssistantActionCard {
     "expires_at",
     "chat_id",
     "failure_text",
+    "listing_preview",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -97,5 +107,7 @@ class AssistantActionCard {
     "expires_at": this.expiresAt.toUtc().toIso8601String(),
     if (this.chatId != null) "chat_id": this.chatId,
     if (this.failureText != null) "failure_text": this.failureText,
+    if (this.listingPreview != null)
+      "listing_preview": this.listingPreview?.toJson(),
   };
 }
