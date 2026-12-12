@@ -21,6 +21,7 @@ from campus.core.jobs import JobInfo
 from campus.core.storage import Storage
 from campus.modules.ai import assistant as assistant_routes
 from campus.modules.ai import gateway
+from campus.modules.ai.conversations import lock_assistant_owner
 from campus.modules.files import ASSISTANT_PHOTO, File
 from campus.modules.files.service import expire_photo, process_photo
 from campus.modules.identity import User
@@ -390,14 +391,13 @@ async def test_authenticated_upload_waiting_at_owner_lock_cannot_outlive_erasure
 ) -> None:
     auth = owner.auth
     storage_config(auth)
-    original_lock = assistant_routes.lock_assistant_owner
     reached: asyncio.Future[UUID] = asyncio.get_running_loop().create_future()
     resume = asyncio.Event()
 
     async def pause_after_authorization(session: AsyncSession, user_id: UUID) -> None:
         reached.set_result(user_id)
         await resume.wait()
-        await original_lock(session, user_id)
+        await lock_assistant_owner(session, user_id)
 
     monkeypatch.setattr(
         assistant_routes, "lock_assistant_owner", pause_after_authorization
@@ -413,7 +413,7 @@ async def test_authenticated_upload_waiting_at_owner_lock_cannot_outlive_erasure
     try:
         user_id = await asyncio.wait_for(reached, timeout=10)
         async with auth.app.state.session_factory.begin() as session:
-            await original_lock(session, user_id)
+            await lock_assistant_owner(session, user_id)
             await session.execute(
                 update(User).where(User.id == user_id).values(anonymized_at=clock.now())
             )
