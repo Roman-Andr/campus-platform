@@ -5451,6 +5451,30 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantShareReview": "Проверьте текст, прежде чем добавить его в черновик.",
+  "@assistantShareReview": {
+    "description": "Android text share draft review"
+  },
+  "assistantShareTooLong": "Два текста не помещаются вместе. Сначала сократите текущий черновик.",
+  "@assistantShareTooLong": {
+    "description": "The current draft plus shared text exceeds the limit"
+  },
+  "assistantShareAdd": "Добавить в черновик",
+  "@assistantShareAdd": {
+    "description": "Append the shared text to the current assistant draft"
+  },
+  "assistantShareKeep": "Оставить черновик как есть",
+  "@assistantShareKeep": {
+    "description": "Discard the incoming shared text without changing the existing draft"
+  },
+  "assistantSharePhotoReview": "Проверьте фото перед добавлением в этот черновик.",
+  "@assistantSharePhotoReview": {},
+  "assistantSharePhotoName": "Полученное фото",
+  "@assistantSharePhotoName": {},
+  "assistantShareNoPhotoSlot": "В черновике нет места для этого фото.",
+  "@assistantShareNoPhotoSlot": {},
+  "assistantSharePhotoBusy": "Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».",
+  "@assistantSharePhotoBusy": {},
   "assistantPinLimit": "Открепите одно сообщение в этом диалоге, чтобы закрепить другое.",
   "@assistantPinLimit": {},
   "assistantPinnedMessages": "Закреплённые сообщения",
@@ -5676,10 +5700,36 @@
   "@assistantConversationDiscardPrompt": {},
   "assistantConversationDiscard": "Удалить черновик",
   "@assistantConversationDiscard": {},
+  "assistantTemporaryTitle": "Временный чат",
+  "@assistantTemporaryTitle": {},
+  "assistantTemporaryEnd": "Завершить временный чат",
+  "@assistantTemporaryEnd": {},
+  "assistantTemporaryNotice": "Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.",
+  "@assistantTemporaryNotice": {},
   "assistantReadCall": "Функция чтения: {name}",
   "@assistantReadCall": {"placeholders": {"name": {"type": "String"}}},
   "assistantListing": "Открыть объявление",
   "@assistantListing": {},
+  "assistantListingEditBefore": "Было",
+  "@assistantListingEditBefore": {
+    "description": "Heading for the original text in a listing edit preview"
+  },
+  "assistantListingEditAfter": "Станет",
+  "@assistantListingEditAfter": {
+    "description": "Heading for the proposed replacement text in a listing edit preview"
+  },
+  "assistantListingEditTitle": "Название",
+  "@assistantListingEditTitle": {
+    "description": "Title field in a listing edit preview"
+  },
+  "assistantListingEditDescription": "Описание",
+  "@assistantListingEditDescription": {
+    "description": "Description field in a listing edit preview"
+  },
+  "assistantListingEditApply": "Применить изменения",
+  "@assistantListingEditApply": {
+    "description": "Button to apply the exact listing edit preview"
+  },
   "assistantActionConfirm": "Подтвердить",
   "@assistantActionConfirm": {},
   "assistantPublishListing": "Опубликовать",

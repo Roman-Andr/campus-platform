@@ -5797,6 +5797,35 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantCopyCode => 'Копировать код';
 
   @override
+  String get assistantShareReview =>
+      'Проверьте текст, прежде чем добавить его в черновик.';
+
+  @override
+  String get assistantShareTooLong =>
+      'Два текста не помещаются вместе. Сначала сократите текущий черновик.';
+
+  @override
+  String get assistantShareAdd => 'Добавить в черновик';
+
+  @override
+  String get assistantShareKeep => 'Оставить черновик как есть';
+
+  @override
+  String get assistantSharePhotoReview =>
+      'Проверьте фото перед добавлением в этот черновик.';
+
+  @override
+  String get assistantSharePhotoName => 'Полученное фото';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'В черновике нет места для этого фото.';
+
+  @override
+  String get assistantSharePhotoBusy =>
+      'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».';
+
+  @override
   String get assistantPinLimit =>
       'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.';
 
@@ -6119,12 +6148,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantConversationDiscard => 'Удалить черновик';
 
   @override
+  String get assistantTemporaryTitle => 'Временный чат';
+
+  @override
+  String get assistantTemporaryEnd => 'Завершить временный чат';
+
+  @override
+  String get assistantTemporaryNotice =>
+      'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.';
+
+  @override
   String assistantReadCall(String name) {
     return 'Функция чтения: $name';
   }
 
   @override
   String get assistantListing => 'Открыть объявление';
+
+  @override
+  String get assistantListingEditBefore => 'Было';
+
+  @override
+  String get assistantListingEditAfter => 'Станет';
+
+  @override
+  String get assistantListingEditTitle => 'Название';
+
+  @override
+  String get assistantListingEditDescription => 'Описание';
+
+  @override
+  String get assistantListingEditApply => 'Применить изменения';
 
   @override
   String get assistantActionConfirm => 'Подтвердить';

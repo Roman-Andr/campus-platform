@@ -105,6 +105,10 @@ dialogues:
         listings: [*books]
         cards: [{tool: attach_assistant_photo, args: {listing_id: *books, photo_id: *selected_book_photo}}]
         sample_answer: "Проверьте фото и подтвердите прикрепление."
+      - prompt: "Измени название моего объявления об учебниках на «Учебники по математике»."
+        calls:
+          - {tool: edit_own_listing_text, args: {listing_id: *books, title: "Учебники по математике"}, omit_args: [description]}
+        cards: [{tool: edit_own_listing_text, args: {listing_id: *books, title: "Учебники по математике"}}]
   - id: my-bookings
     turns:
       - prompt: "Какие вещи забронированы на моё имя?"

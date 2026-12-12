@@ -4,18 +4,17 @@ class AttachmentApproval {
   const AttachmentApproval({
     required this.conversationId,
     required this.photoId,
-    this.additionalProperties = const {},
   });
 
-  factory AttachmentApproval.fromJson(Map<String, Object?> json) =>
-      AttachmentApproval(
-        conversationId: json["conversation_id"] as String,
-        photoId: json["photo_id"] as String,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory AttachmentApproval.fromJson(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
+    return AttachmentApproval(
+      conversationId: json["conversation_id"] as String,
+      photoId: json["photo_id"] as String,
+    );
+  }
 
   final String conversationId;
 
@@ -23,11 +22,7 @@ class AttachmentApproval {
 
   static const _knownKeys = <String>{"conversation_id", "photo_id"};
 
-  final Map<String, Object?> additionalProperties;
-
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "conversation_id": this.conversationId,
     "photo_id": this.photoId,
   };

@@ -13,6 +13,7 @@ from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage
 from campus.core.storage import Storage
 from campus.modules.ai import photo_assignment
+from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.models import AssistantTurn
 from campus.modules.ai.photo_assignment import (
     ATTACH_JOB,
@@ -22,7 +23,15 @@ from campus.modules.ai.photo_assignment import (
 from campus.modules.files import ASSISTANT_PHOTO, File
 from campus.modules.identity import User
 from campus.modules.listings import Listing, ListingStatus
-from tests.test_assistant import URL, allow_actions, configure, headers_for, script
+from tests.test_assistant import (
+    URL,
+    allow_actions,
+    configure,
+    dialogue,
+    headers_for,
+    resolve,
+    script,
+)
 from tests.test_assistant_photos import photo_message, storage_config, upload
 from tests.test_listings import auth, borrower, owner, places, publish
 from tests.test_listings_help import help_request
@@ -326,3 +335,54 @@ async def test_non_live_listing_rejects_attachment_before_staging(
     assert await auth.db.get(File, UUID(card["id"])) is None
     unavailable = await propose(owner, listing["id"], [photo], monkeypatch)
     assert unavailable["actions"] == []
+
+
+async def test_photo_and_text_approvals_cannot_replay_each_others_cards(
+    owner: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    storage_config(owner.auth)
+    listing = await publish(owner)
+    photo = await upload(owner)
+    [attachment] = (await propose(owner, listing["id"], [photo], monkeypatch))[
+        "actions"
+    ]
+    conversation = (await owner.auth.client.get(URL, headers=owner.headers)).json()[
+        "conversation_id"
+    ]
+    script(
+        monkeypatch,
+        (EDIT_LISTING, {"listing_id": listing["id"], "title": "New exact title"}),
+    )
+    [text] = (await dialogue(owner, "Change the title"))["actions"]
+    wrong_text = await resolve(owner, attachment, "confirm-listing-edit")
+    assert wrong_text.status_code == 404, wrong_text.text
+    wrong_photo = await approval(owner, text["id"], photo, conversation)
+    assert wrong_photo.status_code == 404, wrong_photo.text
+    malformed = await owner.auth.client.post(
+        f"/api/v1/me/assistant/actions/{attachment['id']}/confirm-photo",
+        headers=headers_for(owner.headers),
+        json={
+            "photo_id": photo,
+            "conversation_id": conversation,
+            "listing_id": listing["id"],
+        },
+    )
+    assert malformed.status_code == 422, malformed.text
+    assert (
+        await owner.auth.db.scalar(
+            select(OutboxMessage.id).where(OutboxMessage.topic == ATTACH_JOB)
+        )
+        is None
+    )
+
+    confirmed = await approval(owner, attachment["id"], photo, conversation)
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["state"] == "confirmed"
+    refused = await resolve(owner, attachment, "confirm-listing-edit")
+    assert refused.status_code == 404, refused.text
+    mismatch = await approval(owner, attachment["id"], str(uuid4()), conversation)
+    assert mismatch.status_code == 404, mismatch.text
+    executed = await resolve(owner, text, "confirm-listing-edit")
+    assert executed.status_code == 200, executed.text
+    refused_replay = await approval(owner, text["id"], photo, conversation)
+    assert refused_replay.status_code == 404, refused_replay.text
