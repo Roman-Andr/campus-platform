@@ -115,6 +115,13 @@ class AssistantTurn(Entity):
             "id",
         ),
         Index("ix_ai_assistant_turn_created_at", "created_at"),
+        Index(
+            "ix_ai_assistant_turn_pinned_conversation",
+            "conversation_id",
+            postgresql_where=text(
+                "prompt_pinned_at IS NOT NULL OR answer_pinned_at IS NOT NULL"
+            ),
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(
@@ -124,6 +131,8 @@ class AssistantTurn(Entity):
     request_key: Mapped[UUID | None]
     prompt: Mapped[str] = mapped_column(Text)
     answer: Mapped[str | None] = mapped_column(Text)
+    prompt_pinned_at: Mapped[datetime | None]
+    answer_pinned_at: Mapped[datetime | None]
     tokens: Mapped[int | None] = mapped_column(BigInteger)
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")

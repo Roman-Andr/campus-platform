@@ -5801,6 +5801,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantCopyCode => 'Copy code';
 
   @override
+  String get assistantPinLimit =>
+      'Unpin a message in this conversation before pinning another one.';
+
+  @override
+  String get assistantPinnedMessages => 'Pinned messages';
+
+  @override
+  String get assistantPinMessage => 'Pin message';
+
+  @override
+  String get assistantUnpinMessage => 'Unpin message';
+
+  @override
+  String get assistantPinsLatest => 'Back to latest messages';
+
+  @override
+  String get assistantPinnedPhoto => 'Photo message';
+
+  @override
+  String get assistantPinnedReply => 'Assistant reply';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override
@@ -5898,6 +5920,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantSend => 'Send message';
+
+  @override
+  String get assistantStop => 'Stop response';
+
+  @override
+  String get assistantResponseStopped =>
+      'Response stopped. This partial answer is only shown here.';
+
+  @override
+  String get assistantEditAndRetry => 'Edit and retry';
 
   @override
   String get assistantSpeechPlay => 'Read answer aloud';

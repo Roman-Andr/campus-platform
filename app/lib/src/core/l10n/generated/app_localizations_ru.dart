@@ -5797,6 +5797,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantCopyCode => 'Копировать код';
 
   @override
+  String get assistantPinLimit =>
+      'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.';
+
+  @override
+  String get assistantPinnedMessages => 'Закреплённые сообщения';
+
+  @override
+  String get assistantPinMessage => 'Закрепить сообщение';
+
+  @override
+  String get assistantUnpinMessage => 'Открепить сообщение';
+
+  @override
+  String get assistantPinsLatest => 'К последним сообщениям';
+
+  @override
+  String get assistantPinnedPhoto => 'Сообщение с фото';
+
+  @override
+  String get assistantPinnedReply => 'Ответ ассистента';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override
@@ -5895,6 +5917,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantSend => 'Отправить сообщение';
+
+  @override
+  String get assistantStop => 'Остановить ответ';
+
+  @override
+  String get assistantResponseStopped =>
+      'Ответ остановлен. Этот фрагмент виден только здесь.';
+
+  @override
+  String get assistantEditAndRetry => 'Изменить и повторить';
 
   @override
   String get assistantSpeechPlay => 'Прочитать ответ вслух';

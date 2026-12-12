@@ -1,7 +1,7 @@
 """The private assistant dialogue and its Server-Sent Events transport."""
 
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing
 from datetime import timedelta
 from typing import Annotated, Literal
@@ -12,10 +12,10 @@ from anyio import CancelScope
 from fastapi import APIRouter, Header, Query, Request, Response
 from fastapi.sse import format_sse_event
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import Select, delete, func, select, update
+from sqlalchemy import Select, delete, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.responses import StreamingResponse
-from starlette.types import Send
+from starlette.types import Receive, Scope, Send
 
 from campus.core import clock
 from campus.core.anonymization import AccountAnonymized, on_account_anonymized
@@ -94,6 +94,8 @@ from campus.modules.ai.models import (
     AssistantConversation,
     AssistantTurn,
 )
+from campus.modules.ai.pins import AssistantPins, read_pins, retained_turns
+from campus.modules.ai.pins import router as pins_router
 from campus.modules.ai.policy import policy_row
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
@@ -231,6 +233,7 @@ class AssistantHistory(Page[AssistantExchange]):
     photo_limit: int = 0
     conversation_id: UUID | None = None
     conversation_title: str | None = None
+    pins: AssistantPins = Field(default_factory=lambda: AssistantPins(items=[]))
 
 
 class AssistantEvent(BaseModel):
@@ -247,19 +250,41 @@ class AssistantEvent(BaseModel):
 class AssistantStream(StreamingResponse):
     media_type = "text/event-stream"
 
-    def __init__(self, events: AsyncGenerator[bytes]) -> None:
-        self.events = events
+    def __init__(
+        self,
+        events: AsyncGenerator[bytes],
+        *,
+        abandon: Callable[[], Awaitable[None]] | None = None,
+    ) -> None:
+        self._abandon = abandon
+        self._opened = False
+        self.events = self._open(events) if abandon is not None else events
         super().__init__(
-            events,
+            self.events,
             headers={
                 "Cache-Control": "private, no-store",
                 "X-Accel-Buffering": "no",
             },
         )
 
+    async def _open(self, events: AsyncGenerator[bytes]) -> AsyncGenerator[bytes]:
+        self._opened = True
+        async with aclosing(events):
+            async for frame in events:
+                yield frame
+
     async def stream_response(self, send: Send) -> None:
         async with aclosing(self.events):
             await super().stream_response(send)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # A disconnect can fail the header send before the generator enters
+            # its own cleanup. The committed pending claim still needs release.
+            if not self._opened and self._abandon is not None:
+                await self._abandon()
 
 
 class AssistantStreamRoute(ApiRoute):
@@ -282,6 +307,7 @@ class AssistantStreamRoute(ApiRoute):
 
 router = api_router(tags=["Assistant"])
 router.include_router(conversations_router)
+router.include_router(pins_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 
 
@@ -327,9 +353,7 @@ def _completed(user_id: UUID, settings: Settings) -> Select[AssistantTurn]:
         select(AssistantTurn)
         .where(
             AssistantTurn.user_id == user_id,
-            AssistantTurn.answer.is_not(None),
-            AssistantTurn.created_at
-            > clock.now() - settings.assistant_history_retention,
+            *retained_turns(settings),
         )
         .order_by(AssistantTurn.created_at.desc(), AssistantTurn.id.desc())
     )
@@ -365,6 +389,7 @@ async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
     page: PageQuery,
     *,
     conversation_id: UUID | None = None,
+    anchor: UUID | None = None,
 ) -> AssistantHistory:
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
@@ -372,16 +397,29 @@ async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
     context = f"assistant:{principal.user_id}"
     if not conversation.is_default:
         context += f":{conversation.id}"
+    query = _completed(principal.user_id, settings).where(
+        AssistantTurn.conversation_id == conversation.id
+    )
+    if anchor is not None:
+        if page.cursor is not None:
+            raise ProblemError(VALIDATION_FAILED)
+        target = await session.scalar(query.where(AssistantTurn.id == anchor))
+        if target is None:
+            raise ProblemError(NOT_FOUND)
+        query = query.where(
+            tuple_(AssistantTurn.created_at, AssistantTurn.id)
+            <= tuple_(target.created_at, target.id)
+        )
     result = await paginate(
         session,
-        _completed(principal.user_id, settings).where(
-            AssistantTurn.conversation_id == conversation.id
-        ),
+        query,
         page,
         AssistantExchange,
         settings=settings,
         context=context,
     )
+    if anchor is not None and (not result.items or result.items[0].id != anchor):
+        raise ProblemError(NOT_FOUND)
     cards = await actions_by_turn(session, request, [item.id for item in result.items])
     return AssistantHistory(
         items=[
@@ -399,6 +437,7 @@ async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
         photo_limit=settings.assistant_photo_limit,
         conversation_id=conversation.id,
         conversation_title=conversation.title,
+        pins=await read_pins(session, settings, principal.user_id, conversation.id),
     )
 
 
@@ -596,7 +635,24 @@ async def send_assistant_message(
     )
     history = tuple((row.prompt, row.answer) for row in rows if row.answer is not None)
     await session.flush()
-    return AssistantStream(_answer(request, turn, settings, history, principal))
+    sessions: async_sessionmaker[AsyncSession] = request.app.state.session_factory
+    return AssistantStream(
+        _answer(request, turn, settings, history, principal),
+        abandon=lambda: _abandon_turn(sessions, turn.id),
+    )
+
+
+async def _abandon_turn(
+    sessions: async_sessionmaker[AsyncSession], turn_id: UUID
+) -> None:
+    with CancelScope(shield=True):
+        async with sessions.begin() as session:
+            await session.execute(
+                delete(AssistantTurn).where(
+                    AssistantTurn.id == turn_id,
+                    AssistantTurn.answer.is_(None),
+                )
+            )
 
 
 def _frame(event: AssistantEvent) -> bytes:
@@ -703,14 +759,7 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
         problem = ProblemError(INTERNAL_ERROR)
     finally:
         if not completed:
-            with CancelScope(shield=True):
-                async with sessions.begin() as session:
-                    await session.execute(
-                        delete(AssistantTurn).where(
-                            AssistantTurn.id == turn.id,
-                            AssistantTurn.answer.is_(None),
-                        )
-                    )
+            await _abandon_turn(sessions, turn.id)
     if problem is not None:
         yield _problem_frame(request, problem)
 

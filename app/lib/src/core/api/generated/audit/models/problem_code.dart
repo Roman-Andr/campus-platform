@@ -28,6 +28,7 @@ enum ProblemCodeValue {
   assistantEventFull("assistant-event-full"),
   assistantListingEditChanged("assistant-listing-edit-changed"),
   assistantListingEditUnavailable("assistant-listing-edit-unavailable"),
+  assistantPinLimit("assistant-pin-limit"),
   badRequest("bad_request"),
   blockSelf("block_self"),
   bookingAlreadyCancelled("booking_already_cancelled"),
@@ -381,6 +382,9 @@ sealed class ProblemCode {
   );
   static const assistantListingEditUnavailable = ProblemCodeKnown(
     ProblemCodeValue.assistantListingEditUnavailable,
+  );
+  static const assistantPinLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantPinLimit,
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);
