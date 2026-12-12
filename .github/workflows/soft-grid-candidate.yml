@@ -1,0 +1,60 @@
+name: Soft Grid candidate
+on:
+  push:
+    branches: [chore/373-redesign-acceptance]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 22f66ccd549f471e7adeda35309ba550730525af
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle*
+            app/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+      - name: Record source and verify inventory
+        run: |
+          git rev-parse HEAD | tee commit.txt
+          flutter --version | tee sdk.txt
+          python3 docs/design/redesign-v2/verify_inventory.py
+      - name: Build application profile for arm64
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --profile --target-platform android-arm64 -t lib/main.dart --no-pub \
+            --dart-define=CAMPUS_API_URL=https://campus.romanandr.ru \
+            --dart-define=CAMPUS_REALTIME_URL=wss://campus.romanandr.ru/connection/websocket
+          cp build/app/outputs/flutter-apk/app-profile.apk ..
+          cd ..
+          sha256sum app-profile.apk | tee apk.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: campus-profile-arm64-22f66ccd
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            commit.txt
+            sdk.txt
+            apk.sha256
+            app-profile.apk
+      - name: Retry release build after Maven 429
+        if: always()
+        working-directory: app
+        run: |
+          git rev-parse HEAD
+          flutter build apk --release
+          sha256sum build/app/outputs/flutter-apk/app-release.apk
