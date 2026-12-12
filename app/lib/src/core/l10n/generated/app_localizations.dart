@@ -10106,6 +10106,24 @@ abstract class AppLocalizations {
   /// **'Задайте ассистенту вопрос, чтобы начать диалог.'**
   String get assistantEmpty;
 
+  /// No description provided for @assistantStarterEvents.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что сегодня в кампусе?'**
+  String get assistantStarterEvents;
+
+  /// No description provided for @assistantStarterBookings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажи мои брони'**
+  String get assistantStarterBookings;
+
+  /// No description provided for @assistantStarterRoom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Найди свободную аудиторию'**
+  String get assistantStarterRoom;
+
   /// No description provided for @assistantSend.
   ///
   /// In ru, this message translates to:

@@ -5807,6 +5807,15 @@ class AppLocalizationsRu extends AppLocalizations {
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 
   @override
+  String get assistantStarterEvents => 'Что сегодня в кампусе?';
+
+  @override
+  String get assistantStarterBookings => 'Покажи мои брони';
+
+  @override
+  String get assistantStarterRoom => 'Найди свободную аудиторию';
+
+  @override
   String get assistantSend => 'Отправить сообщение';
 
   @override
