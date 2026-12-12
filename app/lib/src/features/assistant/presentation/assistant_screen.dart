@@ -314,7 +314,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ModalRoute.isCurrentOf(context) == false) {
         return;
       }
-      final file = await ref.read(assistantDocumentPickerProvider)();
+      final file = await ref.read(assistantDocumentPickerProvider)(
+        context.l10n.assistantDocumentTypes,
+      );
       if (file == null ||
           !mounted ||
           !ownsSession() ||

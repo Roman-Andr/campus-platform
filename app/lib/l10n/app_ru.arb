@@ -5627,6 +5627,8 @@
   "@assistantContextRemove": {"description": "Assistant context attachment control."},
   "assistantDocumentChoose": "Выбрать документ",
   "@assistantDocumentChoose": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentTypes": "Документы (PDF, DOCX, TXT)",
+  "@assistantDocumentTypes": {"description": "Native file-picker filter name for the three accepted document formats."},
   "assistantDocumentTooLarge": "Документ слишком большой для предпросмотра.",
   "@assistantDocumentTooLarge": {"description": "Assistant document preview or attachment control."},
   "assistantDocumentNoText": "Не удалось прочитать текст. У PDF со сканами может не быть текстового слоя.",

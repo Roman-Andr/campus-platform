@@ -5996,6 +5996,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantDocumentChoose => 'Choose a document';
 
   @override
+  String get assistantDocumentTypes => 'Documents (PDF, DOCX, TXT)';
+
+  @override
   String get assistantDocumentTooLarge =>
       'The document is too large to preview.';
 

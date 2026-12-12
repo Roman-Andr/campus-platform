@@ -591,7 +591,7 @@ _mount(
       campusApiProvider.overrideWithValue(CampusApi(dio)),
       if (picker != null) photoPickerProvider.overrideWithValue(picker),
       if (documentPreview != null) ...[
-        assistantDocumentPickerProvider.overrideWithValue(() async {
+        assistantDocumentPickerProvider.overrideWithValue((_) async {
           onDocumentPick?.call();
           return XFile.fromData(
             Uint8List.fromList([1, 2, 3]),

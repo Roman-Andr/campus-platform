@@ -5992,6 +5992,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantDocumentChoose => 'Выбрать документ';
 
   @override
+  String get assistantDocumentTypes => 'Документы (PDF, DOCX, TXT)';
+
+  @override
   String get assistantDocumentTooLarge =>
       'Документ слишком большой для предпросмотра.';
 

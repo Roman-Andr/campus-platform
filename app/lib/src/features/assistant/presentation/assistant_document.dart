@@ -11,27 +11,28 @@ import '../../../core/l10n/l10n.dart';
 
 const assistantDocumentMaxBytes = 5 * 1024 * 1024;
 
-final assistantDocumentPickerProvider = Provider<Future<XFile?> Function()>(
-  (ref) =>
-      () => openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(
-            label: 'PDF, DOCX, TXT',
-            extensions: ['pdf', 'docx', 'txt'],
-            mimeTypes: [
-              'application/pdf',
-              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-              'text/plain',
-            ],
-            uniformTypeIdentifiers: [
-              'com.adobe.pdf',
-              'org.openxmlformats.wordprocessingml.document',
-              'public.plain-text',
+final assistantDocumentPickerProvider =
+    Provider<Future<XFile?> Function(String label)>(
+      (ref) =>
+          (label) => openFile(
+            acceptedTypeGroups: [
+              XTypeGroup(
+                label: label,
+                extensions: const ['pdf', 'docx', 'txt'],
+                mimeTypes: const [
+                  'application/pdf',
+                  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                  'text/plain',
+                ],
+                uniformTypeIdentifiers: const [
+                  'com.adobe.pdf',
+                  'org.openxmlformats.wordprocessingml.document',
+                  'public.plain-text',
+                ],
+              ),
             ],
           ),
-        ],
-      ),
-);
+    );
 
 typedef AssistantDocumentPreviewer = Future<AssistantDocumentPreview> Function({
   required AssistantDocumentFormat fileFormat,
