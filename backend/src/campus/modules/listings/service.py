@@ -2703,6 +2703,17 @@ async def extend_reservation(
     await cancel_deadline(session, reservation_key(interaction.id))
 
 
+async def _reopen_busy_listing(
+    session: AsyncSession, listing: Listing, actor_id: UUID | None
+) -> bool:
+    """Release a busy listing's slot without returning expired listings to the feed."""
+    if listing.expires_at is not None and listing.expires_at <= clock.now():
+        await expire(session, listing)
+        return False
+    change_listing(session, listing, ListingStatus.ACTIVE, actor_id, "released")
+    return True
+
+
 async def release_reservation(
     session: AsyncSession,
     listing: Listing,
@@ -2725,11 +2736,7 @@ async def release_reservation(
     interaction.late_cancelled = False
     released = False
     if listing.status == ListingStatus.BUSY:
-        if listing.expires_at is not None and listing.expires_at <= clock.now():
-            await expire(session, listing)
-        else:
-            change_listing(session, listing, ListingStatus.ACTIVE, None, "released")
-            released = True
+        released = await _reopen_busy_listing(session, listing, None)
     else:
         listing.version += 1
     record(
@@ -3035,6 +3042,89 @@ async def claim_listing(  # noqa: PLR0913, PLR0917 - aggregate claim
     return False
 
 
+async def _update_listing_capacity(  # noqa: PLR0913, PLR0917 - transition context
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    target: InteractionStatus,
+    actor_id: UUID | None,
+    previous: str,
+    previous_stage: str | None,
+    *,
+    sanction_reason: str | None,
+) -> bool:
+    """Apply the listing-side state change and report whether to advance its queue."""
+    # A loan whose item is still with the borrower does not free its place:
+    # the listing must not offer an item that never came back.
+    outstanding_loan = (
+        listing.kind == "loan"
+        and previous_stage == LoanStage.ISSUED.value
+        and target in (InteractionStatus.NO_SHOW, InteractionStatus.CANCELLED)
+    )
+    claimed = await claim_listing(
+        session, listing, interaction, target, actor_id, previous
+    )
+    # A giveaway reservation makes the listing busy while still pending, so
+    # ending any interaction releases it. Help requests stay active while
+    # applications are pending and become busy only for the selected executor,
+    # whose refusal or cancellation returns the request to the reserve.
+    releases_slot = (
+        listing.kind not in RESERVE_SELECTION_KINDS
+        or previous == InteractionStatus.ACCEPTED
+    )
+    if listing.kind in SIGNUP_KINDS:
+        released = (
+            target == InteractionStatus.CANCELLED
+            and previous == InteractionStatus.ACCEPTED
+        )
+        if released:
+            listing.event_registered -= 1
+        listing.version += 1
+        return released
+    if (
+        listing.kind != "purchase"
+        and target
+        in (
+            InteractionStatus.REJECTED,
+            InteractionStatus.CANCELLED,
+            InteractionStatus.NO_SHOW,
+        )
+        and listing.status == ListingStatus.BUSY
+        and releases_slot
+        and not outstanding_loan
+    ):
+        return await _reopen_busy_listing(session, listing, actor_id)
+    if (
+        sanction_reason is not None
+        and listing.held_status == ListingStatus.BUSY
+        and releases_slot
+    ):
+        # Keep the reversible hold while releasing its reserved place.
+        listing.held_status = ListingStatus.ACTIVE
+        listing.version += 1
+    elif (
+        target == InteractionStatus.COMPLETED
+        and listing.kind != "purchase"
+        and (
+            listing.status == ListingStatus.BUSY
+            or (
+                listing.kind == LOST_AND_FOUND_KIND
+                and listing.status in (ListingStatus.ACTIVE, ListingStatus.EXPIRED)
+            )
+        )
+    ):
+        change_listing(session, listing, ListingStatus.COMPLETED, actor_id, "completed")
+        if listing.kind in RESERVE_SELECTION_KINDS:
+            reserve_reason = (
+                "help_completed" if listing.kind == "help" else "listing_completed"
+            )
+            await reject_pending(session, listing, reserve_reason)
+        await clear_waitlist(session, listing, "listing_completed")
+    elif not claimed:
+        listing.version += 1
+    return False
+
+
 async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     session: AsyncSession,
     listing: Listing,
@@ -3195,79 +3285,16 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         # the borrower and the warning flag must stay visible.
         if target != InteractionStatus.NO_SHOW:
             interaction.return_due_at = None
-    # A loan whose item is still with the borrower does not free its place:
-    # the listing must not offer an item that never came back.
-    outstanding_loan = (
-        listing.kind == "loan"
-        and previous_stage == LoanStage.ISSUED.value
-        and target in (InteractionStatus.NO_SHOW, InteractionStatus.CANCELLED)
+    released = await _update_listing_capacity(
+        session,
+        listing,
+        interaction,
+        target,
+        actor_id,
+        previous,
+        previous_stage,
+        sanction_reason=sanction_reason,
     )
-    claimed = await claim_listing(
-        session, listing, interaction, target, actor_id, previous
-    )
-    released = False
-    # A giveaway reservation makes the listing busy while still pending, so
-    # ending any interaction releases it. Help requests stay active while
-    # applications are pending and become busy only for the selected executor,
-    # whose refusal or cancellation returns the request to the reserve.
-    releases_slot = (
-        listing.kind not in RESERVE_SELECTION_KINDS
-        or previous == InteractionStatus.ACCEPTED
-    )
-    if listing.kind in SIGNUP_KINDS:
-        if (
-            target == InteractionStatus.CANCELLED
-            and previous == InteractionStatus.ACCEPTED
-        ):
-            listing.event_registered -= 1
-            released = True
-        listing.version += 1
-    elif (
-        listing.kind != "purchase"
-        and target
-        in (
-            InteractionStatus.REJECTED,
-            InteractionStatus.CANCELLED,
-            InteractionStatus.NO_SHOW,
-        )
-        and listing.status == ListingStatus.BUSY
-        and releases_slot
-        and not outstanding_loan
-    ):
-        # A deadline that has elapsed must not reintroduce a listing to the feed.
-        if listing.expires_at is not None and listing.expires_at <= clock.now():
-            await expire(session, listing)
-        else:
-            change_listing(session, listing, ListingStatus.ACTIVE, actor_id, "released")
-            released = True
-    elif (
-        sanction_reason is not None
-        and listing.held_status == ListingStatus.BUSY
-        and releases_slot
-    ):
-        # Keep the reversible hold while releasing its reserved place.
-        listing.held_status = ListingStatus.ACTIVE
-        listing.version += 1
-    elif (
-        target == InteractionStatus.COMPLETED
-        and listing.kind != "purchase"
-        and (
-            listing.status == ListingStatus.BUSY
-            or (
-                listing.kind == LOST_AND_FOUND_KIND
-                and listing.status in (ListingStatus.ACTIVE, ListingStatus.EXPIRED)
-            )
-        )
-    ):
-        change_listing(session, listing, ListingStatus.COMPLETED, actor_id, "completed")
-        if listing.kind in RESERVE_SELECTION_KINDS:
-            reserve_reason = (
-                "help_completed" if listing.kind == "help" else "listing_completed"
-            )
-            await reject_pending(session, listing, reserve_reason)
-        await clear_waitlist(session, listing, "listing_completed")
-    elif not claimed:
-        listing.version += 1
     event_details = dict(details or {})
     if target == InteractionStatus.CANCELLED:
         event_details["late"] = late
