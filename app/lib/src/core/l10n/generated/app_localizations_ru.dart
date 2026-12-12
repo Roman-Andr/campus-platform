@@ -5800,6 +5800,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantOpen => 'Открыть ассистента';
 
   @override
+  String get assistantPhotoAttach => 'Прикрепить фото';
+
+  @override
+  String get assistantPhoto => 'Прикреплённое фото';
+
+  @override
+  String get assistantPhotoUploading => 'Загрузка фотографий';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Не удалось загрузить фотографии. Повторите отправку или уберите файл.';
+
+  @override
   String get assistantPrompt => 'Сообщение ассистенту';
 
   @override

@@ -10094,6 +10094,30 @@ abstract class AppLocalizations {
   /// **'Открыть ассистента'**
   String get assistantOpen;
 
+  /// No description provided for @assistantPhotoAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить фото'**
+  String get assistantPhotoAttach;
+
+  /// No description provided for @assistantPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикреплённое фото'**
+  String get assistantPhoto;
+
+  /// No description provided for @assistantPhotoUploading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка фотографий'**
+  String get assistantPhotoUploading;
+
+  /// No description provided for @assistantPhotoFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
+  String get assistantPhotoFailed;
+
   /// No description provided for @assistantPrompt.
   ///
   /// In ru, this message translates to:

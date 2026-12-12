@@ -4,7 +4,10 @@ import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
+import 'package:campus/src/features/assistant/data/assistant_photos.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_photo_view.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -13,6 +16,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../helpers/fake_api.dart';
 import '../listings/fixtures.dart';
@@ -22,6 +26,7 @@ const _history = {
   'next_page': null,
   'provider_consent_required': false,
   'message_max_chars': 2000,
+  'photo_limit': 4,
 };
 
 const _exchange = {
@@ -230,6 +235,107 @@ void main() {
     expect(api.cleared, isTrue);
     expect(reply('Early reply'), findsNothing);
   });
+  testWidgets(
+    'previews and removes photos, retries upload, and sends photo alone',
+    (tester) async {
+      final api = _AssistantFixture();
+      final photos = _FakePhotos();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            assistantApiProvider.overrideWithValue(api),
+            assistantPhotosProvider.overrideWithValue(photos),
+            photoPickerProvider.overrideWithValue(_FakePicker()),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale('en'),
+            home: AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final attach = find.byTooltip('Attach photo');
+      await tester.tap(attach);
+      await tester.pumpAndSettle();
+      expect(find.text('picture.png'), findsOneWidget);
+      expect(photos.attempts, isEmpty);
+      await tester.tap(find.byTooltip('Remove photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('picture.png'), findsNothing);
+
+      await tester.tap(attach);
+      await tester.pumpAndSettle();
+      final send = find.byTooltip('Send message');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Could not upload the photos'),
+        findsOneWidget,
+      );
+      expect(find.text('picture.png'), findsOneWidget);
+      expect(api.prompts, isEmpty);
+
+      await tester.tap(send);
+      await tester.pump();
+      await tester.pump();
+      expect(photos.attempts.length, 2);
+      expect(identical(photos.attempts.first, photos.attempts.last), isTrue);
+      expect(api.prompts, ['']);
+      expect(api.sentPhotoIds, [
+        ['photo-1'],
+      ]);
+      api.finish(
+        AssistantExchange.fromJson({
+          ..._exchange,
+          'prompt': '',
+          'answer': '',
+          'listing_ids': <String>[],
+          'read_calls': <String>[],
+          'photo_ids': ['photo-1'],
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantPhotoView), findsOneWidget);
+      expect(find.text('picture.png'), findsNothing);
+    },
+  );
+}
+
+class _FakePicker implements PhotoPicker {
+  @override
+  bool get hasCamera => false;
+
+  @override
+  Future<XFile?> camera() async => null;
+
+  @override
+  Future<List<XFile>> gallery({required int limit}) async => [
+    XFile.fromData(
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX6cAAAAASUVORK5CYII=',
+      ),
+      name: 'picture.png',
+    ),
+  ];
+}
+
+class _FakePhotos implements AssistantPhotos {
+  final attempts = <AssistantPhotoDraft>[];
+
+  @override
+  Future<String> upload(AssistantPhotoDraft draft, CancelToken cancel) async {
+    attempts.add(draft);
+    if (attempts.length == 1) throw const AssistantPhotoRejected();
+    return 'photo-1';
+  }
+
+  @override
+  Future<AssistantPhotoOutput> get(String id, CancelToken cancel) async {
+    expect(id, 'photo-1');
+    throw const NetworkFailure();
+  }
 }
 
 class _AssistantFixture implements AssistantApi {
@@ -239,6 +345,7 @@ class _AssistantFixture implements AssistantApi {
   final decisions = <AssistantDecision>[];
   final _updates = StreamController<AssistantUpdate>();
   final prompts = <String>[];
+  final sentPhotoIds = <List<String>>[];
   bool cleared = false;
 
   void add(AssistantUpdate update) => _updates.add(update);
@@ -272,8 +379,14 @@ class _AssistantFixture implements AssistantApi {
   }
 
   @override
-  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+  }) {
     prompts.add(text);
+    sentPhotoIds.add(photoIds);
     return _updates.stream;
   }
 
