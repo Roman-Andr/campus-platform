@@ -5806,6 +5806,31 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantPrompt => 'Сообщение ассистенту';
 
   @override
+  String get assistantDictationStart => 'Диктовать на устройстве';
+
+  @override
+  String get assistantDictationStop => 'Остановить диктовку';
+
+  @override
+  String get assistantDictationProcessing => 'Обработка диктовки';
+
+  @override
+  String get assistantDictationUnavailable =>
+      'Диктовка на устройстве недоступна. Сообщение можно набрать вручную.';
+
+  @override
+  String get assistantDictationPermission =>
+      'Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.';
+
+  @override
+  String get assistantDictationNoSpeech =>
+      'Речь не распознана. Попробуйте ещё раз или наберите сообщение.';
+
+  @override
+  String get assistantDictationTooLong =>
+      'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.';
+
+  @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 
