@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
@@ -385,21 +386,38 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<bool> _resolve(
     AssistantActionCard card,
-    AssistantDecision decision,
-  ) async {
+    AssistantDecision decision, {
+    List<String>? galleryOrder,
+  }) async {
     if (_busy || !ref.read(networkStatusProvider)) return false;
     _start();
-    final key = '${card.id}/${decision.name}';
+    final key = galleryOrder == null
+        ? '${card.id}/${decision.name}'
+        : '${card.id}/gallery/${galleryOrder.join(",")}';
     try {
-      final result = await ref
-          .read(assistantApiProvider)
-          .resolve(
-            card,
-            decision,
-            _actionKeys.of(key),
-            _cancel,
-            conversationId: _activeConversation ?? widget.conversationId,
-          );
+      final conversationId = _activeConversation ?? widget.conversationId;
+      final result = galleryOrder == null
+          ? await ref
+                .read(assistantApiProvider)
+                .resolve(
+                  card,
+                  decision,
+                  _actionKeys.of(key),
+                  _cancel,
+                  conversationId: conversationId,
+                )
+          : await ref
+                .read(campusApiProvider)
+                .assistant
+                .selectAssistantGalleryOrder(
+                  actionId: card.id,
+                  conversationId: conversationId,
+                  body: GallerySelection(fileIds: galleryOrder),
+                  options: Options(
+                    headers: {idempotencyKeyHeader: _actionKeys.of(key)},
+                  ),
+                  cancelToken: _cancel,
+                );
       if (!mounted) return false;
       _actionKeys.done(key);
       setState(() {
@@ -412,6 +430,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           case 'cancel_resource_booking':
             ref.invalidate(myResourceBookingsProvider);
             ref.invalidate(resourceSlotsProvider);
+          case 'edit_own_listing_gallery':
+            refreshListings(ref);
           case 'draft_message':
             break;
           case 'publish_giveaway':
@@ -768,6 +788,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                   : () => _resolve(
                                       card,
                                       AssistantDecision.reject,
+                                    ),
+                              onSelectGallery: _busy || !online
+                                  ? null
+                                  : (order) => _resolve(
+                                      card,
+                                      AssistantDecision.confirm,
+                                      galleryOrder: order,
                                     ),
                               onEdit: canCompose
                                   ? () => _editAction(card)

@@ -1,0 +1,177 @@
+import 'dart:convert';
+
+import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/photos/photo_image.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
+import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fake_api.dart';
+
+const _conversation = 'named-gallery-thread';
+const _before = ['first', 'second', 'third'];
+const _after = ['second', 'first'];
+const _card = {
+  'id': 'gallery-card',
+  'operation': 'edit_own_listing_gallery',
+  'label': 'Edit my listing photos',
+  'target_id': 'my-listing',
+  'target_label': 'My lamp',
+  'consequence': 'Choose the photos yourself',
+  'state': 'proposed',
+  'expires_at': '2099-02-01T00:00:00Z',
+};
+
+Map<String, Object?> _parameters({List<String>? after}) => {
+  'gallery': {'before': _before, 'after': ?after},
+};
+
+FakeHttpAdapter _history() => FakeHttpAdapter()
+  ..reply(200, {
+    'conversation_id': _conversation,
+    'items': [
+      {
+        'id': 'turn-1',
+        'created_at': '2026-12-03T10:00:00Z',
+        'prompt': 'Change the cover',
+        'answer': 'Please choose the photo',
+        'tokens': 12,
+        'listing_ids': <String>[],
+        'read_calls': <String>[],
+        'actions': [
+          {..._card, 'parameters': _parameters()},
+        ],
+      },
+    ],
+    'next_page': null,
+    'provider_consent_required': false,
+    'message_max_chars': 2000,
+  });
+
+Widget _screen(FakeHttpAdapter adapter, List<String> current) {
+  final dio = Dio()..httpClientAdapter = adapter;
+  addTearDown(() => dio.close(force: true));
+  return ProviderScope(
+    overrides: [
+      campusApiProvider.overrideWithValue(CampusApi(dio)),
+      listingPhotosProvider('my-listing').overrideWith(
+        (_) async => [
+          for (final id in current)
+            PhotoOutput(
+              id: id,
+              url: 'https://example.invalid/$id',
+              previewUrl: 'https://example.invalid/$id/preview',
+              expiresAt: DateTime.utc(2099),
+            ),
+        ],
+      ),
+      photoImageProvider.overrideWithValue(
+        (url, {required cacheKey}) => MemoryImage(
+          base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAEElEQVR4nGP8zwAFTAyYLAAdWwEFNX6VDAAAAABJRU5ErkJggg==',
+          ),
+        ),
+      ),
+    ],
+    child: const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: Locale('en'),
+      home: AssistantScreen(conversationId: _conversation),
+    ),
+  );
+}
+
+Future<void> _untilVisible(WidgetTester tester, Finder target) async {
+  for (var i = 0; i < 100 && target.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  expect(target, findsOneWidget);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('choose actual thumbnails, review sealed order, then confirm', (
+    tester,
+  ) async {
+    final api = _history()
+      ..reply(200, {..._card, 'parameters': _parameters(after: _after)})
+      ..reply(200, {
+        ..._card,
+        'parameters': _parameters(after: _after),
+        'state': 'executed',
+      });
+    await tester.pumpWidget(_screen(api, _before));
+
+    final choose = find.text('Choose photos');
+    await _untilVisible(tester, choose);
+    expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+    expect(find.text('Apply gallery changes'), findsNothing);
+    await tester.ensureVisible(choose);
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+
+    final second = find.byKey(const ValueKey('second'));
+    final setCover = find.descendant(
+      of: second,
+      matching: find.byTooltip('Set as cover'),
+    );
+    await tester.ensureVisible(setCover);
+    await tester.tap(setCover);
+    await tester.pumpAndSettle();
+    final detach = find.descendant(
+      of: find.byKey(const ValueKey('third')),
+      matching: find.byTooltip('Detach from listing'),
+    );
+    await tester.ensureVisible(detach);
+    await tester.tap(detach);
+    await tester.pumpAndSettle();
+    expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+    final review = find.text('Review gallery changes');
+    await tester.ensureVisible(review);
+    await tester.tap(review);
+    await tester.pumpAndSettle();
+
+    final selection = api.sent.singleWhere((call) => call.method == 'POST');
+    expect(selection.path, endsWith('/actions/gallery-card/gallery-selection'));
+    expect(selection.json, {'file_ids': _after});
+    expect(selection.query['conversation_id'], _conversation);
+    expect(find.text('Before'), findsOneWidget);
+    expect(find.text('After'), findsOneWidget);
+
+    final apply = find.text('Apply gallery changes');
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    final confirm = api.sent.where((call) => call.method == 'POST').last;
+    expect(
+      confirm.path,
+      endsWith('/actions/gallery-card/confirm-gallery-edit'),
+    );
+    expect(confirm.data, isNull);
+    expect(confirm.query['conversation_id'], _conversation);
+    expect(find.text('Completed'), findsOneWidget);
+  });
+
+  testWidgets('never substitutes thumbnails from a different live order', (
+    tester,
+  ) async {
+    final api = _history();
+    await tester.pumpWidget(_screen(api, _before.reversed.toList()));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Photos unavailable or changed'),
+      findsOneWidget,
+    );
+    expect(find.text('Choose photos'), findsNothing);
+    expect(find.text('Confirm'), findsNothing);
+    expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+  });
+}

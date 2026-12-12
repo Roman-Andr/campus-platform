@@ -51,6 +51,7 @@ from campus.modules.ai.actions import (
     action_catalog,
 )
 from campus.modules.ai.assistant import INSTRUCTIONS
+from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.model_data import data_block
@@ -336,6 +337,12 @@ class FixtureTools:
                 else None
             )
         listing = self.listings.get(args["listing_id"])
+        if name == EDIT_GALLERY:
+            return (
+                args
+                if listing is not None and args["listing_id"] in self.suite.own_listings
+                else None
+            )
         if listing is None or args["listing_id"] in self.suite.own_listings:
             return None
         kind = listing["kind"]

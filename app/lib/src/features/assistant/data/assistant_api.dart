@@ -45,6 +45,14 @@ class AssistantApi {
   }) {
     final options = Options(headers: {idempotencyKeyHeader: key});
     return switch (decision) {
+      AssistantDecision.confirm
+          when card.operation == 'edit_own_listing_gallery' =>
+        _client.confirmAssistantGalleryEdit(
+          actionId: card.id,
+          options: options,
+          conversationId: conversationId,
+          cancelToken: cancel,
+        ),
       AssistantDecision.confirm => _client.confirmAssistantAction(
         actionId: card.id,
         conversationId: conversationId,

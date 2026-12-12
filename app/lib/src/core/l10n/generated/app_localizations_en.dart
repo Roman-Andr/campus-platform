@@ -5801,6 +5801,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantCopyCode => 'Copy code';
 
   @override
+  String get assistantGalleryBefore => 'Before';
+
+  @override
+  String get assistantGalleryAfter => 'After';
+
+  @override
+  String get assistantGalleryUnavailable =>
+      'Photos unavailable or changed. Ask for a new gallery preview.';
+
+  @override
+  String get assistantGalleryChoose => 'Choose photos';
+
+  @override
+  String get assistantGalleryApply => 'Apply gallery changes';
+
+  @override
+  String get assistantGalleryEmpty => 'No attached photos';
+
+  @override
+  String get assistantGalleryCover => 'Cover';
+
+  @override
+  String get assistantGallerySelectionHelp =>
+      'Choose a cover, reorder, or detach photos. Nothing changes until you confirm.';
+
+  @override
+  String get assistantGallerySetCover => 'Set as cover';
+
+  @override
+  String get assistantGalleryMoveUp => 'Move up';
+
+  @override
+  String get assistantGalleryMoveDown => 'Move down';
+
+  @override
+  String get assistantGalleryDetach => 'Detach from listing';
+
+  @override
+  String get assistantGalleryReset => 'Reset choices';
+
+  @override
+  String get assistantGalleryReview => 'Review gallery changes';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override

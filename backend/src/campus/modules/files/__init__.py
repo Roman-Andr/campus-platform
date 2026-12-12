@@ -14,6 +14,7 @@ from campus.modules.files.service import (
     delete_photo_variants,
     expire_later,
     locked_file,
+    ordered_listing_photos,
     replace_listing_photos,
 )
 
@@ -26,6 +27,7 @@ __all__ = [
     "delete_photo_variants",
     "expire_later",
     "locked_file",
+    "ordered_listing_photos",
     "profile_photo",
     "profile_photos",
     "profile_router",

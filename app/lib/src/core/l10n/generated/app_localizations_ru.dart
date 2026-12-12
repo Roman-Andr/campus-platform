@@ -5797,6 +5797,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantCopyCode => 'Копировать код';
 
   @override
+  String get assistantGalleryBefore => 'Было';
+
+  @override
+  String get assistantGalleryAfter => 'Станет';
+
+  @override
+  String get assistantGalleryUnavailable =>
+      'Фото недоступны или изменились. Запросите новый предпросмотр галереи.';
+
+  @override
+  String get assistantGalleryChoose => 'Выбрать фото';
+
+  @override
+  String get assistantGalleryApply => 'Применить изменения галереи';
+
+  @override
+  String get assistantGalleryEmpty => 'Нет прикреплённых фото';
+
+  @override
+  String get assistantGalleryCover => 'Обложка';
+
+  @override
+  String get assistantGallerySelectionHelp =>
+      'Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.';
+
+  @override
+  String get assistantGallerySetCover => 'Сделать обложкой';
+
+  @override
+  String get assistantGalleryMoveUp => 'Переместить вверх';
+
+  @override
+  String get assistantGalleryMoveDown => 'Переместить вниз';
+
+  @override
+  String get assistantGalleryDetach => 'Открепить от объявления';
+
+  @override
+  String get assistantGalleryReset => 'Сбросить выбор';
+
+  @override
+  String get assistantGalleryReview => 'Предпросмотр изменений';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override
