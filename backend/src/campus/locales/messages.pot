@@ -2236,4 +2236,9 @@ msgid "Choose a photo to attach"
 msgstr ""
 
 msgid "Send just the photo you want to attach and name its listing."
+
+msgid "This conversation has reached the pinned message limit."
+msgstr ""
+
+msgid "Unpin a message before pinning another one."
 msgstr ""

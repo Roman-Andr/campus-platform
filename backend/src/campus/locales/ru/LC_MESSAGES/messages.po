@@ -2357,3 +2357,9 @@ msgstr "Выберите фото для прикрепления"
 
 msgid "Send just the photo you want to attach and name its listing."
 msgstr "Отправьте только нужное фото и укажите объявление."
+
+msgid "This conversation has reached the pinned message limit."
+msgstr "В этом диалоге достигнут лимит закреплённых сообщений."
+
+msgid "Unpin a message before pinning another one."
+msgstr "Открепите одно сообщение, чтобы закрепить другое."
