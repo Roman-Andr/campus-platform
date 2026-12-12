@@ -17,6 +17,7 @@ import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_consent.dart';
+import 'assistant_dictation.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -396,6 +397,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           labelText: l10n.assistantPrompt,
                         ),
                       ),
+                    ),
+                    AssistantDictation(
+                      controller: _composer,
+                      enabled: canCompose,
+                      maxChars: _limit,
                     ),
                     ValueListenableBuilder(
                       valueListenable: _composer,
