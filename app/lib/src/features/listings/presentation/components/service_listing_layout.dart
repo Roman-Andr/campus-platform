@@ -7,8 +7,29 @@ import '../../../../core/design_system/patterns/patterns.dart';
 import '../../../../core/router/adaptive_panes.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../communities/community_screens.dart';
+import '../../../complaints/presentation/complaint_form.dart';
 import '../../../translation/presentation/translatable_text.dart';
+import '../listing_share_button.dart';
 import 'listing_translation.dart';
+
+/// Renders actions in toolbar order; each detail screen decides who sees them.
+List<Widget> listingDetailToolbar(
+  ListingOutput listing, {
+  required bool showShare,
+  required bool showReport,
+  Widget? bookmark,
+  String? reportSubject,
+}) => [
+  if (showShare && ListingShareButton.available(listing))
+    ListingShareButton(listing: listing),
+  ?bookmark,
+  if (showReport)
+    ReportContentButton(
+      type: ComplaintTargetType.listing,
+      id: listing.id,
+      subject: reportSubject ?? listing.title,
+    ),
+];
 
 class ListingDetailPage extends StatelessWidget {
   const ListingDetailPage({
