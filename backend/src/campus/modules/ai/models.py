@@ -9,7 +9,9 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
+    String,
     Text,
     UniqueConstraint,
     Uuid,
@@ -59,14 +61,58 @@ class MonthlyUsage(Base):
     alerted: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
+class AssistantConversation(Entity):
+    """A named private dialogue or the original default dialogue."""
+
+    __tablename__ = "ai_assistant_conversation"
+    __table_args__ = (
+        UniqueConstraint("id", "user_id"),
+        UniqueConstraint("user_id", "create_key"),
+        CheckConstraint(
+            "deleted_at IS NULL OR "
+            "(NOT is_default AND title IS NULL AND create_key IS NOT NULL)",
+            name="empty_tombstone",
+        ),
+        Index(
+            "uq_ai_assistant_conversation_default",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_default"),
+        ),
+        Index(
+            "ix_ai_assistant_conversation_user_created_id",
+            "user_id",
+            "created_at",
+            "id",
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE")
+    )
+    title: Mapped[str | None] = mapped_column(String(120))
+    is_default: Mapped[bool]
+    create_key: Mapped[UUID | None]
+    deleted_at: Mapped[datetime | None]
+
+
 class AssistantTurn(Entity):
-    """One exchange in the private dialogue identified by its owner."""
+    """One exchange in a single owned private dialogue."""
 
     __tablename__ = "ai_assistant_turn"
     __table_args__ = (
-        UniqueConstraint("user_id", "request_key"),
+        UniqueConstraint("conversation_id", "request_key"),
+        ForeignKeyConstraint(
+            ["conversation_id", "user_id"],
+            ["ai_assistant_conversation.id", "ai_assistant_conversation.user_id"],
+            name="fk_ai_assistant_turn_conversation_owner",
+            ondelete="CASCADE",
+        ),
         Index(
-            "ix_ai_assistant_turn_user_id_created_at_id", "user_id", "created_at", "id"
+            "ix_ai_assistant_turn_conversation_created_id",
+            "conversation_id",
+            "created_at",
+            "id",
         ),
         Index("ix_ai_assistant_turn_created_at", "created_at"),
     )
@@ -74,6 +120,7 @@ class AssistantTurn(Entity):
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("identity_user.id", ondelete="CASCADE")
     )
+    conversation_id: Mapped[UUID]
     request_key: Mapped[UUID | None]
     prompt: Mapped[str] = mapped_column(Text)
     answer: Mapped[str | None] = mapped_column(Text)

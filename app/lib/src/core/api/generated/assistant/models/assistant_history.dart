@@ -11,6 +11,8 @@ class AssistantHistory {
     required this.providerConsentRequired,
     required this.messageMaxChars,
     this.photoLimit = 0,
+    this.conversationId,
+    this.conversationTitle,
     this.additionalProperties = const {},
   });
 
@@ -30,6 +32,12 @@ class AssistantHistory {
       photoLimit: json.containsKey("photo_limit")
           ? _readJsonInteger(json["photo_limit"])
           : 0,
+      conversationId: json.containsKey("conversation_id")
+          ? json["conversation_id"] as String?
+          : null,
+      conversationTitle: json.containsKey("conversation_title")
+          ? json["conversation_title"] as String?
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -48,12 +56,18 @@ class AssistantHistory {
 
   final int photoLimit;
 
+  final String? conversationId;
+
+  final String? conversationTitle;
+
   static const _knownKeys = <String>{
     "items",
     "next_page",
     "provider_consent_required",
     "message_max_chars",
     "photo_limit",
+    "conversation_id",
+    "conversation_title",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -66,6 +80,9 @@ class AssistantHistory {
     "provider_consent_required": this.providerConsentRequired,
     "message_max_chars": this.messageMaxChars,
     "photo_limit": this.photoLimit,
+    if (this.conversationId != null) "conversation_id": this.conversationId,
+    if (this.conversationTitle != null)
+      "conversation_title": this.conversationTitle,
   };
 }
 

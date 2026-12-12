@@ -5844,6 +5844,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.';
 
   @override
+  String get assistantReferenceStarter => 'Спросить справочник';
+
+  @override
+  String get assistantReferencePrompt => 'Справка: ';
+
+  @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 
@@ -5858,6 +5864,60 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantSend => 'Отправить сообщение';
+
+  @override
+  String get assistantSpeechPlay => 'Прочитать ответ вслух';
+
+  @override
+  String get assistantSpeechPause => 'Приостановить чтение';
+
+  @override
+  String get assistantSpeechResume => 'Продолжить чтение';
+
+  @override
+  String get assistantSpeechStop => 'Остановить чтение';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.';
+
+  @override
+  String get assistantSpeechTooLong =>
+      'Этот ответ слишком длинный для чтения вслух.';
+
+  @override
+  String get assistantSpeechFormula => 'Формула показана на экране.';
+
+  @override
+  String get assistantSpeechCode => 'Код показан на экране.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator делить на $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'квадратный корень из $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'плюс';
+
+  @override
+  String get assistantSpeechMinus => 'минус';
+
+  @override
+  String get assistantSpeechEquals => 'равно';
+
+  @override
+  String get assistantSpeechDivide => 'делить на';
+
+  @override
+  String get assistantSpeechMultiply => 'умножить на';
+
+  @override
+  String get assistantSpeechPower => 'в степени';
 
   @override
   String get assistantExportAnswer => 'Экспорт ответа';
@@ -5941,6 +6001,53 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get assistantCrossBorderConfirm =>
       'Разрешить трансграничную передачу данных';
+
+  @override
+  String get assistantConversations => 'Диалоги ассистента';
+
+  @override
+  String get assistantConversationNew => 'Новый чат';
+
+  @override
+  String get assistantConversationSearch => 'Поиск по диалогам';
+
+  @override
+  String get assistantConversationEmpty => 'Диалоги не найдены';
+
+  @override
+  String get assistantConversationDefault => 'Основной диалог';
+
+  @override
+  String get assistantConversationUntitled => 'Диалог без названия';
+
+  @override
+  String get assistantConversationRename => 'Переименовать диалог';
+
+  @override
+  String get assistantConversationDelete => 'Удалить диалог';
+
+  @override
+  String get assistantConversationDeleteConfirm =>
+      'Удалить этот диалог и его сообщения? Отменить действие нельзя.';
+
+  @override
+  String get assistantConversationName => 'Название диалога';
+
+  @override
+  String get assistantConversationSave => 'Сохранить название';
+
+  @override
+  String get assistantConversationMore => 'Показать ещё диалоги';
+
+  @override
+  String get assistantConversationDiscardTitle => 'Удалить черновик?';
+
+  @override
+  String get assistantConversationDiscardPrompt =>
+      'Неотправленный текст и вложения в этом диалоге будут удалены.';
+
+  @override
+  String get assistantConversationDiscard => 'Удалить черновик';
 
   @override
   String assistantReadCall(String name) {

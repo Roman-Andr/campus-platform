@@ -5848,6 +5848,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The dictation would exceed the message length limit. Try a shorter phrase.';
 
   @override
+  String get assistantReferenceStarter => 'Ask the official reference';
+
+  @override
+  String get assistantReferencePrompt => 'Campus reference: ';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override
@@ -5861,6 +5867,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantSend => 'Send message';
+
+  @override
+  String get assistantSpeechPlay => 'Read answer aloud';
+
+  @override
+  String get assistantSpeechPause => 'Pause reading';
+
+  @override
+  String get assistantSpeechResume => 'Resume reading';
+
+  @override
+  String get assistantSpeechStop => 'Stop reading';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'An installed voice for this language is not available. You can still read the answer on screen.';
+
+  @override
+  String get assistantSpeechTooLong => 'This answer is too long to read aloud.';
+
+  @override
+  String get assistantSpeechFormula => 'Formula shown on screen.';
+
+  @override
+  String get assistantSpeechCode => 'Code shown on screen.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator over $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'square root of $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'plus';
+
+  @override
+  String get assistantSpeechMinus => 'minus';
+
+  @override
+  String get assistantSpeechEquals => 'equals';
+
+  @override
+  String get assistantSpeechDivide => 'divided by';
+
+  @override
+  String get assistantSpeechMultiply => 'times';
+
+  @override
+  String get assistantSpeechPower => 'to the power of';
 
   @override
   String get assistantExportAnswer => 'Export answer';
@@ -5943,6 +6002,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantCrossBorderConfirm => 'Allow cross-border data transfer';
+
+  @override
+  String get assistantConversations => 'Assistant conversations';
+
+  @override
+  String get assistantConversationNew => 'New chat';
+
+  @override
+  String get assistantConversationSearch => 'Search conversations';
+
+  @override
+  String get assistantConversationEmpty => 'No conversations found';
+
+  @override
+  String get assistantConversationDefault => 'Main conversation';
+
+  @override
+  String get assistantConversationUntitled => 'Untitled conversation';
+
+  @override
+  String get assistantConversationRename => 'Rename conversation';
+
+  @override
+  String get assistantConversationDelete => 'Delete conversation';
+
+  @override
+  String get assistantConversationDeleteConfirm =>
+      'Delete this conversation and its messages? This cannot be undone.';
+
+  @override
+  String get assistantConversationName => 'Conversation name';
+
+  @override
+  String get assistantConversationSave => 'Save name';
+
+  @override
+  String get assistantConversationMore => 'Load more conversations';
+
+  @override
+  String get assistantConversationDiscardTitle => 'Discard draft?';
+
+  @override
+  String get assistantConversationDiscardPrompt =>
+      'Unsent text and attachments in this chat will be discarded.';
+
+  @override
+  String get assistantConversationDiscard => 'Discard draft';
 
   @override
   String assistantReadCall(String name) {

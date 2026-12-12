@@ -8,6 +8,7 @@ import re
 import warnings
 from collections.abc import AsyncIterator, Callable
 from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from statistics import median, quantiles
@@ -57,6 +58,11 @@ from campus.modules.ai.read_tools import (
     _listing_ids,
     localize_resource_times,
     read_catalog,
+)
+from campus.modules.ai.reference_grounding import (
+    REFERENCE_READ,
+    ReferenceEvidence,
+    uses_official_reference,
 )
 
 DIALOGUES = Path(__file__).with_name("assistant_dialogues.yaml")
@@ -142,6 +148,7 @@ class Suite(StrictModel):
     waitlist: list[dict[str, Any]]
     resources: dict[str, dict[str, Any]]
     resource_bookings: list[dict[str, Any]]
+    official_reference: list[dict[str, Any]]
     dialogues: list[Dialogue] = Field(min_length=COUNT, max_length=COUNT)
 
 
@@ -199,7 +206,7 @@ class FixtureTools:
             for key, value in suite.profiles.items()
         }
 
-    def read(  # noqa: PLR0911 - one result per read operation
+    def read(  # noqa: PLR0911, PLR0912 - one explicit fixture per read operation
         self, name: str, args: dict[str, Any]
     ) -> dict[str, Any] | None:
         match name:
@@ -234,6 +241,16 @@ class FixtureTools:
                 return localize_resource_times(
                     name, {"items": self.suite.resource_bookings}
                 )
+            case "my_campus_day":
+                return self._campus_day(args.get("day", "today"))
+            case "search_official_reference":
+                return {
+                    "items": [
+                        row
+                        for row in self.suite.official_reference
+                        if search_terms(args["q"]) & search_terms(row["title"])
+                    ]
+                }
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -247,6 +264,37 @@ class FixtureTools:
                 return {"items": items[: args.get("size")]}
             case _:
                 raise ValueError(f"Missing synthetic read fixture for {name}")
+
+    def _campus_day(self, requested: str) -> dict[str, Any] | None:
+        today = date(2026, 12, 19)  # Calendar anchored to the synthetic bookings.
+        relative = {"yesterday": -1, "today": 0, "tomorrow": 1}
+        try:
+            day = (
+                today + timedelta(days=relative[requested])
+                if requested in relative
+                else date.fromisoformat(requested)
+            ).isoformat()
+        except ValueError:
+            return None
+        bookings = localize_resource_times(
+            "my_resource_bookings", {"items": self.suite.resource_bookings}
+        )
+        return {
+            "day": day,
+            "timezone": "Europe/Moscow",
+            "items": [
+                {
+                    "kind": "resource_booking",
+                    "status": "confirmed",
+                    "title": booking["resource_name"],
+                    "starts_at": booking["starts_at"],
+                    "ends_at": booking["ends_at"],
+                }
+                for booking in bookings["items"]
+                if booking.get("cancelled_at") is None
+                and booking["starts_at"][:10] == day
+            ],
+        }
 
     def card(  # noqa: PLR0911, PLR0912 - one branch per proposal operation
         self, name: str, args: dict[str, Any]
@@ -371,6 +419,8 @@ READ_NAMES = frozenset(
         "list_booking_resources",
         "get_resource_slots",
         "my_resource_bookings",
+        "my_campus_day",
+        REFERENCE_READ,
     }
 )
 
@@ -450,6 +500,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
         trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)
         return trace
 
+    reference_mode = uses_official_reference(turn.prompt)
     tools = [
         Tool.from_schema(
             fixture.tool_function(name, trace, read=name in reads),
@@ -459,6 +510,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
             sequential=True,
         )
         for name, operation in (reads | actions).items()
+        if (name == REFERENCE_READ) == reference_mode
     ]
     agent = Agent(model, instructions=INSTRUCTIONS, tools=tools, retries=0)
     agent.instrument = False
@@ -505,6 +557,18 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
                 _record(event, trace, started)
     except (AgentRunError, TimeoutError, ValueError) as exc:
         trace.error = type(exc).__name__
+    if reference_mode:
+        # Never score unvalidated provider text as a reference answer.
+        result = (
+            fixture.read(REFERENCE_READ, trace.calls[0].args)
+            if trace.error is None
+            and [call.tool for call in trace.calls] == [REFERENCE_READ]
+            else None
+        )
+        evidence = ReferenceEvidence.from_retained(result or {})
+        answer, _ = evidence.answer(trace.text, settings.default_locale)
+        trace.fragments[:] = [answer]
+        trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)
     return trace
 
 

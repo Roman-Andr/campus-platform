@@ -10172,6 +10172,18 @@ abstract class AppLocalizations {
   /// **'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.'**
   String get assistantDictationTooLong;
 
+  /// Assistant official campus reference mode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить справочник'**
+  String get assistantReferenceStarter;
+
+  /// Assistant official campus reference mode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Справка: '**
+  String get assistantReferencePrompt;
+
   /// No description provided for @assistantEmpty.
   ///
   /// In ru, this message translates to:
@@ -10201,6 +10213,102 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Отправить сообщение'**
   String get assistantSend;
+
+  /// No description provided for @assistantSpeechPlay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитать ответ вслух'**
+  String get assistantSpeechPlay;
+
+  /// No description provided for @assistantSpeechPause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приостановить чтение'**
+  String get assistantSpeechPause;
+
+  /// No description provided for @assistantSpeechResume.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить чтение'**
+  String get assistantSpeechResume;
+
+  /// No description provided for @assistantSpeechStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить чтение'**
+  String get assistantSpeechStop;
+
+  /// No description provided for @assistantSpeechUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.'**
+  String get assistantSpeechUnavailable;
+
+  /// No description provided for @assistantSpeechTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для чтения вслух.'**
+  String get assistantSpeechTooLong;
+
+  /// No description provided for @assistantSpeechFormula.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формула показана на экране.'**
+  String get assistantSpeechFormula;
+
+  /// No description provided for @assistantSpeechCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код показан на экране.'**
+  String get assistantSpeechCode;
+
+  /// No description provided for @assistantSpeechFraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'{numerator} делить на {denominator}'**
+  String assistantSpeechFraction(String numerator, String denominator);
+
+  /// No description provided for @assistantSpeechSquareRoot.
+  ///
+  /// In ru, this message translates to:
+  /// **'квадратный корень из {radicand}'**
+  String assistantSpeechSquareRoot(String radicand);
+
+  /// No description provided for @assistantSpeechPlus.
+  ///
+  /// In ru, this message translates to:
+  /// **'плюс'**
+  String get assistantSpeechPlus;
+
+  /// No description provided for @assistantSpeechMinus.
+  ///
+  /// In ru, this message translates to:
+  /// **'минус'**
+  String get assistantSpeechMinus;
+
+  /// No description provided for @assistantSpeechEquals.
+  ///
+  /// In ru, this message translates to:
+  /// **'равно'**
+  String get assistantSpeechEquals;
+
+  /// No description provided for @assistantSpeechDivide.
+  ///
+  /// In ru, this message translates to:
+  /// **'делить на'**
+  String get assistantSpeechDivide;
+
+  /// No description provided for @assistantSpeechMultiply.
+  ///
+  /// In ru, this message translates to:
+  /// **'умножить на'**
+  String get assistantSpeechMultiply;
+
+  /// No description provided for @assistantSpeechPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'в степени'**
+  String get assistantSpeechPower;
 
   /// No description provided for @assistantExportAnswer.
   ///
@@ -10345,6 +10453,96 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Разрешить трансграничную передачу данных'**
   String get assistantCrossBorderConfirm;
+
+  /// No description provided for @assistantConversations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диалоги ассистента'**
+  String get assistantConversations;
+
+  /// No description provided for @assistantConversationNew.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый чат'**
+  String get assistantConversationNew;
+
+  /// No description provided for @assistantConversationSearch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по диалогам'**
+  String get assistantConversationSearch;
+
+  /// No description provided for @assistantConversationEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диалоги не найдены'**
+  String get assistantConversationEmpty;
+
+  /// No description provided for @assistantConversationDefault.
+  ///
+  /// In ru, this message translates to:
+  /// **'Основной диалог'**
+  String get assistantConversationDefault;
+
+  /// No description provided for @assistantConversationUntitled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диалог без названия'**
+  String get assistantConversationUntitled;
+
+  /// No description provided for @assistantConversationRename.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переименовать диалог'**
+  String get assistantConversationRename;
+
+  /// No description provided for @assistantConversationDelete.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить диалог'**
+  String get assistantConversationDelete;
+
+  /// No description provided for @assistantConversationDeleteConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить этот диалог и его сообщения? Отменить действие нельзя.'**
+  String get assistantConversationDeleteConfirm;
+
+  /// No description provided for @assistantConversationName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название диалога'**
+  String get assistantConversationName;
+
+  /// No description provided for @assistantConversationSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить название'**
+  String get assistantConversationSave;
+
+  /// No description provided for @assistantConversationMore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать ещё диалоги'**
+  String get assistantConversationMore;
+
+  /// No description provided for @assistantConversationDiscardTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик?'**
+  String get assistantConversationDiscardTitle;
+
+  /// No description provided for @assistantConversationDiscardPrompt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неотправленный текст и вложения в этом диалоге будут удалены.'**
+  String get assistantConversationDiscardPrompt;
+
+  /// No description provided for @assistantConversationDiscard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик'**
+  String get assistantConversationDiscard;
 
   /// No description provided for @assistantReadCall.
   ///

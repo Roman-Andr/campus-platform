@@ -16,35 +16,50 @@ class AssistantApi {
 
   final AssistantClient _client;
 
-  Future<AssistantHistory> history(CancelToken cancel, {String? cursor}) =>
-      _client.listAssistantMessages(cursor: cursor, cancelToken: cancel);
+  Future<AssistantHistory> history(
+    CancelToken cancel, {
+    String? cursor,
+    String? conversationId,
+  }) => _client.listAssistantMessages(
+    cursor: cursor,
+    conversationId: conversationId,
+    cancelToken: cancel,
+  );
 
-  Future<void> clear(String key, CancelToken cancel) =>
-      _client.clearAssistantMessages(
-        cancelToken: cancel,
-        options: Options(headers: {idempotencyKeyHeader: key}),
-      );
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => _client.clearAssistantMessages(
+    conversationId: conversationId,
+    cancelToken: cancel,
+    options: Options(headers: {idempotencyKeyHeader: key}),
+  );
 
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) {
+    CancelToken cancel, {
+    String? conversationId,
+  }) {
     final options = Options(headers: {idempotencyKeyHeader: key});
     return switch (decision) {
       AssistantDecision.confirm => _client.confirmAssistantAction(
         actionId: card.id,
+        conversationId: conversationId,
         options: options,
         cancelToken: cancel,
       ),
       AssistantDecision.reject => _client.rejectAssistantAction(
         actionId: card.id,
+        conversationId: conversationId,
         options: options,
         cancelToken: cancel,
       ),
       AssistantDecision.sendDraft => _client.sendAssistantDraft(
         actionId: card.id,
+        conversationId: conversationId,
         options: options,
         cancelToken: cancel,
       ),
@@ -56,8 +71,10 @@ class AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    String? conversationId,
   }) async* {
     final frames = _client.sendAssistantMessage(
+      conversationId: conversationId,
       body: AssistantInput(
         text: text,
         photoIds: photoIds.isEmpty ? null : photoIds,
