@@ -269,7 +269,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         !ref.read(networkStatusProvider)) {
       return;
     }
-    final owner = _shareOwner(ref.read(authStatusProvider).asData?.value);
+    final status = ref.read(authStatusProvider).asData?.value;
+    if (_clearForeignDraft(status)) return;
+    final owner = _shareOwner(status);
     if (owner == null) return;
     _bindDraftSession(owner);
     final session = _cancel;
@@ -353,21 +355,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
-  Future<void> _showSelectedDocument(AssistantDocumentDraft draft) =>
-      _showPrivateDocument<void>(
-        _cancel,
-        builder: (context) => AlertDialog(
-          title: Text(draft.name),
-          scrollable: true,
-          content: SelectableText(draft.excerpt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.consentCancel),
-            ),
-          ],
-        ),
-      );
+  Future<void> _showSelectedDocument(AssistantDocumentDraft draft) async {
+    final status = ref.read(authStatusProvider).asData?.value;
+    if (_clearForeignDraft(status) || _draftSessionOwner == null) return;
+    await _showPrivateDocument<void>(
+      _cancel,
+      builder: (context) => AlertDialog(
+        title: Text(draft.name),
+        scrollable: true,
+        content: SelectableText(draft.excerpt),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.consentCancel),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<T?> _showPrivateDocument<T>(
     CancelToken session, {
@@ -1006,8 +1011,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     required bool add,
     bool previewAllowed = false,
   }) {
-    final owner = _shareOwner(ref.read(authStatusProvider).asData?.value);
+    final status = ref.read(authStatusProvider).asData?.value;
+    final owner = _shareOwner(status);
     if (owner == null || !identical(owner, shared.owner)) return;
+    if (add && _clearForeignDraft(status)) return;
     String? combined;
     final image = shared.image;
     if (add) {

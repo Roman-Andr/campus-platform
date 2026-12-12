@@ -370,7 +370,9 @@ void main() {
         throw StateError('Signed-out selection cannot produce a preview.');
       },
     );
-    final attach = find.byTooltip('Choose a document');
+    final attach = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Choose a document',
+    );
     expect(tester.widget<IconButton>(attach).onPressed, isNull);
     expect(picks, 0);
 
