@@ -89,8 +89,12 @@ class _ExportHistory implements AssistantApi {
   ) => throw UnimplementedError();
 
   @override
-  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) =>
-      throw UnimplementedError();
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+  }) => throw UnimplementedError();
 }
 
 void main() {
