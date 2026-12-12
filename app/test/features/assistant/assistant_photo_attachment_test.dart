@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
@@ -10,6 +9,7 @@ import 'package:campus/src/features/assistant/presentation/assistant_photo_view.
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
@@ -57,17 +57,15 @@ void main() {
     tester,
   ) async {
     final photo = _PendingPhoto();
-    final image = MemoryImage(
-      base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX6cAAAAASUVORK5CYII=',
-      ),
-    );
+    final pixels = image.Image(width: 8, height: 6)
+      ..setPixelRgb(2, 3, 200, 30, 50);
+    final preview = MemoryImage(image.encodePng(pixels));
     var approvals = 0;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           assistantPhotosProvider.overrideWithValue(photo),
-          assistantPhotoImageProvider.overrideWithValue((_) => image),
+          assistantPhotoImageProvider.overrideWithValue((_) => preview),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -96,7 +94,7 @@ void main() {
     );
     await tester.runAsync(() async {
       await tester.pump();
-      await precacheImage(image, tester.element(confirm));
+      await precacheImage(preview, tester.element(confirm));
     });
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
