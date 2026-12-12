@@ -16,6 +16,12 @@ import 'models/assistant_history.dart' as models show AssistantHistory;
 import 'models/assistant_input.dart' as models show AssistantInput;
 import 'models/assistant_photo_output.dart' as models show AssistantPhotoOutput;
 import 'models/assistant_photo_upload.dart' as models show AssistantPhotoUpload;
+import 'models/assistant_temporary_input.dart'
+    as models
+    show AssistantTemporaryInput;
+import 'models/assistant_temporary_options.dart'
+    as models
+    show AssistantTemporaryOptions;
 import 'models/campus_day.dart' as models show CampusDay;
 import 'models/page_assistant_conversation_output.dart'
     as models
@@ -464,6 +470,83 @@ class AssistantClient {
     return models.AssistantPhotoOutput.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Get Temporary Assistant Options
+  ///
+  /// Read temporary chat options without opening a saved conversation.
+  Future<models.AssistantTemporaryOptions> getTemporaryAssistantOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/temporary",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AssistantTemporaryOptions.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Send Temporary Assistant Message
+  ///
+  /// Answer from explicit transient text, never from saved Campus context.
+  Stream<Map<String, Object?>> sendTemporaryAssistantMessage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AssistantTemporaryInput body,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false)
+      _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      final _options = (options ?? Options()).copyWith(
+        method: "POST",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        contentType: "application/json",
+        headers: {
+          for (final entry
+              in (options?.headers ?? const <String, Object?>{}).entries)
+            if (entry.key.toLowerCase() != 'content-type')
+              entry.key: entry.value,
+          'Accept': "text/event-stream",
+        },
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>(
+        "/api/v1/me/assistant/temporary/messages",
+        options: _options,
+        data: convert.jsonEncode(body),
+        cancelToken: _cancelToken,
+      );
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
   }
 
   /// Confirm Assistant Action

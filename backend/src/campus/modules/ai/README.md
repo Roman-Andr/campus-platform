@@ -105,3 +105,27 @@ are rechecked after model selection, so a replaced or removed document
 cannot be quoted from the read snapshot. Links use the
 existing fragment screen and the IDs in the bounded tool response, not
 addresses returned by a model.
+
+## Temporary assistant chat
+
+The separate temporary endpoint uses the account's existing model consent,
+quotas and pseudonymization. It does not expose Campus reads, attachments,
+mutating actions, or any history from saved conversations. It receives only
+the current prompt and a bounded slice of text from that temporary session.
+Flutter keeps the draft and exchanges in the temporary screen's memory and
+cancels and clears them when leaving or backgrounding that screen.
+
+The server does not write temporary prompts or replies to its conversation
+tables, and temporary exchanges never appear in search, attachments, saved
+messages, or pins. Requests still generate ordinary usage records and
+operational events. A content-free Redis admission marker suppresses
+duplicates for the configured retry window (10 minutes by default); the
+response is never cached or replayed. The existing gateway requests no
+provider-side response storage when supported; its setting does not promise
+that the processing provider or its infrastructure never retains data.
+
+Temporary retries use one capped sorted set per owner, with opaque keyed
+member digests, individual expiry and no cached response. Missing consent
+and exhausted quota do not enter the set; the gateway still checks consent
+and reserves the actual quota. Rejected requests do not renew its TTL.
+An unavailable replay store fails closed before any provider request.
