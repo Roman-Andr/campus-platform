@@ -3,7 +3,6 @@ import {
   Checkbox,
   FormControlLabel,
   FormLabel,
-  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -22,6 +21,7 @@ import {
   uploadCommunityCover,
   type Community,
 } from '../api/communities';
+import { CampusAreaFields } from './CampusAreaFields';
 import { LoadMore, RequestError } from './moderation/shared';
 
 const pagesKey = ['community-pages'] as const;
@@ -136,48 +136,22 @@ function AreaPageForm() {
     >
       <Typography variant="h6">{t('app.communities.create')}</Typography>
       <RequestError error={create.error ?? cities.error ?? places.error} />
-      <TextField
-        select
-        label={t('app.communities.city')}
-        value={city}
-        onChange={(event) => {
-          setCity(event.target.value);
+      <CampusAreaFields
+        values={{ city, kind, area }}
+        cities={cities.data?.items}
+        places={places.data?.items}
+        areaDisabled={!city}
+        labelPrefix="app.communities"
+        onCityChange={(cityId) => {
+          setCity(cityId);
           setArea('');
         }}
-      >
-        {cities.data?.items.map((item) => (
-          <MenuItem key={item.id} value={item.id}>
-            {item.name}
-          </MenuItem>
-        ))}
-      </TextField>
-      <TextField
-        select
-        label={t('app.communities.kind')}
-        value={kind}
-        onChange={(event) => {
-          setKind(event.target.value as AreaKind);
+        onKindChange={(areaKind) => {
+          setKind(areaKind);
           setArea('');
         }}
-      >
-        <MenuItem value="dormitory">{t('app.communities.dormitory')}</MenuItem>
-        <MenuItem value="faculty">{t('app.communities.faculty')}</MenuItem>
-      </TextField>
-      <TextField
-        select
-        label={t('app.communities.area')}
-        value={area}
-        disabled={!city}
-        onChange={(event) => {
-          setArea(event.target.value);
-        }}
-      >
-        {places.data?.items.map((item) => (
-          <MenuItem key={item.id} value={item.id}>
-            {item.name}
-          </MenuItem>
-        ))}
-      </TextField>
+        onAreaChange={setArea}
+      />
       <TextField
         required
         label={t('app.communities.name')}
