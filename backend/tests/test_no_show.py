@@ -383,6 +383,17 @@ async def test_an_issued_loan_is_not_closed_by_the_seven_day_rule(
     assert await interaction_marks(owner, row.id) == []
 
 
+def assert_new_dispute(
+    dispute: Dispute, *, event_at: datetime, opened_at: datetime, opened_by: Account
+) -> None:
+    assert dispute.status == DisputeStatus.OPEN.value
+    assert dispute.event_at == event_at
+    assert dispute.opened_at == opened_at
+    assert dispute.created_at == dispute.updated_at == opened_at
+    assert dispute.opened_by_id == user_id(opened_by)
+    assert dispute.version == 1
+
+
 async def test_mutual_allegations_open_one_dispute_and_suspend_marks(
     owner: Account, borrower: Account
 ) -> None:
@@ -414,9 +425,18 @@ async def test_mutual_allegations_open_one_dispute_and_suspend_marks(
     marks = await interaction_marks(owner, interaction_id)
     assert len(marks) == 2
     assert {mark.status for mark in marks} == {NoShowStatus.DISPUTED.value}
-    disputes = await dispute_rows(owner, interaction_id)
-    assert len(disputes) == 1
-    assert disputes[0].status == DisputeStatus.OPEN.value
+    dispute = (
+        await owner.auth.db.scalars(
+            select(Dispute).where(Dispute.interaction_id == interaction_id)
+        )
+    ).one()
+    assert_new_dispute(
+        dispute,
+        event_at=meeting_at + timedelta(hours=24),
+        opened_at=meeting_at + timedelta(hours=30),
+        opened_by=borrower,
+    )
+    assert dispute.statement == "The author did not come"
     row = await reload_interaction(owner, interaction_id)
     assert row.status == InteractionStatus.NO_SHOW
     events = await journal(owner, interaction_id)
@@ -1170,8 +1190,10 @@ async def test_organizer_disputes_the_event_no_show(
             await signup(extra, listing)
     listing_id = UUID(listing["id"])
 
-    with time_machine.travel(ends_at + timedelta(hours=1), tick=False):
+    voted_at = ends_at + timedelta(hours=1)
+    with time_machine.travel(voted_at, tick=False):
         assert (await vote(borrower, listing)).status_code == 200
+    with time_machine.travel(voted_at + timedelta(minutes=10), tick=False):
         denied = await dispute_event(borrower, listing)
         assert denied.status_code == 403, denied.text
         assert denied.json()["code"] == "event_no_show_dispute_forbidden"
@@ -1211,7 +1233,12 @@ async def test_organizer_disputes_the_event_no_show(
     )
     assert len(disputes) == 1
     assert disputes[0].interaction_id is None
-    assert disputes[0].status == DisputeStatus.OPEN.value
+    assert_new_dispute(
+        disputes[0],
+        event_at=voted_at,
+        opened_at=voted_at + timedelta(minutes=10),
+        opened_by=owner,
+    )
     marks = await listing_marks(owner, listing_id)
     assert [(mark.kind, mark.status) for mark in marks] == [
         ("event_vote", NoShowStatus.DISPUTED.value)

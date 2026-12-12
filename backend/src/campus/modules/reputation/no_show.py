@@ -31,7 +31,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid5
 
 from sqlalchemy import func, select, text, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -468,6 +468,17 @@ async def _suspend_marks(
     )
 
 
+def _new_dispute(listing: Listing, now: datetime) -> Insert:
+    return insert(Dispute).values(
+        status=DisputeStatus.OPEN.value,
+        listing_id=listing.id,
+        opened_at=now,
+        version=1,
+        created_at=now,
+        updated_at=now,
+    )
+
+
 async def _open_dispute(  # noqa: PLR0913 - the parts of a case
     session: AsyncSession,
     listing: Listing,
@@ -481,19 +492,13 @@ async def _open_dispute(  # noqa: PLR0913 - the parts of a case
 ) -> Dispute:
     """Create the one dispute of the interaction, or return the existing one."""
     dispute_id = await session.scalar(
-        insert(Dispute)
+        _new_dispute(listing, now)
         .values(
             kind=kind.value,
-            status=DisputeStatus.OPEN.value,
-            listing_id=listing.id,
             interaction_id=interaction.id,
             opened_by_id=opened_by_id,
             event_at=event_at or now,
-            opened_at=now,
             statement=statement,
-            version=1,
-            created_at=now,
-            updated_at=now,
         )
         .on_conflict_do_nothing(
             index_elements=["interaction_id"],
@@ -512,6 +517,31 @@ async def _open_dispute(  # noqa: PLR0913 - the parts of a case
     return existing
 
 
+def _counted_interaction_mark(  # noqa: PLR0913 - journal entry fields
+    interaction: Interaction,
+    subject_id: UUID,
+    now: datetime,
+    *,
+    kind: NoShowKind = NoShowKind.PERSONAL,
+    reporter_id: UUID | None = None,
+    reason: str | None = None,
+) -> NoShowMark:
+    return NoShowMark(
+        listing_id=interaction.listing_id,
+        interaction_id=interaction.id,
+        reporter_id=reporter_id,
+        subject_id=subject_id,
+        kind=kind.value,
+        status=NoShowStatus.COUNTED.value,
+        reason=reason,
+        disputed_at=None,
+        removed_at=None,
+        removed_by_id=None,
+        created_at=now,
+        updated_at=now,
+    )
+
+
 async def _mark_against(  # noqa: PLR0913, PLR0917 - the parts of a mark
     session: AsyncSession,
     listing: Listing,
@@ -520,20 +550,10 @@ async def _mark_against(  # noqa: PLR0913, PLR0917 - the parts of a mark
     reason: str,
     settings: Settings,
     now: datetime,
-) -> NoShowMark:
-    mark = NoShowMark(
-        listing_id=listing.id,
-        interaction_id=interaction.id,
-        reporter_id=actor_id,
-        subject_id=other_side(listing, interaction, actor_id),
-        kind=NoShowKind.PERSONAL.value,
-        status=NoShowStatus.COUNTED.value,
-        reason=reason,
-        disputed_at=None,
-        removed_at=None,
-        removed_by_id=None,
-        created_at=now,
-        updated_at=now,
+) -> None:
+    subject_id = other_side(listing, interaction, actor_id)
+    mark = _counted_interaction_mark(
+        interaction, subject_id, now, reporter_id=actor_id, reason=reason
     )
     session.add(mark)
     await session.flush()
@@ -565,7 +585,6 @@ async def _mark_against(  # noqa: PLR0913, PLR0917 - the parts of a mark
         },
         {listing.author_id, interaction.participant_id},
     )
-    return mark
 
 
 async def _answer_marks(  # noqa: PLR0913, PLR0917 - the parts of a mark
@@ -596,19 +615,9 @@ async def _answer_marks(  # noqa: PLR0913, PLR0917 - the parts of a mark
         ),
         default=now,
     )
-    mark = NoShowMark(
-        listing_id=listing.id,
-        interaction_id=interaction.id,
-        reporter_id=actor_id,
-        subject_id=other_side(listing, interaction, actor_id),
-        kind=NoShowKind.PERSONAL.value,
-        status=NoShowStatus.COUNTED.value,
-        reason=reason,
-        disputed_at=None,
-        removed_at=None,
-        removed_by_id=None,
-        created_at=now,
-        updated_at=now,
+    subject_id = other_side(listing, interaction, actor_id)
+    mark = _counted_interaction_mark(
+        interaction, subject_id, now, reporter_id=actor_id, reason=reason
     )
     session.add(mark)
     await session.flush()
@@ -788,19 +797,12 @@ async def mark_loan_not_returned(
     if now < available_at:
         raise ProblemError(NOT_RETURNED_TOO_EARLY, available_at=available_at)
     return_due_at = interaction.return_due_at
-    mark = NoShowMark(
-        listing_id=listing.id,
-        interaction_id=interaction.id,
+    mark = _counted_interaction_mark(
+        interaction,
+        interaction.participant_id,
+        now,
         reporter_id=actor_id,
-        subject_id=interaction.participant_id,
-        kind=NoShowKind.PERSONAL.value,
-        status=NoShowStatus.COUNTED.value,
         reason=LOAN_NOT_RETURNED_REASON,
-        disputed_at=None,
-        removed_at=None,
-        removed_by_id=None,
-        created_at=now,
-        updated_at=now,
     )
     session.add(mark)
     await session.flush()
@@ -1103,19 +1105,13 @@ async def _open_event_dispute(  # noqa: PLR0913, PLR0917 - the parts of a case
 ) -> UUID | None:
     """Insert the event case and return its ID only if newly created."""
     return await session.scalar(
-        insert(Dispute)
+        _new_dispute(listing, now)
         .values(
             kind=DisputeKind.NO_SHOW.value,
-            status=DisputeStatus.OPEN.value,
-            listing_id=listing.id,
             interaction_id=None,
             opened_by_id=actor_id,
             event_at=mark.created_at,
-            opened_at=now,
             statement=statement,
-            version=1,
-            created_at=now,
-            updated_at=now,
         )
         .on_conflict_do_nothing(
             index_elements=["listing_id"],
@@ -1396,19 +1392,11 @@ async def auto_event_no_show(session: AsyncSession, job: JobInfo) -> None:
         )
         if marked:
             session.add(
-                NoShowMark(
-                    listing_id=listing.id,
-                    interaction_id=interaction.id,
-                    reporter_id=None,
-                    subject_id=interaction.participant_id,
-                    kind=NoShowKind.EVENT_AUTO.value,
-                    status=NoShowStatus.COUNTED.value,
-                    reason=None,
-                    disputed_at=None,
-                    removed_at=None,
-                    removed_by_id=None,
-                    created_at=now,
-                    updated_at=now,
+                _counted_interaction_mark(
+                    interaction,
+                    interaction.participant_id,
+                    now,
+                    kind=NoShowKind.EVENT_AUTO,
                 )
             )
     queue_no_show(
