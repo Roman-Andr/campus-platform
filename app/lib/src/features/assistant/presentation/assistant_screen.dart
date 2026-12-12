@@ -1330,11 +1330,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 part: AssistantBookmarkPart.prompt,
                                 enabled: online && !_busy,
                               ),
-                        answerBookmark: AssistantBookmarkButton(
-                          turnId: exchange.id,
-                          part: AssistantBookmarkPart.answer,
-                          enabled: online && !_busy,
-                        ),
+                        answerBookmark: exchange.prompt.isEmpty
+                            ? null
+                            : AssistantBookmarkButton(
+                                turnId: exchange.id,
+                                part: AssistantBookmarkPart.answer,
+                                enabled: online && !_busy,
+                              ),
                         selectedPart: _anchor?.turnId == exchange.id
                             ? _anchor?.part
                             : null,

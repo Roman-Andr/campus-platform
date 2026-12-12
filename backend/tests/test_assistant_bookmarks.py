@@ -210,3 +210,27 @@ async def test_expired_deleted_and_nonretained_messages_are_not_bookmarkable(
             await session.scalar(select(func.count()).select_from(AssistantBookmark))
             == 0
         )
+
+
+async def test_only_the_prompt_of_a_photo_only_turn_can_be_bookmarked(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = await _setup(auth, monkeypatch)
+    turn = (await send(auth, "Photo-only fixture", headers_for(headers)))[-1][
+        "exchange"
+    ]
+    turn_id = turn["id"]
+    # Build the retained photo-only state without uploading media or calling a provider.
+    await _save(auth, headers, turn_id, "answer")
+    async with auth.app.state.session_factory.begin() as session:
+        record = await session.get(AssistantTurn, UUID(turn_id))
+        assert record is not None
+        record.prompt = ""
+        record.answer = ""
+    assert await _list(auth, headers) == []
+    no_reply = await auth.client.put(
+        f"{BOOKMARKS}/{turn_id}/answer", json={}, headers=headers_for(headers)
+    )
+    assert no_reply.status_code == 404
+    await _save(auth, headers, turn_id, "prompt")
+    assert [row["part"] for row in await _list(auth, headers)] == ["prompt"]

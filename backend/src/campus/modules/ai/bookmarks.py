@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import Select, delete, select
+from sqlalchemy import Select, delete, or_, select
 
 from campus.core.config import Settings
 from campus.core.web import (
@@ -97,7 +97,11 @@ async def list_assistant_bookmarks(
     user_id = principal.user_id
     settings: Settings = request.app.state.settings
     retained = _retained_turns(user_id, settings).where(
-        AssistantTurn.id == AssistantBookmark.turn_id
+        AssistantTurn.id == AssistantBookmark.turn_id,
+        or_(
+            AssistantBookmark.part == AssistantBookmarkPart.PROMPT,
+            AssistantTurn.prompt != "",
+        ),
     )
     bookmarks = (
         select(AssistantBookmark)
@@ -138,7 +142,7 @@ async def save_assistant_bookmark(  # noqa: PLR0913, PLR0917 - route context, po
         .where(AssistantTurn.id == turn_id)
         .with_for_update(of=AssistantTurn)
     )
-    if turn is None:
+    if turn is None or (part is AssistantBookmarkPart.ANSWER and not turn.prompt):
         raise ProblemError(NOT_FOUND)
 
     row = await session.scalar(

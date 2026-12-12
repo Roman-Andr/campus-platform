@@ -147,4 +147,35 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('photo-only originals expose the prompt bookmark, not a reply', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..reply(200, {
+        'items': [
+          {
+            'id': 'photo-turn',
+            'created_at': '2026-12-12T10:00:00Z',
+            'prompt': '',
+            'answer': '',
+            'tokens': 0,
+            'listing_ids': <String>[],
+            'read_calls': <String>[],
+            'photo_ids': ['photo'],
+          },
+        ],
+        'next_page': null,
+        'provider_consent_required': false,
+        'message_max_chars': 2000,
+        'conversation_id': 'thread-first',
+      });
+    await _show(
+      tester,
+      adapter,
+      const AssistantScreen(conversationId: 'thread-first'),
+    );
+    expect(find.byTooltip('Bookmark your prompt'), findsOneWidget);
+    expect(find.byTooltip('Bookmark this reply'), findsNothing);
+  });
 }
