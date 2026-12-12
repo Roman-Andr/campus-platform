@@ -703,8 +703,9 @@ or backgrounding the app interrupts playback. Markdown and link destinations
 are not read; simple formulas are verbalized and complex formulas and code
 blocks are announced as visible on the screen.
 
-On a physical Android device, verify playback for both installed languages,
-the unavailable-voice message for a missing voice, pause/resume on a long
-answer, and interruption after leaving or switching replies.
+On a physical Android device, install Russian and English voices and verify
+playback with mobile data and Wi-Fi off. Separately verify that a missing
+voice or a network-only voice leaves the reply as text. Verify pause/resume
+on a long answer and interruption after leaving or switching replies.
 
 [android-tts]: https://developer.android.com/reference/android/speech/tts/TextToSpeech
