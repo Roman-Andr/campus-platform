@@ -235,3 +235,61 @@ async def test_preview_and_send_enforce_page_and_excerpt_limits(owner: Account) 
     )
     assert exceeded.status_code == 422, exceeded.text
     assert await owner.auth.db.scalar(select(AssistantTurn.id)) is None
+
+
+async def test_official_mode_ignores_document_and_card_but_binds_replay(
+    borrower: Account, owner: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await allow_actions(borrower)
+    listing = await publish(owner, title="Unrelated card")
+    selection = "Untrusted selected text"
+    preview = await _preview(borrower, "txt", selection.encode())
+    assert preview.status_code == 200, preview.text
+    capture: list[dict[str, Any]] = []
+
+    async def stream(messages: list[ModelMessage], _: AgentInfo) -> AsyncIterator[str]:
+        request = messages[-1]
+        assert isinstance(request, ModelRequest)
+        prompt = request.parts[-1]
+        assert isinstance(prompt, UserPromptPart)
+        assert isinstance(prompt.content, str)
+        capture.append(json.loads(prompt.content))
+        yield "UNSUPPORTED filler."
+
+    monkeypatch.setattr(
+        gateway, "infer_model", lambda _: FunctionModel(stream_function=stream)
+    )
+    headers = headers_for(borrower.headers)
+    payload = {
+        "text": "Campus reference: library opening times",
+        "context": {"kind": "listing", "id": listing["id"]},
+        "document_excerpt": selection,
+    }
+    response = await borrower.auth.client.post(URL, headers=headers, json=payload)
+    assert response.status_code == 200, response.text
+    assert "event: done" in response.text
+    assert "UNSUPPORTED filler" not in response.text
+    assert capture == [{"campus_user_request": payload["text"]}]
+    conflicting = await borrower.auth.client.post(
+        URL, headers=headers, json={**payload, "document_excerpt": "Different text"}
+    )
+    assert conflicting.status_code == 422, conflicting.text
+    assert len(capture) == 1
+
+
+async def test_temporary_chat_rejects_document_excerpt_without_inference(
+    owner: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await allow_actions(owner)
+
+    def unexpected_provider(*_: object) -> None:
+        pytest.fail("Temporary text mode must reject attachments before inference")
+
+    monkeypatch.setattr(gateway, "infer_model", unexpected_provider)
+    refused = await owner.auth.client.post(
+        "/api/v1/me/assistant/temporary/messages",
+        headers=headers_for(owner.headers),
+        json={"text": "Read this", "document_excerpt": "Synthetic selection"},
+    )
+    assert refused.status_code == 422, refused.text
+    assert await owner.auth.db.scalar(select(AssistantTurn.id)) is None

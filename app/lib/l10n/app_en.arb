@@ -3613,6 +3613,8 @@
   "@assistantDocumentTooLarge": {"description": "Assistant document preview or attachment control."},
   "assistantDocumentNoText": "No readable text. Some scanned PDFs have no text layer.",
   "@assistantDocumentNoText": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUploadDisclosure": "Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.",
+  "@assistantDocumentUploadDisclosure": {"description": "Explain server processing before opening the document file picker."},
   "assistantDocumentPrivacy": "The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.",
   "@assistantDocumentPrivacy": {"description": "Assistant document preview or attachment control."},
   "assistantDocumentPage": "Page {number}",

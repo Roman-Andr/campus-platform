@@ -260,8 +260,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final l = context.l10n;
     setState(() => _previewingDocument = true);
     try {
+      final confirmed = await showCampusDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.assistantDocumentChoose),
+          content: Text(l.assistantDocumentUploadDisclosure),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l.consentCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l.assistantDocumentChoose),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true ||
+          !mounted ||
+          ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
       final file = await ref.read(assistantDocumentPickerProvider)();
-      if (file == null || !mounted || ModalRoute.isCurrentOf(context) == false) {
+      if (file == null ||
+          !mounted ||
+          ModalRoute.isCurrentOf(context) == false) {
         return;
       }
       final format = assistantDocumentFormat(file);
@@ -278,7 +302,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         builder: (_) =>
             AssistantDocumentDialog(name: file.name, preview: preview),
       );
-      if (mounted && draft != null && ModalRoute.isCurrentOf(context) != false) {
+      if (mounted &&
+          draft != null &&
+          ModalRoute.isCurrentOf(context) != false) {
         setState(() => _document = draft);
       }
     } on Object catch (error) {
@@ -553,7 +579,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _uploadingPhotos = false;
         _generation = active;
         _generationAllowsEdit =
-            includeAttachments || (_photos.isEmpty && _selectedContext == null && _document == null);
+            includeAttachments ||
+            (_photos.isEmpty && _selectedContext == null && _document == null);
       });
       await active.run((update) {
         if (!mounted || !identical(_generation, active) || active.stopped) {
@@ -883,7 +910,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       context: context,
       builder: (_) => AssistantConversations(currentId: _activeConversation),
     );
-    if (!mounted || _busy || _pickingPhotos || _editingPhoto || _previewingDocument) {
+    if (!mounted ||
+        _busy ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _previewingDocument) {
       return;
     }
     if (selection?.deleted == true) {
@@ -950,7 +981,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             )),
           );
     final canSend =
-        canCompose && !_previewingDocument && (target == null || preview?.asData?.value != null);
+        canCompose &&
+        !_previewingDocument &&
+        (target == null || preview?.asData?.value != null);
     final interrupted = _interrupted;
     final latest = _exchanges.firstOrNull;
     // A completed exchange has no draft bytes to restore. Never present a
@@ -974,14 +1007,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto || _previewingDocument
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
+                    _previewingDocument
                 ? null
                 : () => context.push(AppRoutes.temporaryAssistant),
             icon: const Icon(Icons.visibility_off_outlined),
             tooltip: l10n.assistantTemporaryTitle,
           ),
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto || _previewingDocument
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
+                    _previewingDocument
                 ? null
                 : _chooseConversation,
             icon: const Icon(Icons.forum_outlined),
@@ -1302,7 +1345,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           onPressed:
                               canSend &&
                                   (value.text.trim().isNotEmpty ||
-                                      (target == null && _document == null && _photos.isNotEmpty))
+                                      (target == null &&
+                                          _document == null &&
+                                          _photos.isNotEmpty))
                               ? _send
                               : null,
                           tooltip: l10n.assistantSend,

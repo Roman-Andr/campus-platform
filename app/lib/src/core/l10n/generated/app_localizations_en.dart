@@ -5931,6 +5931,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No readable text. Some scanned PDFs have no text layer.';
 
   @override
+  String get assistantDocumentUploadDisclosure =>
+      'Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.';
+
+  @override
   String get assistantDocumentPrivacy =>
       'The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.';
 

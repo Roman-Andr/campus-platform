@@ -56413,6 +56413,178 @@
         }
       }
     },
+    "/api/v1/me/assistant/document-preview/{file_format}": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Preview Assistant Document",
+        "description": "Preview bounded text from one uploaded document without retaining the file.",
+        "operationId": "preview_assistant_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_format",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AssistantDocumentFormat"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDocumentPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/assistant/day": {
       "get": {
         "tags": [
@@ -60824,6 +60996,56 @@
         ],
         "title": "AssistantConversationTitle"
       },
+      "AssistantDocumentFormat": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "docx",
+          "txt"
+        ],
+        "title": "AssistantDocumentFormat"
+      },
+      "AssistantDocumentPreview": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantDocumentSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "excerpt_max_chars": {
+            "type": "integer",
+            "title": "Excerpt Max Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections",
+          "excerpt_max_chars"
+        ],
+        "title": "AssistantDocumentPreview"
+      },
+      "AssistantDocumentSection": {
+        "properties": {
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Page"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AssistantDocumentSection"
+      },
       "AssistantExchange": {
         "properties": {
           "id": {
@@ -60979,6 +61201,10 @@
           "context": {
             "$ref": "#/components/schemas/AssistantContextRef",
             "title": "Context"
+          },
+          "document_excerpt": {
+            "type": "string",
+            "title": "Document Excerpt"
           }
         },
         "type": "object",
@@ -72396,6 +72622,10 @@
               "assistant-listing-edit-changed",
               "assistant-listing-edit-unavailable",
               "assistant-pin-limit",
+              "assistant_document_preview_unavailable",
+              "assistant_document_too_large",
+              "assistant_document_unreadable",
+              "assistant_document_unsupported",
               "bad_request",
               "block_self",
               "booking_already_cancelled",

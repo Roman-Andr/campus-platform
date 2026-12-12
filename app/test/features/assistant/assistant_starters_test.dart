@@ -105,6 +105,7 @@ Future<void> _mount(
   bool online = true,
   AssistantContextTarget? target,
   bool document = false,
+  VoidCallback? onDocumentPick,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -112,14 +113,15 @@ Future<void> _mount(
         assistantApiProvider.overrideWithValue(api),
         networkStatusProvider.overrideWithValue(online),
         if (document) ...[
-          assistantDocumentPickerProvider.overrideWithValue(
-            () async => XFile.fromData(
+          assistantDocumentPickerProvider.overrideWithValue(() async {
+            onDocumentPick?.call();
+            return XFile.fromData(
               Uint8List.fromList([1, 2, 3]),
               name: 'Rules.pdf',
               path: 'Rules.pdf',
               mimeType: 'application/pdf',
-            ),
-          ),
+            );
+          }),
           assistantDocumentPreviewProvider.overrideWithValue(({
             required fileFormat,
             required body,
@@ -266,11 +268,27 @@ void main() {
     'chooses document pages without auto-sending or altering the draft',
     (tester) async {
       final api = _StarterApi();
-      await _mount(tester, api, document: true);
+      var picks = 0;
+      await _mount(tester, api, document: true, onDocumentPick: () => picks++);
       final field = find.byType(TextField);
       await tester.enterText(field, 'Summarize only this.');
       await tester.tap(find.byTooltip('Choose a document'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('goes to the Campus server'), findsOneWidget);
+      expect(picks, 0);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(picks, 0);
+      expect(api.prompts, isEmpty);
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'Summarize only this.',
+      );
+      await tester.tap(find.byTooltip('Choose a document'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Choose a document'));
+      await tester.pumpAndSettle();
+      expect(picks, 1);
       expect(find.text('Page one selection.'), findsOneWidget);
       expect(api.prompts, isEmpty);
       final attach = find.widgetWithText(FilledButton, 'Attach selected text');
@@ -302,6 +320,8 @@ void main() {
     final field = find.byType(TextField);
     await tester.enterText(field, 'Keep my draft.');
     await tester.tap(find.byTooltip('Choose a document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Choose a document'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Include this page'));
     await tester.pumpAndSettle();
