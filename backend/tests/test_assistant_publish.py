@@ -1,7 +1,9 @@
 """Publishing through an assistant card and the real listing domain."""
 
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -170,13 +172,51 @@ async def test_food_deadline_is_pinned_at_preview(
     assert listing.expires_at == datetime.fromisoformat(expected)
 
 
-def test_publication_catalog_exposes_only_expected_arguments(client: Any) -> None:
-    catalog = action_catalog(client.app.openapi())
+@pytest.mark.parametrize("canonical", [False, True], ids=["runtime", "canonical"])
+def test_publication_catalog_exposes_only_expected_arguments(
+    client: Any, *, canonical: bool
+) -> None:
+    if canonical:
+        schema_path = Path(__file__).parents[2] / "app/openapi/openapi.json"
+        document = json.loads(schema_path.read_text())
+    else:
+        document = client.app.openapi()
+    catalog = action_catalog(document)
     for name in (PUBLISH_GIVEAWAY, PUBLISH_HELP):
         schema = catalog[name].schema
         assert set(schema["required"]) == {"title", "description", "category_id"}
         assert schema["additionalProperties"] is False
+        assert schema["properties"]["category_id"] == {
+            "type": "string",
+            "format": "uuid",
+        }
         assert (
             not {"draft", "author_id", "trust_min_completed"}
             & schema["properties"].keys()
         )
+
+
+def test_publication_catalog_rejects_invalid_category_schema(client: Any) -> None:
+    document = client.app.openapi().copy()
+    schemas = document["components"]["schemas"]
+    giveaway = schemas["GiveawayInput"]
+    document["components"] = {
+        **document["components"],
+        "schemas": {
+            **schemas,
+            "GiveawayInput": {
+                **giveaway,
+                "properties": {
+                    **giveaway["properties"],
+                    "category_id": {
+                        "type": ["string", "integer", "null"],
+                        "format": "uuid",
+                    },
+                },
+            },
+        },
+    }
+    with pytest.raises(
+        RuntimeError, match="Invalid assistant publication category schema"
+    ):
+        action_catalog(document)

@@ -10202,6 +10202,102 @@ abstract class AppLocalizations {
   /// **'Отправить сообщение'**
   String get assistantSend;
 
+  /// No description provided for @assistantSpeechPlay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитать ответ вслух'**
+  String get assistantSpeechPlay;
+
+  /// No description provided for @assistantSpeechPause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приостановить чтение'**
+  String get assistantSpeechPause;
+
+  /// No description provided for @assistantSpeechResume.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить чтение'**
+  String get assistantSpeechResume;
+
+  /// No description provided for @assistantSpeechStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить чтение'**
+  String get assistantSpeechStop;
+
+  /// No description provided for @assistantSpeechUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.'**
+  String get assistantSpeechUnavailable;
+
+  /// No description provided for @assistantSpeechTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для чтения вслух.'**
+  String get assistantSpeechTooLong;
+
+  /// No description provided for @assistantSpeechFormula.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формула показана на экране.'**
+  String get assistantSpeechFormula;
+
+  /// No description provided for @assistantSpeechCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код показан на экране.'**
+  String get assistantSpeechCode;
+
+  /// No description provided for @assistantSpeechFraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'{numerator} делить на {denominator}'**
+  String assistantSpeechFraction(String numerator, String denominator);
+
+  /// No description provided for @assistantSpeechSquareRoot.
+  ///
+  /// In ru, this message translates to:
+  /// **'квадратный корень из {radicand}'**
+  String assistantSpeechSquareRoot(String radicand);
+
+  /// No description provided for @assistantSpeechPlus.
+  ///
+  /// In ru, this message translates to:
+  /// **'плюс'**
+  String get assistantSpeechPlus;
+
+  /// No description provided for @assistantSpeechMinus.
+  ///
+  /// In ru, this message translates to:
+  /// **'минус'**
+  String get assistantSpeechMinus;
+
+  /// No description provided for @assistantSpeechEquals.
+  ///
+  /// In ru, this message translates to:
+  /// **'равно'**
+  String get assistantSpeechEquals;
+
+  /// No description provided for @assistantSpeechDivide.
+  ///
+  /// In ru, this message translates to:
+  /// **'делить на'**
+  String get assistantSpeechDivide;
+
+  /// No description provided for @assistantSpeechMultiply.
+  ///
+  /// In ru, this message translates to:
+  /// **'умножить на'**
+  String get assistantSpeechMultiply;
+
+  /// No description provided for @assistantSpeechPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'в степени'**
+  String get assistantSpeechPower;
+
   /// No description provided for @assistantExportAnswer.
   ///
   /// In ru, this message translates to:

@@ -8,6 +8,7 @@ import re
 import warnings
 from collections.abc import AsyncIterator, Callable
 from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from statistics import median, quantiles
@@ -201,7 +202,7 @@ class FixtureTools:
             for key, value in suite.profiles.items()
         }
 
-    def read(  # noqa: PLR0911, PLR0912 - one result per read operation
+    def read(  # noqa: PLR0911, PLR0912 - one explicit fixture per read operation
         self, name: str, args: dict[str, Any]
     ) -> dict[str, Any] | None:
         match name:
@@ -238,6 +239,8 @@ class FixtureTools:
                 return localize_resource_times(
                     name, {"items": self.suite.resource_bookings}
                 )
+            case "my_campus_day":
+                return self._campus_day(args.get("day", "today"))
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -251,6 +254,37 @@ class FixtureTools:
                 return {"items": items[: args.get("size")]}
             case _:
                 raise ValueError(f"Missing synthetic read fixture for {name}")
+
+    def _campus_day(self, requested: str) -> dict[str, Any] | None:
+        today = date(2026, 12, 19)  # Calendar anchored to the synthetic bookings.
+        relative = {"yesterday": -1, "today": 0, "tomorrow": 1}
+        try:
+            day = (
+                today + timedelta(days=relative[requested])
+                if requested in relative
+                else date.fromisoformat(requested)
+            ).isoformat()
+        except ValueError:
+            return None
+        bookings = localize_resource_times(
+            "my_resource_bookings", {"items": self.suite.resource_bookings}
+        )
+        return {
+            "day": day,
+            "timezone": "Europe/Moscow",
+            "items": [
+                {
+                    "kind": "resource_booking",
+                    "status": "confirmed",
+                    "title": booking["resource_name"],
+                    "starts_at": booking["starts_at"],
+                    "ends_at": booking["ends_at"],
+                }
+                for booking in bookings["items"]
+                if booking.get("cancelled_at") is None
+                and booking["starts_at"][:10] == day
+            ],
+        }
 
     def card(  # noqa: PLR0911, PLR0912 - one branch per proposal operation
         self, name: str, args: dict[str, Any]
@@ -388,6 +422,7 @@ READ_NAMES = frozenset(
         "list_booking_resources",
         "get_resource_slots",
         "my_resource_bookings",
+        "my_campus_day",
     }
 )
 

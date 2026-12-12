@@ -343,6 +343,22 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
     return operations
 
 
+def _publication_category(schema: dict[str, Any]) -> dict[str, Any]:
+    uuid_type = {"type": "string", "format": "uuid"}
+    match schema:
+        case {"anyOf": [first, second], **metadata} if metadata.keys() <= {"title"}:
+            for candidate, nullable in ((first, second), (second, first)):
+                if candidate == uuid_type and nullable == {"type": "null"}:
+                    return uuid_type
+        case {
+            "type": ["string", "null"] | ["null", "string"],
+            "format": "uuid",
+            **metadata,
+        } if metadata.keys() <= {"title"}:
+            return uuid_type
+    raise RuntimeError("Invalid assistant publication category schema")
+
+
 def _publication_operation(name: str, op: Operation) -> Operation:
     if op.path != PUBLICATION_PATHS[name]:
         raise RuntimeError(f"Invalid assistant publication operation: {name}")
@@ -353,10 +369,7 @@ def _publication_operation(name: str, op: Operation) -> Operation:
     }
     # Domain schema allows null for regular editor drafts; confirmed
     # publications require an actual category.
-    category = properties["category_id"]
-    properties["category_id"] = next(
-        branch for branch in category["anyOf"] if branch.get("format") == "uuid"
-    )
+    properties["category_id"] = _publication_category(properties["category_id"])
     required = [*op.schema["required"], "category_id"]
     description = (
         "Propose a new listing on the user's behalf, only when explicitly "

@@ -10,6 +10,7 @@ import 'models/assistant_history.dart' as models show AssistantHistory;
 import 'models/assistant_input.dart' as models show AssistantInput;
 import 'models/assistant_photo_output.dart' as models show AssistantPhotoOutput;
 import 'models/assistant_photo_upload.dart' as models show AssistantPhotoUpload;
+import 'models/campus_day.dart' as models show CampusDay;
 
 class AssistantClient {
   AssistantClient(this._transport);
@@ -72,6 +73,40 @@ class AssistantClient {
         return subscription.cancel();
       };
     });
+  }
+
+  /// My Campus Day
+  ///
+  /// Read your dated Campus commitments, never another member's or a waitlist.
+  Future<models.CampusDay> myCampusDay({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// today, tomorrow, yesterday, or YYYY-MM-DD in campus time.
+    String? day,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/day",
+      options: _options,
+      queryParameters: <String, Object?>{if (day != null) "day": day},
+      cancelToken: cancelToken,
+    );
+    return models.CampusDay.fromJson(response.data as Map<String, Object?>);
   }
 
   /// List Assistant Messages
