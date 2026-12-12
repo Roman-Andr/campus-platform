@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from urllib.parse import urlsplit, urlunsplit
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = ROOT / "infra/release/tmp"
 ENV_FILE = PRIVATE / ".env"
+BACKEND_SERVICES = ("api", "worker", "scheduler")
 
 
 def initialize(
@@ -137,6 +139,76 @@ def compose_output(arguments, extra_environment=None):
     return subprocess.check_output(
         command, env=environment, text=True, stderr=subprocess.PIPE
     )
+
+
+def backend_source_hashes():
+    files = (
+        *(ROOT / "backend/src").rglob("*.py"),
+        ROOT / "backend/uv.lock",
+        ROOT / "backend/pyproject.toml",
+    )
+    return {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in files
+    }
+
+
+def verify_backend_source_image(containers, source_hashes):
+    if len({containers[name]["image_id"] for name in BACKEND_SERVICES}) != 1:
+        raise ValueError("Backend processes must share the current source image")
+    image_hashes = json.loads(
+        subprocess.check_output(
+            [
+                "docker",
+                "exec",
+                containers["api"]["id"],
+                "python",
+                "-c",
+                (
+                    "import hashlib,json,pathlib; root=pathlib.Path('/app'); "
+                    "print(json.dumps({'backend/'+str(p.relative_to(root)):"
+                    "hashlib.sha256(p.read_bytes()).hexdigest() "
+                    "for p in [*(root/'src').rglob('*.py'), "
+                    "root/'uv.lock', root/'pyproject.toml']}))"
+                ),
+            ],
+            text=True,
+        )
+    )
+    if image_hashes != source_hashes:
+        raise ValueError("Backend processes must share the current source image")
+
+
+def running_backend():
+    states = {}
+    fields = (
+        '{"image_id":{{json .Image}},'
+        '"started_at":{{json .State.StartedAt}},"running":{{json .State.Running}}}'
+    )
+    for service in BACKEND_SERVICES:
+        identifiers = compose_output(
+            ["ps", "--status", "running", "--quiet", service]
+        ).splitlines()
+        if len(identifiers) != 1:
+            raise ValueError(f"Expected exactly one running {service} container")
+        state = json.loads(
+            subprocess.check_output(
+                [
+                    "docker",
+                    "inspect",
+                    "--type",
+                    "container",
+                    "--format",
+                    fields,
+                    identifiers[0],
+                ],
+                text=True,
+            )
+        )
+        if not state["running"]:
+            raise ValueError(f"Expected exactly one running {service} container")
+        states[service] = state | {"id": identifiers[0]}
+    return states
 
 
 def migration_counts(postgres, user, database):

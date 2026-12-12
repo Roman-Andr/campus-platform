@@ -18,11 +18,18 @@ def run(output):
     if "RELEASE_LOAD_STAND=true" not in lines:
         raise ValueError("Initialize with --load and the clean source commit SHA")
     source = stand.ROOT
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=source, text=True
+    ).strip()
     if f"CAMPUS_RELEASE={commit}" not in lines:
         raise ValueError("The stand release must match HEAD")
-    if subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
+    if subprocess.check_output(
+        ["git", "status", "--porcelain"], cwd=source, text=True
+    ).strip():
         raise ValueError("Commit the release tooling before measuring it")
+    backend = stand.running_backend()
+    source_hashes = stand.backend_source_hashes()
+    stand.verify_backend_source_image(backend, source_hashes)
     output.mkdir()
     private = stand.PRIVATE / ("load-" + output.name)
     private.mkdir(mode=0o700)
@@ -153,6 +160,17 @@ def run(output):
         else:
             codes["resource_sampler"] = sampler.returncode or 1
         tokens.unlink(missing_ok=True)
+    if stand.running_backend() != backend:
+        raise ValueError("A backend container changed during the local rehearsal")
+    stand.verify_backend_source_image(backend, source_hashes)
+    with (output / "backend-source.json").open("x") as destination:
+        json.dump(
+            {"commit": commit, "containers": backend, "source_sha256": source_hashes},
+            destination,
+            indent=2,
+            sort_keys=True,
+        )
+        destination.write("\n")
     codes["report"] = subprocess.call(
         [
             *uv,

@@ -250,38 +250,8 @@ def capture(args):
         "infra/release/demo.py",
         "infra/release/resources.py",
     )
-    backend_files = [
-        *(stand.ROOT / "backend/src").rglob("*.py"),
-        stand.ROOT / "backend/uv.lock",
-        stand.ROOT / "backend/pyproject.toml",
-    ]
-    source_hashes = {
-        str(path.relative_to(stand.ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in backend_files
-    }
-    image_hashes = json.loads(
-        subprocess.check_output(
-            [
-                "docker",
-                "exec",
-                containers["api"],
-                "python",
-                "-c",
-                "import hashlib,json,pathlib; root=pathlib.Path('/app'); "
-                "print(json.dumps({'backend/'+str(p.relative_to(root)):"
-                "hashlib.sha256(p.read_bytes()).hexdigest() "
-                "for p in [*(root/'src').rglob('*.py'), "
-                "root/'uv.lock', root/'pyproject.toml']}))",
-            ],
-            text=True,
-        )
-    )
-    if (
-        image_hashes != source_hashes
-        or len({before[name]["image_id"] for name in ("api", "worker", "scheduler")})
-        != 1
-    ):
-        raise ValueError("Backend processes must share the current source image")
+    source_hashes = stand.backend_source_hashes()
+    stand.verify_backend_source_image(before, source_hashes)
     sessions = json.loads(Path(args.sessions).read_text())
     metadata = {
         "started_at": datetime.now(timezone.utc).isoformat(),
