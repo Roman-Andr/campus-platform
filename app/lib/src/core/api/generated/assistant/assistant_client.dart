@@ -702,6 +702,53 @@ class AssistantClient {
     }(), _cancelToken.cancel);
   }
 
+  /// Select Assistant Meeting Option
+  ///
+  /// Select one offered room and time; this does not book it.
+  Future<models.AssistantActionCard> selectAssistantMeetingOption({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String turnId,
+    required String choiceId,
+    String? conversationId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(turnId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(choiceId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/messages/" +
+          Uri.encodeComponent(turnId) +
+          "/meeting-options/" +
+          Uri.encodeComponent(choiceId),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Confirm Assistant Action
   ///
   /// Apply the immutable proposal once after the user selects Confirm.

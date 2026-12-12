@@ -73,6 +73,7 @@ DELETION_RESTRICTED_ROUTES = frozenset(
         "cancel_my_listing_interaction",
         "confirm_assistant_action",
         "confirm_assistant_listing_edit",
+        "select_assistant_meeting_option",
         "send_assistant_draft",
         "offer_exchange",
         "propose_lesson",

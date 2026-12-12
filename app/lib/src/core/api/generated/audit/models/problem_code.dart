@@ -33,6 +33,7 @@ enum ProblemCodeValue {
   blockSelf("block_self"),
   bookingAlreadyCancelled("booking_already_cancelled"),
   bookingInvalidSlot("booking_invalid_slot"),
+  bookingMeetingRoomUnavailable("booking_meeting_room_unavailable"),
   bookingOfferMissing("booking_offer_missing"),
   bookingQueueDuplicate("booking_queue_duplicate"),
   bookingQueueFree("booking_queue_free"),
@@ -393,6 +394,9 @@ sealed class ProblemCode {
   );
   static const bookingInvalidSlot = ProblemCodeKnown(
     ProblemCodeValue.bookingInvalidSlot,
+  );
+  static const bookingMeetingRoomUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.bookingMeetingRoomUnavailable,
   );
   static const bookingOfferMissing = ProblemCodeKnown(
     ProblemCodeValue.bookingOfferMissing,

@@ -3,6 +3,7 @@
 import 'action_state.dart';
 import 'assistant_action_parameters.dart';
 import 'assistant_listing_preview.dart';
+import 'assistant_meeting_invitation.dart';
 
 class AssistantActionCard {
   const AssistantActionCard({
@@ -20,6 +21,7 @@ class AssistantActionCard {
     this.chatId,
     this.failureText,
     this.listingPreview,
+    this.meetingInvitation,
     this.additionalProperties = const {},
   });
 
@@ -43,6 +45,11 @@ class AssistantActionCard {
         listingPreview: json.containsKey("listing_preview")
             ? AssistantListingPreview.fromJson(
                 json["listing_preview"] as Map<String, Object?>,
+              )
+            : null,
+        meetingInvitation: json.containsKey("meeting_invitation")
+            ? AssistantMeetingInvitation.fromJson(
+                json["meeting_invitation"] as Map<String, Object?>,
               )
             : null,
         additionalProperties: {
@@ -76,6 +83,8 @@ class AssistantActionCard {
 
   final AssistantListingPreview? listingPreview;
 
+  final AssistantMeetingInvitation? meetingInvitation;
+
   static const _knownKeys = <String>{
     "id",
     "operation",
@@ -89,6 +98,7 @@ class AssistantActionCard {
     "chat_id",
     "failure_text",
     "listing_preview",
+    "meeting_invitation",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -109,5 +119,7 @@ class AssistantActionCard {
     if (this.failureText != null) "failure_text": this.failureText,
     if (this.listingPreview != null)
       "listing_preview": this.listingPreview?.toJson(),
+    if (this.meetingInvitation != null)
+      "meeting_invitation": this.meetingInvitation?.toJson(),
   };
 }

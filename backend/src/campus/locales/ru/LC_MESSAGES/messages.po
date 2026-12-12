@@ -2360,3 +2360,15 @@ msgstr "В этом диалоге достигнут лимит закрепл�
 
 msgid "Unpin a message before pinning another one."
 msgstr "Открепите одно сообщение, чтобы закрепить другое."
+
+msgid "Find verified rooms for a meeting"
+msgstr "Найти проверенные переговорные для встречи"
+
+msgid "This room is not available for a meeting of this size."
+msgstr "Эта переговорная не подходит для встречи такой группы."
+
+msgid "Choose another verified room from the meeting options."
+msgstr "Выберите другую проверенную переговорную из вариантов для встречи."
+
+msgid "Choose a meeting slot, then confirm to book it."
+msgstr "Выберите время встречи, затем подтвердите бронь."

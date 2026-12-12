@@ -701,6 +701,54 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
+  Future<void> _selectMeetingOption(
+    AssistantExchange exchange,
+    AssistantMeetingChoice choice,
+  ) async {
+    if (_busy || _anchor != null || !ref.read(networkStatusProvider)) return;
+    if (_clearForeignShare(ref.read(authStatusProvider).asData?.value)) return;
+    final session = _cancel;
+    final owner = _acceptedShareOwner;
+    final conversation = _activeConversation ?? widget.conversationId;
+    final key = '${exchange.id}/meeting/${choice.id}';
+    _start();
+    try {
+      final card = await ref
+          .read(assistantApiProvider)
+          .selectMeetingOption(
+            exchange.id,
+            choice.id,
+            _actionKeys.of(key),
+            session,
+            conversationId: conversation,
+          );
+      if (!mounted || session.isCancelled || !_ownsShareSession(owner)) return;
+      _actionKeys.done(key);
+      setState(() {
+        final index = _exchanges.indexWhere((item) => item.id == exchange.id);
+        if (index < 0) return;
+        final current = _exchanges[index];
+        _exchanges[index] = AssistantExchange.fromJson({
+          ...current.toJson(),
+          'actions': [
+            for (final existing
+                in current.actions ?? const <AssistantActionCard>[])
+              if (existing.id != card.id) existing.toJson(),
+            card.toJson(),
+          ],
+        });
+      });
+    } on Object catch (error) {
+      if (mounted && !session.isCancelled && _ownsShareSession(owner)) {
+        setState(() => _error = error);
+      }
+    } finally {
+      if (mounted && !session.isCancelled && _ownsShareSession(owner)) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   Future<void> _editAction(AssistantActionCard card) async {
     if (!await _resolve(card, AssistantDecision.reject) || !mounted) return;
     if (card.listingPreview case final preview?
@@ -1314,6 +1362,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             AssistantNoticeView(
                               notice: note,
                               onChoice: canCompose ? _selectOption : null,
+                              onMeetingChoice: canCompose
+                                  ? (choice) =>
+                                        _selectMeetingOption(exchange, choice)
+                                  : null,
+                              showMeetingChoices:
+                                  !(exchange.actions?.any(
+                                        (card) =>
+                                            card.parameters.meetingSize != null,
+                                      ) ??
+                                      false),
                             ),
                           for (final card
                               in exchange.actions ??
@@ -1336,7 +1394,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       card,
                                       AssistantDecision.reject,
                                     ),
-                              onEdit: canCompose
+                              onEdit:
+                                  canCompose &&
+                                      card.parameters.meetingSize == null
                                   ? () => _editAction(card)
                                   : null,
                             ),

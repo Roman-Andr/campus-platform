@@ -80,6 +80,15 @@ class _History implements AssistantApi {
   }) => throw UnimplementedError();
 
   @override
+  Future<AssistantActionCard> selectMeetingOption(
+    String turnId,
+    String choiceId,
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) async => throw UnimplementedError();
+
+  @override
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,

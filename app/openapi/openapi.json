@@ -16704,6 +16704,181 @@
         }
       }
     },
+    "/api/v1/resources/meeting-options": {
+      "get": {
+        "tags": [
+          "booking"
+        ],
+        "summary": "Find Meeting Options",
+        "description": "Find up to three available, verified rooms at the user's campus.",
+        "operationId": "find_meeting_options",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_size",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Group Size"
+            }
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Local campus date in YYYY-MM-DD, today, or tomorrow.",
+              "title": "Day"
+            },
+            "description": "Local campus date in YYYY-MM-DD, today, or tomorrow."
+          },
+          {
+            "name": "after_minute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMaximum": 1440,
+              "description": "Earliest local start, minutes after midnight.",
+              "default": 0,
+              "title": "After Minute"
+            },
+            "description": "Earliest local start, minutes after midnight."
+          },
+          {
+            "name": "before_minute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1440,
+              "exclusiveMinimum": 0,
+              "description": "Latest local end, minutes after midnight.",
+              "default": 1440,
+              "title": "Before Minute"
+            },
+            "description": "Latest local end, minutes after midnight."
+          },
+          {
+            "name": "duration_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1440,
+              "minimum": 1,
+              "description": "Exact duration; omit to use one room slot.",
+              "title": "Duration Minutes"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/resources/{resource_id}": {
       "get": {
         "tags": [
@@ -57658,6 +57833,181 @@
         }
       }
     },
+    "/api/v1/me/assistant/messages/{turn_id}/meeting-options/{choice_id}": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Select Assistant Meeting Option",
+        "description": "Select one offered room and time; this does not book it.",
+        "operationId": "select_assistant_meeting_option",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Turn Id"
+            }
+          },
+          {
+            "name": "choice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Choice Id"
+            }
+          },
+          {
+            "name": "conversation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantActionCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/api/v1/me/assistant/actions/{action_id}/confirm": {
       "post": {
         "tags": [
@@ -58446,6 +58796,13 @@
             },
             "type": "array",
             "title": "Options"
+          },
+          "meeting_choices": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantMeetingChoice"
+            },
+            "type": "array",
+            "title": "Meeting Choices"
           }
         },
         "type": "object",
@@ -60606,6 +60963,10 @@
           "listing_preview": {
             "$ref": "#/components/schemas/AssistantListingPreview",
             "title": "Listing Preview"
+          },
+          "meeting_invitation": {
+            "$ref": "#/components/schemas/AssistantMeetingInvitation",
+            "title": "Meeting Invitation"
           }
         },
         "type": "object",
@@ -60686,6 +61047,20 @@
           "listing_edit": {
             "$ref": "#/components/schemas/AssistantListingEditPreview",
             "title": "Listing Edit"
+          },
+          "meeting_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Meeting Size"
+          },
+          "meeting_ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Meeting Ends At"
           }
         },
         "type": "object",
@@ -61103,6 +61478,115 @@
           "description"
         ],
         "title": "AssistantListingText"
+      },
+      "AssistantMeetingChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Resource Id"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "meeting_capacity": {
+            "type": "integer",
+            "title": "Meeting Capacity"
+          },
+          "group_size": {
+            "type": "integer",
+            "title": "Group Size"
+          },
+          "resource_version": {
+            "type": "integer",
+            "title": "Resource Version"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "slot_count": {
+            "type": "integer",
+            "title": "Slot Count"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "resource_id",
+          "resource_name",
+          "timezone",
+          "meeting_capacity",
+          "group_size",
+          "resource_version",
+          "starts_at",
+          "ends_at",
+          "slot_count",
+          "expires_at"
+        ],
+        "title": "AssistantMeetingChoice"
+      },
+      "AssistantMeetingInvitation": {
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Resource Id"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "resource_id",
+          "resource_name",
+          "timezone",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "AssistantMeetingInvitation"
       },
       "AssistantMessagePart": {
         "type": "string",
@@ -61912,6 +62396,16 @@
             "exclusiveMinimum": 0.0,
             "title": "Slot Count",
             "default": 1
+          },
+          "meeting_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "description": "Book a shared campus meeting room for this many people.",
+            "title": "Meeting Size"
           }
         },
         "type": "object",
@@ -68342,6 +68836,85 @@
         ],
         "title": "MeetingAcceptInput"
       },
+      "MeetingOption": {
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Resource Id"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "meeting_capacity": {
+            "type": "integer",
+            "title": "Meeting Capacity"
+          },
+          "group_size": {
+            "type": "integer",
+            "title": "Group Size"
+          },
+          "resource_version": {
+            "type": "integer",
+            "title": "Resource Version"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "slot_count": {
+            "type": "integer",
+            "title": "Slot Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resource_id",
+          "resource_name",
+          "timezone",
+          "meeting_capacity",
+          "group_size",
+          "resource_version",
+          "starts_at",
+          "ends_at",
+          "slot_count"
+        ],
+        "title": "MeetingOption"
+      },
+      "MeetingOptions": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingOption"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MeetingOptions"
+      },
       "MeetingOutput": {
         "properties": {
           "id": {
@@ -72400,6 +72973,7 @@
               "block_self",
               "booking_already_cancelled",
               "booking_invalid_slot",
+              "booking_meeting_room_unavailable",
               "booking_offer_missing",
               "booking_queue_duplicate",
               "booking_queue_free",

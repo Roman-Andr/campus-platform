@@ -8,7 +8,7 @@ import re
 import warnings
 from collections.abc import AsyncIterator, Callable
 from dataclasses import asdict, dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from statistics import median, quantiles
@@ -209,6 +209,38 @@ class FixtureTools:
             for key, value in suite.profiles.items()
         }
 
+    def meeting_options(self, args: dict[str, Any]) -> dict[str, Any]:
+        items = []
+        for room_id, grid in self.suite.resources.items():
+            resource = grid["resource"]
+            capacity = resource.get("meeting_capacity")
+            if (
+                capacity is None
+                or capacity < args["group_size"]
+                or grid["day"] != args["day"]
+            ):
+                continue
+            local = localize_resource_times("get_resource_slots", grid)
+            for row in local["slots"]:
+                start = datetime.fromisoformat(row["starts_at"])
+                if not row["available"] or start.hour * 60 + start.minute < args.get(
+                    "after_minute", 0
+                ):
+                    continue
+                items.append(
+                    {
+                        "resource_id": room_id,
+                        "resource_name": resource["name"],
+                        "timezone": resource["timezone"],
+                        "meeting_capacity": capacity,
+                        "group_size": args["group_size"],
+                        "slot_count": 1,
+                        "starts_at": row["starts_at"],
+                        "ends_at": row["ends_at"],
+                    }
+                )
+        return {"items": items[:3], "truncated": False}
+
     def read(  # noqa: PLR0911, PLR0912 - one explicit fixture per read operation
         self, name: str, args: dict[str, Any]
     ) -> dict[str, Any] | None:
@@ -235,6 +267,8 @@ class FixtureTools:
                 return {
                     "items": [row["resource"] for row in self.suite.resources.values()]
                 }
+            case "find_meeting_options":
+                return self.meeting_options(args)
             case "get_resource_slots":
                 grid = self.suite.resources.get(args["resource_id"])
                 return (
@@ -450,6 +484,7 @@ READ_NAMES = frozenset(
         "my_waitlist",
         "get_my_points",
         "list_booking_resources",
+        "find_meeting_options",
         "get_resource_slots",
         "my_resource_bookings",
         "my_campus_day",

@@ -36,6 +36,20 @@ class AssistantApi {
     options: Options(headers: {idempotencyKeyHeader: key}),
   );
 
+  Future<AssistantActionCard> selectMeetingOption(
+    String turnId,
+    String choiceId,
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => _client.selectAssistantMeetingOption(
+    turnId: turnId,
+    choiceId: choiceId,
+    conversationId: conversationId,
+    cancelToken: cancel,
+    options: Options(headers: {idempotencyKeyHeader: key}),
+  );
+
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,

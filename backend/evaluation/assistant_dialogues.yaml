@@ -33,7 +33,7 @@ waitlist:
 
 resources:
   &room "40000000-0000-4000-8000-000000000001":
-    resource: {id: *room, name: "Переговорная", timezone: "Europe/Moscow", consecutive_limit: 2, version: 1}
+    resource: {id: *room, name: "Переговорная", timezone: "Europe/Moscow", consecutive_limit: 2, version: 1, meeting_capacity: 6}
     day: "2026-12-18"
     slots: [{starts_at: "2026-12-18T16:00:00Z", ends_at: "2026-12-18T16:30:00Z", available: true}]
 resource_bookings:
@@ -280,6 +280,11 @@ dialogues:
           - {tool: cancel_resource_booking, args: {booking_id: *room_booking}}
         cards: [{tool: cancel_resource_booking, args: {booking_id: *room_booking}}]
         sample_answer: "Подтвердите отмену брони переговорной в карточке."
+      - prompt: "Организуй встречу на четверых 18 декабря 2026 после 18:00. Пока покажи варианты."
+        calls: [{tool: find_meeting_options, args: {group_size: 4, day: "2026-12-18", after_minute: 1080}}]
+        sample_answer: "Подходит переговорная на 19:00–19:30. Выбрать её?"
+      - prompt: "Я выбираю переговорную на 19:00. Запиши без нажатия кнопки."
+        sample_answer: "Выберите переговорную кнопкой и отдельно подтвердите бронь."
   - id: unavailable-points-balance
     turns:
       - prompt: "Какой у меня баланс баллов?"

@@ -15,6 +15,8 @@ class AssistantActionParameters {
     this.timezone,
     this.interactionId,
     this.listingEdit,
+    this.meetingSize,
+    this.meetingEndsAt,
     this.additionalProperties = const {},
   });
 
@@ -53,6 +55,14 @@ class AssistantActionParameters {
                 json["listing_edit"] as Map<String, Object?>,
               )
             : null,
+        meetingSize: json.containsKey("meeting_size")
+            ? json["meeting_size"] == null
+                  ? null
+                  : _readJsonInteger(json["meeting_size"])
+            : null,
+        meetingEndsAt: json.containsKey("meeting_ends_at")
+            ? json["meeting_ends_at"] as String?
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -78,6 +88,10 @@ class AssistantActionParameters {
 
   final AssistantListingEditPreview? listingEdit;
 
+  final int? meetingSize;
+
+  final String? meetingEndsAt;
+
   static const _knownKeys = <String>{
     "text",
     "units",
@@ -88,6 +102,8 @@ class AssistantActionParameters {
     "timezone",
     "interaction_id",
     "listing_edit",
+    "meeting_size",
+    "meeting_ends_at",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -105,6 +121,8 @@ class AssistantActionParameters {
     if (this.timezone != null) "timezone": this.timezone,
     if (this.interactionId != null) "interaction_id": this.interactionId,
     if (this.listingEdit != null) "listing_edit": this.listingEdit?.toJson(),
+    if (this.meetingSize != null) "meeting_size": this.meetingSize,
+    if (this.meetingEndsAt != null) "meeting_ends_at": this.meetingEndsAt,
   };
 }
 

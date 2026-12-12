@@ -10814,6 +10814,59 @@ abstract class AppLocalizations {
   /// **'Открыть объявление'**
   String get assistantOpenListing;
 
+  /// No description provided for @assistantMeetingGroupSize.
+  ///
+  /// In ru, this message translates to:
+  /// **'Размер группы: {size}'**
+  String assistantMeetingGroupSize(int size);
+
+  /// No description provided for @assistantMeetingEnds.
+  ///
+  /// In ru, this message translates to:
+  /// **'Окончание: {end} ({zone})'**
+  String assistantMeetingEnds(String end, String zone);
+
+  /// No description provided for @assistantMeetingInvitation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приглашение на встречу'**
+  String get assistantMeetingInvitation;
+
+  /// No description provided for @assistantMeetingInvitationDraft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик приглашения'**
+  String get assistantMeetingInvitationDraft;
+
+  /// No description provided for @assistantMeetingInvitationCopy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скопировать приглашение'**
+  String get assistantMeetingInvitationCopy;
+
+  /// No description provided for @assistantMeetingInvitationCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приглашение скопировано'**
+  String get assistantMeetingInvitationCopied;
+
+  /// No description provided for @assistantMeetingInvitationCopyFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось скопировать приглашение'**
+  String get assistantMeetingInvitationCopyFailed;
+
+  /// No description provided for @assistantMeetingInvitationText.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приглашаю на встречу: {room}.\nС {start} до {end}.\nРасписание комнаты для участников Кампуса: {url}'**
+  String assistantMeetingInvitationText(
+    String room,
+    String start,
+    String end,
+    String url,
+  );
+
   /// No description provided for @assistantActionEdit.
   ///
   /// In ru, this message translates to:
