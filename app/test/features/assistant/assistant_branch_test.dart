@@ -4,6 +4,8 @@ import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
@@ -88,6 +90,7 @@ Future<({GoRouter router, AuthStorage storage, _BranchAuth auth})> _mount(
       container: container,
       child: MaterialApp.router(
         routerConfig: router,
+        theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('en'),
