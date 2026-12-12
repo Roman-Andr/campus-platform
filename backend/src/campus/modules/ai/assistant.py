@@ -1089,7 +1089,12 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     row = await owned_action(
-        session, action_id, principal.user_id, conversation_id=conversation_id
+        session,
+        action_id,
+        principal.user_id,
+        meeting_history_cutoff=clock.now()
+        - request.app.state.settings.assistant_history_retention,
+        conversation_id=conversation_id,
     )
     guarded_operation = (
         row.operation if row.operation in {DRAFT, EDIT_LISTING} else None

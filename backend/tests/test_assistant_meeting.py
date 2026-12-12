@@ -329,3 +329,26 @@ async def test_named_meeting_choice_and_confirmation_require_originating_dialogu
     assert booked.status_code == 200, booked.text
     assert booked.json()["state"] == "executed"
     assert booked.json()["meeting_invitation"]["resource_id"] == selected["resource_id"]
+
+
+async def test_retention_expiry_invalidates_unexpired_meeting_card(
+    owner: Account,
+    borrower: Account,
+    places: Places,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    exchange = await search_turn(owner, borrower, places, monkeypatch)
+    configure(
+        borrower.auth,
+        assistant_history_retention=timedelta(minutes=1),
+        assistant_action_ttl=timedelta(minutes=5),
+    )
+    option, *_ = choices(exchange)
+    picked = await call(borrower, "POST", selection_path(exchange, option["id"]))
+    assert picked.status_code == 200, picked.text
+    card = picked.json()
+    with time_machine.travel(clock.now() + timedelta(seconds=70), tick=False):
+        assert datetime.fromisoformat(card["expires_at"]) > clock.now()
+        refused = await resolve(borrower, card)
+    assert refused.status_code == 404
+    assert await owner.auth.db.scalar(select(func.count()).select_from(Booking)) == 0

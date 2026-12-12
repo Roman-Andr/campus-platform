@@ -1226,10 +1226,12 @@ async def owned_action(
     action_id: UUID,
     user_id: UUID,
     *,
+    meeting_history_cutoff: datetime,
     conversation_id: UUID | None = None,
 ) -> AssistantAction:
     # An explicit conversation binds the active UI's card to that thread.
     # Without it, legacy callers resolve the original owned turn by card UUID.
+    option = AssistantAction.parameters["meeting_option_id"].astext
     statement = (
         select(AssistantAction)
         .join(AssistantTurn, AssistantTurn.id == AssistantAction.turn_id)
@@ -1237,6 +1239,7 @@ async def owned_action(
             AssistantAction.id == action_id,
             AssistantTurn.user_id == user_id,
             AssistantTurn.answer.is_not(None),
+            or_(option.is_(None), AssistantTurn.created_at > meeting_history_cutoff),
         )
         .with_for_update(of=AssistantAction)
     )
@@ -1253,7 +1256,7 @@ async def owned_action(
         statement = statement.where(
             AssistantTurn.conversation_id == conversation_id,
             or_(
-                AssistantAction.parameters["meeting_option_id"].astext.is_(None),
+                option.is_(None),
                 AssistantTurn.conversation_id == active_conversation,
             ),
         )
@@ -1271,7 +1274,7 @@ async def owned_action(
         )
         statement = statement.where(
             or_(
-                AssistantAction.parameters["meeting_option_id"].astext.is_(None),
+                option.is_(None),
                 AssistantTurn.conversation_id == default_conversation,
             )
         )
