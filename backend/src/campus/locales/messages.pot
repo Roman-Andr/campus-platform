@@ -2219,3 +2219,9 @@ msgstr ""
 
 msgid "Help in exchange for points: {minutes} min"
 msgstr ""
+
+msgid "This conversation has reached the pinned message limit."
+msgstr ""
+
+msgid "Unpin a message before pinning another one."
+msgstr ""

@@ -10136,6 +10136,48 @@ abstract class AppLocalizations {
   /// **'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».'**
   String get assistantSharePhotoBusy;
 
+  /// No description provided for @assistantPinLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.'**
+  String get assistantPinLimit;
+
+  /// No description provided for @assistantPinnedMessages.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплённые сообщения'**
+  String get assistantPinnedMessages;
+
+  /// No description provided for @assistantPinMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить сообщение'**
+  String get assistantPinMessage;
+
+  /// No description provided for @assistantUnpinMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить сообщение'**
+  String get assistantUnpinMessage;
+
+  /// No description provided for @assistantPinsLatest.
+  ///
+  /// In ru, this message translates to:
+  /// **'К последним сообщениям'**
+  String get assistantPinsLatest;
+
+  /// No description provided for @assistantPinnedPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение с фото'**
+  String get assistantPinnedPhoto;
+
+  /// No description provided for @assistantPinnedReply.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ ассистента'**
+  String get assistantPinnedReply;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:

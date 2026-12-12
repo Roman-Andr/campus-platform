@@ -105,3 +105,15 @@ are rechecked after model selection, so a replaced or removed document
 cannot be quoted from the read snapshot. Links use the
 existing fragment screen and the IDs in the bounded tool response, not
 addresses returned by a model.
+
+### Pinned messages
+
+A saved dialogue can pin up to five prompt or reply parts independently. A pin
+is a nullable timestamp on the original completed turn, not another message or
+a global bookmark. History returns a scoped, derived preview; pin mutations
+return the current list and do not cache old previews for replay. The existing
+owner lock serializes the limit check with other pin writes and history erasure.
+Pins never extend retention or enter provider context; expiration, clear and
+account erasure leave no separate record. The history endpoint accepts an owned
+retained turn as the first item of an older window, then ordinary signed cursors
+continue toward older turns.

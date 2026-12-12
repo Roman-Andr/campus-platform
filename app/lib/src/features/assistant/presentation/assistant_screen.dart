@@ -27,6 +27,7 @@ import '../data/assistant_api.dart';
 import '../data/assistant_generation.dart';
 import '../data/assistant_photo_raster.dart';
 import '../data/assistant_photos.dart';
+import '../data/assistant_pins_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
 import 'assistant_consent.dart';
@@ -53,6 +54,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   ProviderSubscription<AsyncValue<AuthenticationStatus>>? _shareSession;
   var _cancel = CancelToken();
   final _speech = AssistantSpeechController();
+  final _historyScroll = ScrollController();
+  final _pinnedOrigin = GlobalKey();
+  final _pinKeys = MutationKeys();
   var _sendKeys = MutationKeys();
   final _clearKeys = MutationKeys();
   final _actionKeys = MutationKeys();
@@ -69,6 +73,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _photoError;
   final _listingIds = <String>[];
   String? _cursor;
+  AssistantPins? _pins;
+  AssistantPin? _anchor;
   String? _activeConversation;
   String? _conversationTitle;
   String? _prompt;
@@ -107,6 +113,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (_generation case final generation?) generation.close().ignore();
     _speech.dispose();
     _composer.dispose();
+    _historyScroll.dispose();
     super.dispose();
   }
 
@@ -115,25 +122,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _error = null;
   });
 
-  Future<void> _load({String? cursor}) async {
+  Future<void> _load({String? cursor, AssistantPin? anchor}) async {
     if (_busy) return;
+    final session = _cancel;
     _start();
     try {
-      final page = await ref
-          .read(assistantApiProvider)
-          .history(
-            _cancel,
-            cursor: cursor,
-            conversationId: widget.conversationId,
-          );
-      if (!mounted) return;
+      final page = anchor != null
+          ? await ref
+                .read(assistantPinsApiProvider)
+                .jump(anchor, session, conversationId: widget.conversationId)
+          : await ref
+                .read(assistantApiProvider)
+                .history(
+                  session,
+                  cursor: cursor,
+                  conversationId: widget.conversationId,
+                );
+      if (!mounted || session.isCancelled) return;
       setState(() {
         if (cursor == null) {
+          _anchor = anchor;
           _exchanges.clear();
           _resolvedActions.clear();
           _actionErrors.clear();
         }
         _exchanges.addAll(page.items);
+        _pins = page.pins;
         _cursor = page.nextPage;
         _limit = page.messageMaxChars;
         _activeConversation = page.conversationId;
@@ -142,16 +156,135 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _consentRequired = page.providerConsentRequired;
       });
       _speech.retainVisibleAnswers(_exchanges.map((exchange) => exchange.id));
+      if (cursor == null && _historyScroll.hasClients) {
+        _historyScroll.jumpTo(0);
+      }
+      if (anchor != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final origin = _pinnedOrigin.currentContext;
+          if (mounted &&
+              !session.isCancelled &&
+              _anchor == anchor &&
+              origin != null) {
+            unawaited(Scrollable.ensureVisible(origin, alignment: 0.25));
+          }
+        });
+      }
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (!mounted || session.isCancelled) return;
+      final failure = ApiFailure.from(error);
+      setState(() {
+        _error = error;
+        if (anchor != null &&
+            failure is ProblemFailure &&
+            failure.status == 404) {
+          final pins = _pins;
+          if (pins != null) {
+            _pins = AssistantPins(
+              limit: pins.limit,
+              items: pins.items
+                  .where((pin) => pin.turnId != anchor.turnId)
+                  .toList(),
+            );
+          }
+        }
+      });
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !session.isCancelled) setState(() => _busy = false);
     }
+  }
+
+  bool _isPinned(String turnId, AssistantMessagePart part) =>
+      _pins?.items.any((pin) => pin.turnId == turnId && pin.part == part) ??
+      false;
+
+  Future<void> _togglePin(String turnId, AssistantMessagePart part) async {
+    if (_busy || !ref.read(networkStatusProvider)) return;
+    final pinned = !_isPinned(turnId, part);
+    final intent = '$turnId:${part.toJson()}:$pinned';
+    final session = _cancel;
+    _start();
+    try {
+      final pins = await ref
+          .read(assistantPinsApiProvider)
+          .setPinned(
+            turnId,
+            part,
+            pinned,
+            _pinKeys.of(intent),
+            session,
+            conversationId: widget.conversationId,
+          );
+      if (!mounted || session.isCancelled) return;
+      _pinKeys.done(intent);
+      setState(() => _pins = pins);
+    } on Object catch (error) {
+      if (mounted && !session.isCancelled) setState(() => _error = error);
+    } finally {
+      if (mounted && !session.isCancelled) setState(() => _busy = false);
+    }
+  }
+
+  Widget _pinControl(String turnId, AssistantMessagePart part, bool enabled) {
+    final pinned = _isPinned(turnId, part);
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      onPressed: enabled ? () => _togglePin(turnId, part) : null,
+      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
+      tooltip: pinned
+          ? context.l10n.assistantUnpinMessage
+          : context.l10n.assistantPinMessage,
+    );
+  }
+
+  String _pinPreview(AppLocalizations l10n, AssistantPin pin) =>
+      pin.preview.isNotEmpty
+      ? pin.preview
+      : pin.part == AssistantMessagePart.prompt
+      ? l10n.assistantPinnedPhoto
+      : l10n.assistantPinnedReply;
+
+  Widget _pinHeader(AssistantPins pins, bool enabled) {
+    final l10n = context.l10n;
+    return PopupMenuButton<AssistantPin>(
+      enabled: enabled,
+      tooltip: l10n.assistantPinnedMessages,
+      onSelected: (pin) => _load(anchor: pin),
+      itemBuilder: (context) => [
+        for (final pin in pins.items)
+          PopupMenuItem(
+            value: pin,
+            child: Text(
+              _pinPreview(l10n, pin),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      child: ListTile(
+        leading: const Icon(Icons.push_pin_outlined),
+        title: Text(
+          '${l10n.assistantPinnedMessages} (${pins.items.length}/${pins.limit})',
+        ),
+        subtitle: Text(
+          _pinPreview(l10n, pins.items.first),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: const Icon(Icons.expand_more),
+      ),
+    );
   }
 
   Future<void> _pickPhotos() async {
     final remaining = _photoLimit - _photos.length;
-    if (remaining <= 0 || _busy || _pickingPhotos || _editingPhoto) return;
+    if (remaining <= 0 ||
+        _busy ||
+        _pickingPhotos ||
+        _anchor != null ||
+        _editingPhoto) {
+      return;
+    }
     setState(() {
       _pickingPhotos = true;
       _photoError = null;
@@ -195,7 +328,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _editPhoto(AssistantPhotoDraft photo) async {
-    if (_busy || _pickingPhotos || _editingPhoto || !photo.canEdit) return;
+    if (_busy ||
+        _pickingPhotos ||
+        _anchor != null ||
+        _editingPhoto ||
+        !photo.canEdit) {
+      return;
+    }
     setState(() => _editingPhoto = true);
     try {
       final config = ref.read(photoConfigProvider);
@@ -238,6 +377,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         : const <AssistantPhotoDraft>[];
     if (!ref.read(networkStatusProvider) ||
         _busy ||
+        _anchor != null ||
         _pickingPhotos ||
         _editingPhoto ||
         _limit == null ||
@@ -350,6 +490,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         }
         _exchanges.clear();
         _speech.stop();
+        if (_pins case final pins?) {
+          _pins = AssistantPins(items: const [], limit: pins.limit);
+        }
+        _anchor = null;
         _cursor = null;
       }
     } finally {
@@ -407,6 +551,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     AssistantDecision decision,
   ) async {
     if (_busy || !ref.read(networkStatusProvider)) return false;
+    final session = _cancel;
     _start();
     final key = '${card.id}/${decision.name}';
     try {
@@ -416,10 +561,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             card,
             decision,
             _actionKeys.of(key),
-            _cancel,
+            session,
             conversationId: _activeConversation ?? widget.conversationId,
           );
-      if (!mounted) return false;
+      if (!mounted || session.isCancelled) return false;
       _actionKeys.done(key);
       setState(() {
         _actionErrors.remove(card.id);
@@ -442,7 +587,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       return true;
     } on Object catch (error) {
-      if (!mounted) return false;
+      if (!mounted || session.isCancelled) return false;
       final failure = ApiFailure.from(error);
       final message = failure is ProblemFailure
           ? failure.problem.detail ?? failure.problem.title
@@ -451,11 +596,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (failure is ProblemFailure) {
         setState(() => _busy = false);
         await _load();
-        if (mounted) setState(() => _actionErrors[card.id] = message);
+        if (mounted && !session.isCancelled) {
+          setState(() => _actionErrors[card.id] = message);
+        }
       }
       return false;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !session.isCancelled) setState(() => _busy = false);
     }
   }
 
@@ -526,22 +673,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       return;
     }
     _start();
+    final session = _cancel;
     const intent = 'clear';
     try {
       await ref
           .read(assistantApiProvider)
           .clear(
             _clearKeys.of(intent),
-            _cancel,
+            session,
             conversationId: widget.conversationId,
           );
-      if (!mounted) return;
+      if (!mounted || session.isCancelled) return;
       _clearKeys.done(intent);
       _resetAfterClear();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (mounted && !session.isCancelled) setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !session.isCancelled) setState(() => _busy = false);
     }
   }
 
@@ -550,6 +698,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _speech.stop();
     setState(() {
       _exchanges.clear();
+      if (_pins case final pins?) {
+        _pins = AssistantPins(items: const [], limit: pins.limit);
+      }
+      _anchor = null;
       _resolvedActions.clear();
       _actionErrors.clear();
       _photos.clear();
@@ -624,6 +776,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           !ref.read(networkStatusProvider) ||
           _busy ||
           _pickingPhotos ||
+          _editingPhoto ||
+          _anchor != null ||
           _consentRequired ||
           limit == null) {
         return;
@@ -694,6 +848,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _listingIds.clear();
         _exchanges.clear();
         _photos.clear();
+        _pins = null;
+        _anchor = null;
+        _cursor = null;
+        _activeConversation = null;
+        _conversationTitle = null;
+        _resolvedActions.clear();
+        _actionErrors.clear();
+        _busy = false;
+        _error = null;
+        _photoError = null;
+        _limit = null;
+        _photoLimit = 0;
         _speech.stop();
       });
     }
@@ -868,6 +1034,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _limit != null &&
         !_busy &&
         !_pickingPhotos &&
+        _anchor == null &&
         !_editingPhoto &&
         !_consentRequired;
     final interrupted = _interrupted;
@@ -913,6 +1080,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            if (_pins case final pins? when pins.items.isNotEmpty)
+              _pinHeader(pins, online && !_busy),
+            if (_anchor != null)
+              TextButton(
+                onPressed: online && !_busy ? _load : null,
+                child: Text(l10n.assistantPinsLatest),
+              ),
             if (_consentRequired)
               InlineNotice(
                 message: l10n.assistantConsentRequired,
@@ -939,6 +1113,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               child: RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(
+                  controller: _historyScroll,
                   physics: const AlwaysScrollableScrollPhysics(),
                   reverse: true,
                   padding: CampusSpace.page,
@@ -960,6 +1135,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       ),
                     for (final exchange in _exchanges)
                       _ExchangeView(
+                        promptPin: _pins == null
+                            ? null
+                            : _pinControl(
+                                exchange.id,
+                                AssistantMessagePart.prompt,
+                                online && !_busy,
+                              ),
+                        answerPin: _pins == null || exchange.prompt.isEmpty
+                            ? null
+                            : _pinControl(
+                                exchange.id,
+                                AssistantMessagePart.answer,
+                                online && !_busy,
+                              ),
+                        selectedPart: _anchor?.turnId == exchange.id
+                            ? _anchor?.part
+                            : null,
+                        selectedPartKey: _anchor?.turnId == exchange.id
+                            ? _pinnedOrigin
+                            : null,
                         prompt: exchange.prompt,
                         photoIds: exchange.photoIds ?? const [],
                         answer: exchange.answer,
@@ -1041,6 +1236,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       onPressed:
                           !_busy &&
                               !_pickingPhotos &&
+                              _anchor == null &&
                               !_editingPhoto &&
                               photo.canEdit
                           ? () => _editPhoto(photo)
@@ -1157,6 +1353,7 @@ String _failureMessage(
   ProblemFailure(code: ProblemCode.aiQuotaExceeded) => l10n.assistantQuota,
   ProblemFailure(code: ProblemCode.assistantBusy) => l10n.assistantBusy,
   ProblemFailure(code: ProblemCode.assistantCleared) => l10n.assistantCleared,
+  ProblemFailure(code: ProblemCode.assistantPinLimit) => l10n.assistantPinLimit,
   _ => apiFailureMessage(l10n, error),
 };
 
@@ -1170,6 +1367,10 @@ class _ExchangeView extends StatelessWidget {
     this.speech,
     this.exportable = false,
     this.details = const [],
+    this.promptPin,
+    this.answerPin,
+    this.selectedPart,
+    this.selectedPartKey,
   });
 
   final String prompt;
@@ -1180,17 +1381,49 @@ class _ExchangeView extends StatelessWidget {
   final Widget? speech;
   final bool exportable;
   final List<Widget> details;
+  final Widget? promptPin;
+  final Widget? answerPin;
+  final AssistantMessagePart? selectedPart;
+  final Key? selectedPartKey;
+
+  Widget _label(
+    BuildContext context,
+    String title,
+    AssistantMessagePart part,
+    Widget? pin,
+  ) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      key: selectedPart == part ? selectedPartKey : null,
+      color: selectedPart == part
+          ? theme.colorScheme.secondaryContainer
+          : Colors.transparent,
+      child: Row(
+        mainAxisAlignment: part == AssistantMessagePart.prompt
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        children: [
+          Text(title, style: theme.textTheme.labelLarge),
+          ?pin,
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final label = Theme.of(context).textTheme.labelLarge;
     return Padding(
       padding: const EdgeInsets.only(bottom: CampusSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.assistantYou, style: label, textAlign: TextAlign.end),
+          _label(
+            context,
+            l10n.assistantYou,
+            AssistantMessagePart.prompt,
+            promptPin,
+          ),
           if (prompt.isNotEmpty)
             SelectableText(prompt, textAlign: TextAlign.end),
           if (photoIds.isNotEmpty)
@@ -1208,9 +1441,15 @@ class _ExchangeView extends StatelessWidget {
           if (answer.isNotEmpty ||
               readCalls.isNotEmpty ||
               listingIds.isNotEmpty ||
-              details.isNotEmpty) ...[
+              details.isNotEmpty ||
+              answerPin != null) ...[
             const SizedBox(height: CampusSpace.md),
-            Text(l10n.assistantTitle, style: label),
+            _label(
+              context,
+              l10n.assistantTitle,
+              AssistantMessagePart.answer,
+              answerPin,
+            ),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) ...[
               AssistantMarkdown(answer),

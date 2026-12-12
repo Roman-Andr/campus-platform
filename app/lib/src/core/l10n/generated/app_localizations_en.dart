@@ -5830,6 +5830,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not read the shared photo. You can choose it again using Attach photo.';
 
   @override
+  String get assistantPinLimit =>
+      'Unpin a message in this conversation before pinning another one.';
+
+  @override
+  String get assistantPinnedMessages => 'Pinned messages';
+
+  @override
+  String get assistantPinMessage => 'Pin message';
+
+  @override
+  String get assistantUnpinMessage => 'Unpin message';
+
+  @override
+  String get assistantPinsLatest => 'Back to latest messages';
+
+  @override
+  String get assistantPinnedPhoto => 'Photo message';
+
+  @override
+  String get assistantPinnedReply => 'Assistant reply';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override
