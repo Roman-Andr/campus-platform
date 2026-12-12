@@ -62,6 +62,9 @@ def test_canonical_passages_bind_to_owner_thread_turn_and_scalar_span() -> None:
     "source",
     [
         "Before $x$ after.",
+        "- [x] Ship release",
+        "- [ ] Check exact source",
+        "1. [X] Already complete",
         "Before\n\n$$x\n\ny$$\n\nAfter.",
         "<span>hidden</span>",
         "![alt text](https://hidden.invalid/file)",

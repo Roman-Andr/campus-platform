@@ -24,6 +24,7 @@ _LINK_LIKE = re.compile(
     r"\b(?:[a-z][a-z0-9+.-]*://|(?:mailto|tel|data|javascript|file|content|blob):|www\.)",
     re.I,
 )
+_TASK_MARKER = re.compile(r"^\s*\[[ xX]\](?:\s|$)")
 _MARKDOWN = MarkdownIt("commonmark").enable(["table", "strikethrough"])
 
 
@@ -72,7 +73,12 @@ def _normalize(text: str) -> str | None:
 
 def _inline_pieces(token: Token) -> Iterator[str]:
     children = token.children or ()
-    if "$" in token.content or any(child.type == "html_inline" for child in children):
+    if (
+        "$" in token.content
+        or _TASK_MARKER.match(token.content)
+        or any(child.type == "html_inline" for child in children)
+    ):
+        # Flutter may render a task marker as a checkbox, not visible text.
         return
     text: list[str] = []
     for child in children:

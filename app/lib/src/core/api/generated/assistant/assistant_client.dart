@@ -29,6 +29,9 @@ import 'models/assistant_message_part.dart' as models show AssistantMessagePart;
 import 'models/assistant_photo_output.dart' as models show AssistantPhotoOutput;
 import 'models/assistant_photo_upload.dart' as models show AssistantPhotoUpload;
 import 'models/assistant_pins.dart' as models show AssistantPins;
+import 'models/assistant_quote_fragments.dart'
+    as models
+    show AssistantQuoteFragments;
 import 'models/assistant_temporary_input.dart'
     as models
     show AssistantTemporaryInput;
@@ -396,6 +399,46 @@ class AssistantClient {
       cancelToken: cancelToken,
     );
     return models.AssistantDocumentPreview.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Assistant Quote Fragments
+  ///
+  /// Read quoteable plain fragments from one retained private answer.
+  Future<models.AssistantQuoteFragments> listAssistantQuoteFragments({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String turnId,
+    required String conversationId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(turnId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/messages/" +
+          Uri.encodeComponent(turnId) +
+          "/quote-fragments",
+      options: _options,
+      queryParameters: <String, Object?>{"conversation_id": conversationId},
+      cancelToken: cancelToken,
+    );
+    return models.AssistantQuoteFragments.fromJson(
       response.data as Map<String, Object?>,
     );
   }
