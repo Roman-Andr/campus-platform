@@ -17,6 +17,7 @@ import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_consent.dart';
+import 'assistant_markdown.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -505,7 +506,7 @@ class _ExchangeView extends StatelessWidget {
             const SizedBox(height: CampusSpace.md),
             Text(l10n.assistantTitle, style: label),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
-            if (answer.isNotEmpty) SelectableText(answer),
+            if (answer.isNotEmpty) AssistantMarkdown(answer),
             for (final id in listingIds) _AssistantListingCard(id: id),
             ...details,
           ],
