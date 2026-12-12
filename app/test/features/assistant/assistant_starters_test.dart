@@ -34,6 +34,8 @@ class _StarterApi implements AssistantApi {
   final prompts = <String>[];
   final targets = <AssistantContextRef?>[];
   final documents = <String?>[];
+  bool failClear = false;
+  int clearCalls = 0;
 
   @override
   Future<AssistantHistory> history(
@@ -81,7 +83,10 @@ class _StarterApi implements AssistantApi {
     String key,
     CancelToken cancel, {
     String? conversationId,
-  }) => throw UnimplementedError();
+  }) async {
+    clearCalls++;
+    if (failClear) throw StateError('Synthetic clear failure');
+  }
 
   @override
   Future<AssistantActionCard> resolve(
@@ -288,6 +293,52 @@ void main() {
       expect(find.byType(InputChip), findsNothing);
     },
   );
+
+  testWidgets('only successful clear removes a pending document selection', (
+    tester,
+  ) async {
+    final api = _StarterApi();
+    await _mount(tester, api, document: true);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Keep my draft.');
+    await tester.tap(find.byTooltip('Choose a document'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Include this page'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Attach selected text'));
+    await tester.pumpAndSettle();
+    final document = find.widgetWithText(InputChip, 'Rules.pdf');
+    expect(document, findsOneWidget);
+
+    Future<void> showClear() async {
+      await tester.tap(find.byTooltip('Clear history'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> confirmClear() async {
+      await showClear();
+      await tester.tap(find.widgetWithText(FilledButton, 'Clear history'));
+      await tester.pumpAndSettle();
+    }
+
+    await showClear();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(document, findsOneWidget);
+    expect(api.clearCalls, 0);
+
+    api.failClear = true;
+    await confirmClear();
+    expect(document, findsOneWidget);
+    expect(api.clearCalls, 1);
+
+    api.failClear = false;
+    await confirmClear();
+    expect(document, findsNothing);
+    expect(api.clearCalls, 2);
+    expect(tester.widget<TextField>(field).controller!.text, 'Keep my draft.');
+    expect(api.prompts, isEmpty);
+  });
 
   testWidgets('an attached card stays in an editable draft until send', (
     tester,
