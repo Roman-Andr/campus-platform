@@ -28,30 +28,33 @@ async function write<T>(path: string, method: 'POST' | 'PATCH', body: object, ke
   return json as T;
 }
 
-export function useDocumentHistory(kind: DocumentKind) {
+function usePolicyPages<Page extends { next_page?: string | null }>(
+  queryKey: string[],
+  path: string,
+  params?: Record<string, string>,
+) {
   return useInfiniteQuery({
-    queryKey: ['admin-documents', kind],
+    queryKey,
     initialPageParam: '',
     queryFn: ({ pageParam, signal }) => {
-      const query = new URLSearchParams({ kind, order_by: '-version' });
+      const query = new URLSearchParams(params);
       if (pageParam) query.set('cursor', pageParam);
-      return read<Schemas['Page_DocumentVersionSummary_']>(`${documents}?${query}`, signal);
+      return read<Page>(`${path}?${query}`, signal);
     },
     getNextPageParam: (page) => page.next_page,
   });
 }
 
+export function useDocumentHistory(kind: DocumentKind) {
+  return usePolicyPages<Schemas['Page_DocumentVersionSummary_']>(
+    ['admin-documents', kind],
+    documents,
+    { kind, order_by: '-version' },
+  );
+}
+
 export function useComplaintReasons() {
-  return useInfiniteQuery({
-    queryKey: ['admin-complaint-reasons'],
-    initialPageParam: '',
-    queryFn: ({ pageParam, signal }) => {
-      const query = new URLSearchParams();
-      if (pageParam) query.set('cursor', pageParam);
-      return read<Schemas['Page_ComplaintReasonOut_']>(`${reasons}?${query}`, signal);
-    },
-    getNextPageParam: (page) => page.next_page,
-  });
+  return usePolicyPages<Schemas['Page_ComplaintReasonOut_']>(['admin-complaint-reasons'], reasons);
 }
 
 export const getDocument = (id: string, signal: AbortSignal) =>
