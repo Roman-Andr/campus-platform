@@ -6,6 +6,7 @@ from codecs import BOM_UTF8
 from datetime import UTC, datetime, timedelta
 from io import StringIO
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -13,6 +14,7 @@ import time_machine
 from sqlalchemy import func, select
 
 from campus.core.audit import AuditRecord, record_action
+from campus.modules.administration import dashboard
 from campus.modules.administration.dashboard_csv import csv_cell
 from campus.modules.ai.models import AssistantAction, AssistantTurn, DailyUsage
 from campus.modules.ai.policy import effective_policy, policy_row
@@ -76,6 +78,29 @@ async def test_export_role_matrix(staff: Staff, role: str, status: int) -> None:
             "unauthorized" if status == 401 else "forbidden"
         )
         assert audit_count == 0
+
+
+async def test_csv_query_does_not_load_unrelated_statistics(
+    staff: Staff, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    unrelated = AsyncMock(side_effect=AssertionError("Unrequested dashboard section"))
+    for section in (
+        "activity",
+        "listing_statistics",
+        "trust_statistics",
+        "ai_statistics",
+    ):
+        monkeypatch.setattr(dashboard, section, unrelated)
+
+    response = await staff.auth.client.get(
+        f"{EXPORT}/moderation-summary",
+        headers={**staff.admin.headers, "Accept-Language": "en"},
+        params=RANGE,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.content.startswith(BOM_UTF8)
+    unrelated.assert_not_awaited()
 
 
 @pytest.mark.parametrize("prefix", ["=", "+", "-", "@", "\t", "\r", "\n", "  ="])
