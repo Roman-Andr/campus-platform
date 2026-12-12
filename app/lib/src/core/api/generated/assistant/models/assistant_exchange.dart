@@ -14,6 +14,7 @@ class AssistantExchange {
     required this.tokens,
     required this.listingIds,
     required this.readCalls,
+    this.photoIds,
     this.actions,
     this.actionNotices,
     this.additionalProperties = const {},
@@ -32,6 +33,11 @@ class AssistantExchange {
         readCalls: (json["read_calls"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
+        photoIds: json.containsKey("photo_ids")
+            ? (json["photo_ids"] as List<Object?>)
+                  .map((item) => item as String)
+                  .toList()
+            : null,
         actions: json.containsKey("actions")
             ? (json["actions"] as List<Object?>)
                   .map(
@@ -70,6 +76,8 @@ class AssistantExchange {
 
   final List<String> readCalls;
 
+  final List<String>? photoIds;
+
   final List<AssistantActionCard>? actions;
 
   final List<ActionNotice>? actionNotices;
@@ -82,6 +90,7 @@ class AssistantExchange {
     "tokens",
     "listing_ids",
     "read_calls",
+    "photo_ids",
     "actions",
     "action_notices",
   };
@@ -98,6 +107,8 @@ class AssistantExchange {
     "tokens": this.tokens,
     "listing_ids": this.listingIds.map((item) => item).toList(),
     "read_calls": this.readCalls.map((item) => item).toList(),
+    if (this.photoIds != null)
+      "photo_ids": this.photoIds?.map((item) => item).toList(),
     if (this.actions != null)
       "actions": this.actions?.map((item) => item.toJson()).toList(),
     if (this.actionNotices != null)
