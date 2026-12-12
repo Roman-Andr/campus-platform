@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
-import '../listings/fixtures.dart';
 
 const _actionId = '01890a5d-ac96-774b-bcce-b302099a8057';
 const _card = {
