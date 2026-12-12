@@ -349,6 +349,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         "list_booking_resources": "/resources",
         "get_resource_slots": "/resources/{resource_id}/slots",
         "my_resource_bookings": "/me/resource-bookings",
+        "my_campus_day": "/me/assistant/day",
     }
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()

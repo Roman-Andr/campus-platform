@@ -827,6 +827,9 @@ msgstr ""
 msgid "Must have at most {max_length} items."
 msgstr ""
 
+msgid "My resource bookings"
+msgstr ""
+
 msgid "Name changed recently"
 msgstr ""
 
@@ -1024,6 +1027,9 @@ msgid "Read free resource slots"
 msgstr ""
 
 msgid "Read my bookings, sign-ups and applications"
+msgstr ""
+
+msgid "Read my day in Campus"
 msgstr ""
 
 msgid "Read my listings"
