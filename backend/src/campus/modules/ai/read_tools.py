@@ -20,6 +20,7 @@ from campus.modules.ai.reference_grounding import REFERENCE_READ, ReferenceEvide
 
 CAMPUS_DAY = "my_campus_day"
 READ_LABELS = {
+    "categories": N_("Read listing categories"),
     CAMPUS_DAY: N_("Read my day in Campus"),
     REFERENCE_READ: N_("Search the official Campus reference"),
     "listing_feed": N_("Browse or search listings"),
@@ -36,6 +37,11 @@ READ_LABELS = {
 }
 
 _READ_GUIDANCE = {
+    "categories": (
+        "Read category names and IDs before proposing a giveaway or help listing. "
+        "Food is available only for giveaways. Ask for the category only if several "
+        "match the user's description."
+    ),
     REFERENCE_READ: (
         "Use alone and without a preamble for factual questions about Campus: "
         "opening hours, locations, and university procedures. The official "

@@ -111,7 +111,37 @@ esac
         self.deploy("v0.10.0")
         self.assertEqual((self.stage / "source/SOURCE_TAG").read_text().strip(), "v0.10.0")
 
+    def render_download_page(self, destination, release):
+        subprocess.run(
+            [sys.executable, SCRIPTS / "render-download.py", "example/campus", release, destination],
+            check=True,
+        )
+
     def test_download_page(self):
+        release = self.root / "release.json"
+        release.write_text(json.dumps({
+            "tag_name": "v0.10.0",
+            "published_at": "2026-12-04T12:00:00Z",
+            "assets": [
+                {"name": "campus.apk", "size": 2 * 1024**2},
+                {"name": "campus-v7a.apk", "size": 3 * 1024**2},
+            ],
+        }))
+        destination = self.root / "download"
+        destination.mkdir()
+        self.render_download_page(destination, release)
+        page = (destination / "index.html").read_text()
+        self.assertIn("https://github.com/example/campus/releases/download/v0.10.0/campus.apk", page)
+        self.assertIn(
+            "https://github.com/example/campus/releases/download/v0.10.0/campus-v7a.apk",
+            page,
+        )
+        self.assertIn("https://github.com/example/campus/releases/tag/v0.10.0", page)
+        self.assertIn("data:image/png;base64,iVBOR", page)
+        self.assertIn("2.0 MiB · 2026-12-04", page)
+        self.assertIn("3.0 МиБ", page)
+
+    def test_download_page_without_the_32_bit_apk(self):
         release = self.root / "release.json"
         release.write_text(json.dumps({
             "tag_name": "v0.10.0",
@@ -120,15 +150,9 @@ esac
         }))
         destination = self.root / "download"
         destination.mkdir()
-        subprocess.run(
-            [sys.executable, SCRIPTS / "render-download.py", "example/campus", release, destination],
-            check=True,
-        )
+        self.render_download_page(destination, release)
         page = (destination / "index.html").read_text()
-        self.assertIn("https://github.com/example/campus/releases/download/v0.10.0/campus.apk", page)
-        self.assertIn("https://github.com/example/campus/releases/tag/v0.10.0", page)
-        self.assertIn("data:image/png;base64,iVBOR", page)
-        self.assertIn("2.0 MiB · 2026-12-04", page)
+        self.assertNotIn("campus-v7a.apk", page)
 
 
 if __name__ == "__main__":

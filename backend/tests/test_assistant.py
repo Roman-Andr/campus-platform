@@ -338,6 +338,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     app: FastAPI = client.app
     document = app.openapi()
     operations = {
+        "categories": "/listings/categories",
         "search_official_reference": "/campus-reference/official-search",
         "listing_feed": "/listings",
         "get_listing": "/listings/{listing_id}",
@@ -355,6 +356,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()
     guidance = {
+        "categories": "category names and IDs",
         "search_official_reference": "alone and without a preamble",
         "listing_feed": "Leave area unset",
         "get_listing": "single matching feed result",
@@ -388,7 +390,9 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         else:
             assert tool.description == description
         parameters = [
-            param for param in get["parameters"] if param["in"] in ("path", "query")
+            param
+            for param in get.get("parameters", [])
+            if param["in"] in ("path", "query")
         ]
         assert set(tool.schema["properties"]) == {param["name"] for param in parameters}
         assert tool.schema["required"] == [
@@ -432,7 +436,14 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
     places: Places,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    configure(auth, assistant_read_calls=9, ai_embedding_model="offline-embeddings")
+    # This role matrix exercises all nine reads in one mocked model turn.
+    # Keep quota assertions in the separate financial guard test.
+    configure(
+        auth,
+        assistant_read_calls=9,
+        ai_embedding_model="offline-embeddings",
+        ai_daily_tokens=500_000,
+    )
     await confirm_areas(owner)
     hidden = await publish(
         owner, title="Private dormitory fixture", visibility="dormitory"
@@ -538,7 +549,14 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
 async def test_reads_are_bounded_and_limit_finishes_normally(
     auth: Auth, owner: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    configure(auth, assistant_read_calls=2, assistant_read_result_bytes=128)
+    # Several mocked model rounds are needed to exercise the read-call cap;
+    # leave quota testing to the dedicated quota guard fixtures.
+    configure(
+        auth,
+        assistant_read_calls=2,
+        assistant_read_result_bytes=128,
+        ai_daily_tokens=500_000,
+    )
     headers = owner.headers
     await consent(auth, headers, CROSS_BORDER)
     await consent(auth, headers, AI_CONSENT)
