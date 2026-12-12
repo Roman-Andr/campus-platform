@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/network_status.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +40,36 @@ void main() {
     await setNetwork(tester, available: true);
     expect(find.text('Нет подключения к сети'), findsNothing);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('offline status icons contrast in $brightness', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        network: network.stream,
+      );
+      await setNetwork(tester, available: false);
+      final icon = find.byIcon(Icons.cloud_off_outlined);
+      final theme = Theme.of(tester.element(icon));
+      expect(theme.brightness, brightness);
+      final region = find.ancestor(
+        of: icon,
+        matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+      );
+      final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        region.first,
+      );
+      final icons = overlay.value.statusBarIconBrightness;
+      expect(icons, brightness);
+      final light = icons == Brightness.light;
+      final surface = theme.colorScheme.inverseSurface.computeLuminance();
+      final contrast = light ? 1.05 / (surface + .05) : (surface + .05) / .05;
+      expect(contrast, greaterThanOrEqualTo(3));
+      await setNetwork(tester, available: true);
+      expect(region, findsNothing);
+    });
+  }
 
   testWidgets('is shown when the server cannot be reached', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
