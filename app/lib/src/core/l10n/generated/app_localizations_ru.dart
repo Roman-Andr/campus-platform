@@ -5794,6 +5794,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.';
 
   @override
+  String get assistantCopyCode => 'Копировать код';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override

@@ -5447,6 +5447,10 @@
   "@annualStatusRestricted": {
     "description": "Status and next action on the profile of a lapsed account."
   },
+  "assistantCopyCode": "Копировать код",
+  "@assistantCopyCode": {
+    "description": "Tooltip for copying an assistant response code block"
+  },
   "assistantTitle": "Ассистент",
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",
