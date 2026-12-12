@@ -10478,6 +10478,12 @@ abstract class AppLocalizations {
   /// **'Выбрать документ'**
   String get assistantDocumentChoose;
 
+  /// Native file-picker filter name for the three accepted document formats.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документы (PDF, DOCX, TXT)'**
+  String get assistantDocumentTypes;
+
   /// Assistant document preview or attachment control.
   ///
   /// In ru, this message translates to:

@@ -3699,6 +3699,8 @@
   "@assistantQuoteUnavailable": {},
   "assistantDocumentChoose": "Choose a document",
   "@assistantDocumentChoose": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentTypes": "Documents (PDF, DOCX, TXT)",
+  "@assistantDocumentTypes": {"description": "Native file-picker filter name for the three accepted document formats."},
   "assistantDocumentTooLarge": "The document is too large to preview.",
   "@assistantDocumentTooLarge": {"description": "Assistant document preview or attachment control."},
   "assistantDocumentNoText": "No readable text. Some scanned PDFs have no text layer.",

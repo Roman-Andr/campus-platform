@@ -131,7 +131,8 @@ Future<void> _mount(
         if (document) ...[
           authStatusProvider.overrideWith(_DocumentAuth.new),
           authStorageProvider.overrideWithValue(storage),
-          assistantDocumentPickerProvider.overrideWithValue(() async {
+          assistantDocumentPickerProvider.overrideWithValue((label) async {
+            expect(label, 'Documents (PDF, DOCX, TXT)');
             onDocumentPick?.call();
             return XFile.fromData(
               Uint8List.fromList([1, 2, 3]),
