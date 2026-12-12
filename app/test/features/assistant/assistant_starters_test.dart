@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
@@ -79,6 +82,7 @@ Future<void> _mount(
         networkStatusProvider.overrideWithValue(online),
       ],
       child: MaterialApp(
+        theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -141,7 +145,6 @@ void main() {
     'Russian starters expose a label and support keyboard activation',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       final api = _StarterApi();
       await _mount(tester, api, locale: const Locale('ru'));
       expect(
@@ -162,6 +165,7 @@ void main() {
           .widget<TextField>(find.byType(TextField))
           .controller!;
       expect(composer.text, 'Найди свободную аудиторию');
+      semantics.dispose();
       expect(api.prompts, isEmpty);
     },
   );
