@@ -35,8 +35,8 @@ dependencies:
   go_router: ^18.1.4
   image_picker: ^1.2.4
   intl: ^0.20.3
-  markdown: ^7.4.0
   local_notifier: ^0.1.6
+  markdown: ^7.4.0
   material_ui: ^1.11.0
   mobile_scanner: ^7.5.0
   package_info_plus: ^10.2.2
