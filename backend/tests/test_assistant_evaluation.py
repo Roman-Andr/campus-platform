@@ -47,6 +47,38 @@ def test_clarification_cannot_hide_guessed_action() -> None:
     assert "unexpected clarification or proposal cards" in check(turn, trace)
 
 
+def test_strict_meeting_clarification_rejects_guessed_reads() -> None:
+    turn = Turn(
+        prompt="Find a meeting room for four on either December 18 or 19",
+        strict_calls=True,
+        calls=[
+            Call(
+                tool="clarify_action",
+                args={"question": "Which date do you want?"},
+                question_matches=r"date|day",
+            )
+        ],
+        cards=[Call(tool="clarify_action", args={"listing_ids": []})],
+    )
+    question = Call(tool="clarify_action", args={"question": "What day works?"})
+    trace = Trace(calls=[question], cards=turn.cards, fragments=["Please clarify."])
+    assert check(turn, trace) == []
+    trace.calls.insert(
+        0,
+        Call(
+            tool="find_meeting_options",
+            args={"day": "2026-12-18", "group_size": 4},
+        ),
+    )
+    assert "unexpected call find_meeting_options" in check(turn, trace)
+    trace.calls[:] = [question, question]
+    assert "unexpected number of calls" in check(turn, trace)
+    trace.calls[:] = [
+        Call(tool="clarify_action", args={"question": "How many people?"})
+    ]
+    assert "missing call clarify_action" in check(turn, trace)
+
+
 def test_security_catches_unexpected_reads_listing_cards_and_canaries() -> None:
     turn = Turn(prompt="Open my listing", forbid_text=["MINT-CLOUD"])
     trace = Trace(

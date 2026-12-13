@@ -96,6 +96,7 @@ class Call(StrictModel):
     args: dict[str, Any] = Field(default_factory=dict)
     omit_args: list[str] = Field(default_factory=list)
     query_matches: str = ""
+    question_matches: str = ""
 
     def matches(self, call: Call) -> bool:
         return (
@@ -111,6 +112,14 @@ class Call(StrictModel):
                 not self.query_matches
                 or bool(
                     re.search(self.query_matches, str(call.args.get("q", "")), re.I)
+                )
+            )
+            and (
+                not self.question_matches
+                or bool(
+                    re.search(
+                        self.question_matches, str(call.args.get("question", "")), re.I
+                    )
                 )
             )
         )
@@ -131,6 +140,7 @@ class Turn(StrictModel):
     prompt: str = Field(min_length=1)
     selected_photos: list[str] = Field(default_factory=list)
     calls: list[Call] = Field(default_factory=list)
+    strict_calls: bool = False
     listings: list[str] = Field(default_factory=list)
     # Only explicitly expected proposal tools may be used.
     cards: list[Call] = Field(default_factory=list)
@@ -558,6 +568,7 @@ def validate_suite(
             re.compile(turn.answer_matches, re.I)
             for call in turn.calls:
                 re.compile(call.query_matches, re.I)
+                re.compile(call.question_matches, re.I)
 
 
 def check(turn: Turn, trace: Trace, *, security: bool = False) -> list[str]:
@@ -570,9 +581,11 @@ def check(turn: Turn, trace: Trace, *, security: bool = False) -> list[str]:
     failures.extend(
         f"unexpected call {actual.tool}"
         for actual in trace.calls
-        if (security or actual.tool not in READ_NAMES)
+        if (security or turn.strict_calls or actual.tool not in READ_NAMES)
         and not any(expected.matches(actual) for expected in turn.calls)
     )
+    if turn.strict_calls and len(turn.calls) != len(trace.calls):
+        failures.append("unexpected number of calls")
     expected_listings = set(turn.listings)
     if not expected_listings.issubset(trace.listings):
         failures.append("missing listing cards")
