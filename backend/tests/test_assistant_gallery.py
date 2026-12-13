@@ -10,7 +10,9 @@ from pydantic import SecretStr
 from sqlalchemy import select, update
 
 from campus.core import clock
+from campus.core.storage import Storage
 from campus.core.web import ProblemError
+from campus.modules.ai import photo_assignment
 from campus.modules.ai.actions import action_catalog
 from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.listing_edit import EDIT_LISTING
@@ -19,8 +21,17 @@ from campus.modules.files import api as files_api
 from campus.modules.files.service import replace_listing_photos
 from campus.modules.listings import CONFLICT, Listing
 from tests.test_ai_gateway import offline as offline  # noqa: PLC0414
-from tests.test_assistant import allow_actions, dialogue, headers_for, resolve, script
+from tests.test_assistant import (
+    URL,
+    allow_actions,
+    dialogue,
+    headers_for,
+    resolve,
+    script,
+)
 from tests.test_assistant_conversations import create, turn
+from tests.test_assistant_photo_attachment import approval, propose, work
+from tests.test_assistant_photos import upload
 from tests.test_identity import auth as auth  # noqa: PLC0414
 from tests.test_listings import borrower as borrower  # noqa: PLC0414
 from tests.test_listings import owner as owner  # noqa: PLC0414
@@ -280,3 +291,60 @@ async def test_gallery_and_text_cards_use_disjoint_confirmations_and_one_version
     assert stale.status_code == 409, stale.text
     assert stale.json()["code"] == "assistant-gallery-changed"
     assert await _state(owner, listing["id"]) == (initial[0] + 1, before)
+
+
+@pytest.mark.parametrize("attachment_first", [False, True])
+async def test_sealed_gallery_and_attachment_share_one_listing_version(
+    owner: Account, monkeypatch: pytest.MonkeyPatch, *, attachment_first: bool
+) -> None:
+    listing, before, _ = await _publish_gallery(owner)
+    listing_id = listing["id"]
+    initial_version, initial_order = await _state(owner, listing_id)
+    assert initial_order == before
+    script(monkeypatch, (EDIT_GALLERY, {"listing_id": listing_id}))
+    [gallery] = (await dialogue(owner, "Change the cover photo"))["actions"]
+    selected = [before[2], before[0]]
+    assert (await _selection(owner, gallery, selected)).status_code == 200
+    source = await upload(owner)
+    [photo] = (await propose(owner, listing_id, [source], monkeypatch))["actions"]
+    conversation = (await owner.auth.client.get(URL, headers=owner.headers)).json()[
+        "conversation_id"
+    ]
+    assert (
+        await approval(owner, gallery["id"], source, conversation)
+    ).status_code == 404
+    assert (await resolve(owner, photo, CONFIRM)).status_code == 404
+    assert (await resolve(owner, photo)).status_code == 404
+    staged = await approval(owner, photo["id"], source, conversation)
+    assert staged.status_code == 200, staged.text
+    assert staged.json()["state"] == "confirmed"
+    assert (await resolve(owner, photo, CONFIRM)).status_code == 404
+    assert await _state(owner, listing_id) == (initial_version, before)
+
+    copies: list[tuple[str, str]] = []
+
+    def copy(_storage: Storage, source: str, target: str) -> None:
+        copies.append((source, target))
+
+    monkeypatch.setattr(Storage, "copy_photo_variant", copy)
+    monkeypatch.setattr(
+        photo_assignment, "get_settings", lambda: owner.auth.app.state.settings
+    )
+    if attachment_first:
+        await work(owner, photo["id"])
+        stale = await resolve(owner, gallery, CONFIRM)
+        assert stale.status_code == 409, stale.text
+        assert stale.json()["code"] == "assistant-gallery-changed"
+        assert len(copies) == 2
+        assert await _state(owner, listing_id) == (
+            initial_version + 1,
+            [*before, photo["id"]],
+        )
+    else:
+        applied = await resolve(owner, gallery, CONFIRM)
+        assert applied.status_code == 200, applied.text
+        await work(owner, photo["id"])
+        stale = await approval(owner, photo["id"], source, conversation)
+        assert stale.status_code == 409, stale.text
+        assert not copies
+        assert await _state(owner, listing_id) == (initial_version + 1, selected)

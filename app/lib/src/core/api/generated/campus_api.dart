@@ -70,7 +70,7 @@ final class CampusApi {
   static const String title = "Campus API";
 
   /// API version from info.version.
-  static const String apiVersion = "0.1.0";
+  static const String apiVersion = "0.2.0";
 
   /// Exact Swagger or OpenAPI version.
   static const String specVersion = "3.1.0";
