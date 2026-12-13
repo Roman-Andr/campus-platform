@@ -123,6 +123,7 @@ export 'assistant/models/assistant_pins.dart';
 export 'assistant/models/assistant_temporary_context.dart';
 export 'assistant/models/assistant_temporary_input.dart';
 export 'assistant/models/assistant_temporary_options.dart';
+export 'assistant/models/attachment_approval.dart';
 export 'assistant/models/campus_day.dart';
 export 'assistant/models/campus_day_item.dart';
 export 'assistant/models/gallery_selection.dart';
