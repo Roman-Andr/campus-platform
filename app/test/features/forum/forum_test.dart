@@ -1,13 +1,16 @@
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/forum/forum_screens.dart';
+import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart';
 
 void main() {
   test('forum notifications open their topic', () {
@@ -87,4 +90,66 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Reply'), findsNothing);
     },
   );
+  testWidgets('closed forum topic opens count-only reactions for a reader', (
+    tester,
+  ) async {
+    const topic = '/api/v1/forum/topics/topic';
+    const reactions = '$topic/reactions';
+    final adapter = FakeHttpAdapter()
+      ..route(
+        (options) => switch (options.path) {
+          '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+          topic => jsonBody(200, {
+            'id': 'topic',
+            'section_id': 'section',
+            'author_id': 'author',
+            'title': 'Synthetic forum topic',
+            'body': 'Read only',
+            'status': 'published',
+            'hide_source': null,
+            'created_at': '2026-12-13T13:00:00Z',
+            'edited_at': null,
+            'solved': false,
+            'closed': true,
+            'pinned_until': null,
+            'can_edit': false,
+            'can_delete': false,
+            'can_solve': false,
+            'can_close': false,
+            'can_pin': false,
+            'can_hide': false,
+            'can_reply': false,
+          }),
+          reactions => jsonBody(200, {
+            'counts': [
+              {'kind': 'like', 'count': 3},
+            ],
+            'own_kind': null,
+            'can_react': false,
+          }),
+          _ => jsonBody(200, {'items': <Object?>[], 'next_page': null}),
+        },
+      );
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: adapter,
+    );
+    container.read(appRouterProvider).go(forumTopicPath('topic'));
+    await tester.pumpAndSettle();
+    expect(adapter.sent.where((r) => r.path == reactions), isEmpty);
+    await tester.tap(find.text('Reactions'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('publication-reaction-count-like')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('publication-reaction-action-like')),
+      findsNothing,
+    );
+    expect(adapter.sent.where((r) => r.path == reactions).single.method, 'GET');
+    expect(adapter.sent.where((r) => r.path == '$topic/reaction'), isEmpty);
+  });
 }

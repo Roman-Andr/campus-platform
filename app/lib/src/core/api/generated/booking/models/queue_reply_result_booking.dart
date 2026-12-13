@@ -96,8 +96,8 @@ class BookingOutput implements QueueReplyResultBooking {
 sealed class QueueReplyResultBooking {
   factory QueueReplyResultBooking.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches318(json)) "BookingOutput",
-      if (_matches329(json)) "Null",
+      if (_matches321(json)) "BookingOutput",
+      if (_matches332(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -122,8 +122,8 @@ class QueueReplyResultBookingNull implements QueueReplyResultBooking {
   Object? toJson() => value;
 }
 
-bool _matches318(Object? value) => (_matches319(value));
-bool _matches319(Object? value) =>
+bool _matches321(Object? value) => (_matches322(value));
+bool _matches322(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("resource_id")) &&
     (value is! Map<String, Object?> || value.containsKey("resource_name")) &&
@@ -135,44 +135,44 @@ bool _matches319(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("can_cancel")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches320(value["id"])) &&
+        _matches323(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("resource_id") ||
-        _matches321(value["resource_id"])) &&
+        _matches324(value["resource_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("resource_name") ||
-        _matches322(value["resource_name"])) &&
+        _matches325(value["resource_name"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("timezone") ||
-        _matches323(value["timezone"])) &&
+        _matches326(value["timezone"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("starts_at") ||
-        _matches324(value["starts_at"])) &&
+        _matches327(value["starts_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("ends_at") ||
-        _matches325(value["ends_at"])) &&
+        _matches328(value["ends_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("slot_count") ||
-        _matches326(value["slot_count"])) &&
+        _matches329(value["slot_count"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("cancelled_at") ||
-        _matches327(value["cancelled_at"])) &&
+        _matches330(value["cancelled_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("can_cancel") ||
-        _matches328(value["can_cancel"])) &&
+        _matches331(value["can_cancel"])) &&
     ((value is Map<String, Object?>));
-bool _matches320(Object? value) => ((value is String));
-bool _matches321(Object? value) => ((value is String));
-bool _matches322(Object? value) => ((value is String));
 bool _matches323(Object? value) => ((value is String));
 bool _matches324(Object? value) => ((value is String));
 bool _matches325(Object? value) => ((value is String));
-bool _matches326(Object? value) =>
+bool _matches326(Object? value) => ((value is String));
+bool _matches327(Object? value) => ((value is String));
+bool _matches328(Object? value) => ((value is String));
+bool _matches329(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches327(Object? value) => ((value is String) || (value == null));
-bool _matches328(Object? value) => ((value is bool));
-bool _matches329(Object? value) => ((value == null));
+bool _matches330(Object? value) => ((value is String) || (value == null));
+bool _matches331(Object? value) => ((value is bool));
+bool _matches332(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

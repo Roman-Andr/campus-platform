@@ -5078,5 +5078,61 @@
   "pageThreadPosted": "Comment posted.",
   "@pageThreadPosted": {
     "description": "Page discussion label: Comment posted."
+  },
+  "publicationReactionsTitle": "Reactions",
+  "@publicationReactionsTitle": {
+    "description": "Publication reaction: publicationReactionsTitle"
+  },
+  "publicationReactionsLoad": "Load reactions",
+  "@publicationReactionsLoad": {
+    "description": "Publication reaction: publicationReactionsLoad"
+  },
+  "publicationReactionsError": "Couldn’t update reactions.",
+  "@publicationReactionsError": {
+    "description": "Publication reaction: publicationReactionsError"
+  },
+  "publicationReactionsUncertain": "The change may already be saved. Check before changing it again.",
+  "@publicationReactionsUncertain": {
+    "description": "Publication reaction: publicationReactionsUncertain"
+  },
+  "publicationReactionLike": "Like",
+  "@publicationReactionLike": {
+    "description": "Publication reaction: publicationReactionLike"
+  },
+  "publicationReactionLove": "Love",
+  "@publicationReactionLove": {
+    "description": "Publication reaction: publicationReactionLove"
+  },
+  "publicationReactionLaugh": "Funny",
+  "@publicationReactionLaugh": {
+    "description": "Publication reaction: publicationReactionLaugh"
+  },
+  "publicationReactionWow": "Wow",
+  "@publicationReactionWow": {
+    "description": "Publication reaction: publicationReactionWow"
+  },
+  "publicationReactionSad": "Sad",
+  "@publicationReactionSad": {
+    "description": "Publication reaction: publicationReactionSad"
+  },
+  "publicationReactionCount": "{label}: {count}",
+  "@publicationReactionCount": {
+    "description": "Publication reaction: publicationReactionCount",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "publicationReactionsRefreshFailed": "Reaction saved, but the counts couldn’t refresh.",
+  "@publicationReactionsRefreshFailed": {
+    "description": "Publication reaction: publicationReactionsRefreshFailed"
+  },
+  "publicationReactionsUnavailable": "Reactions are unavailable.",
+  "@publicationReactionsUnavailable": {
+    "description": "Publication reaction: publicationReactionsUnavailable"
   }
 }

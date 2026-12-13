@@ -13,6 +13,7 @@ from campus.core.audit import record_action
 from campus.core.i18n import N_
 from campus.core.web import DbSession, Instant, Problem, ProblemError, api_router
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.forum.reactions import router as reactions_router
 from campus.modules.forum.service import can_write, headman, moderator
 from campus.modules.identity import FORBIDDEN, Permissions, ProfiledUser, User
 from campus.modules.notifications import effective_settings, notify
@@ -42,6 +43,7 @@ from campus.modules.publications import (
 )
 
 router = api_router(prefix="/forum", tags=["Forum"])
+router.include_router(reactions_router)
 Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 

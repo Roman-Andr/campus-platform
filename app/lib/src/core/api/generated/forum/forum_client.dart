@@ -10,6 +10,12 @@ import '../community_pages/models/comment_input.dart'
 import '../community_pages/models/comment_output.dart'
     as models
     show CommentOutput;
+import '../community_pages/models/publication_reaction_input.dart'
+    as models
+    show PublicationReactionInput;
+import '../community_pages/models/publication_reaction_state.dart'
+    as models
+    show PublicationReactionState;
 import '../community_pages/models/reply_input.dart' as models show ReplyInput;
 import '../panel_forum/models/section_list.dart' as models show SectionList;
 import '../panel_forum/models/topic_flags.dart' as models show TopicFlags;
@@ -22,6 +28,110 @@ class ForumClient {
   ForumClient(this._transport);
 
   final Dio _transport;
+
+  /// Read Topic Reactions
+  Future<models.PublicationReactionState> readTopicReactions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String topicId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(topicId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/forum/topics/" + Uri.encodeComponent(topicId) + "/reactions",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PublicationReactionState.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Set Topic Reaction
+  Future<void> setTopicReaction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String topicId,
+    required models.PublicationReactionInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(topicId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/forum/topics/" + Uri.encodeComponent(topicId) + "/reaction",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Remove Topic Reaction
+  Future<void> removeTopicReaction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String topicId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(topicId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/forum/topics/" + Uri.encodeComponent(topicId) + "/reaction",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
 
   /// List Forum Sections
   Future<models.SectionList> listForumSections({

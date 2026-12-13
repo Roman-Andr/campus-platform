@@ -9,9 +9,9 @@ class PurchaseEditPricePerUnit {
   );
 
   factory PurchaseEditPricePerUnit.fromJson(Object? json) {
-    final hasNumber = _matches311(json);
-    final hasString = _matches312(json);
-    final hasNull = _matches313(json);
+    final hasNumber = _matches314(json);
+    final hasString = _matches315(json);
+    final hasNull = _matches316(json);
     if (!(hasNumber || hasString || hasNull)) {
       throw const FormatException(
         "No matching PurchaseEditPricePerUnit variant.",
@@ -60,10 +60,10 @@ class PurchaseEditPricePerUnit {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches311(Object? value) =>
+bool _matches314(Object? value) =>
     (value is! num || (value > 0.0)) && (((value is num && value.isFinite)));
-bool _matches312(Object? value) => ((value is String));
-bool _matches313(Object? value) => ((value == null));
+bool _matches315(Object? value) => ((value is String));
+bool _matches316(Object? value) => ((value == null));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

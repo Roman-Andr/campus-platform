@@ -219,6 +219,32 @@ class Publication(Entity):
     deleted_at: Mapped[datetime | None]
 
 
+class PublicationReactionKind(StrEnum):
+    LIKE = "like"
+    LOVE = "love"
+    LAUGH = "laugh"
+    WOW = "wow"
+    SAD = "sad"
+
+
+class PublicationReaction(Base):
+    """One current choice per account and ordinary publication."""
+
+    __tablename__ = "publication_reaction"
+    __table_args__ = (
+        CheckConstraint("kind IN ('like', 'love', 'laugh', 'wow', 'sad')", name="kind"),
+        Index("ix_publication_reaction_user_id", "user_id"),
+    )
+
+    publication_id: Mapped[UUID] = mapped_column(
+        ForeignKey("publication.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(8))
+
+
 class Poll(Base):
     __tablename__ = "publication_poll"
 

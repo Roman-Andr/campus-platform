@@ -14208,6 +14208,78 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Комментарий опубликован.'**
   String get pageThreadPosted;
+
+  /// Publication reaction: publicationReactionsTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Реакции'**
+  String get publicationReactionsTitle;
+
+  /// Publication reaction: publicationReactionsLoad
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузить реакции'**
+  String get publicationReactionsLoad;
+
+  /// Publication reaction: publicationReactionsError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось обновить реакции.'**
+  String get publicationReactionsError;
+
+  /// Publication reaction: publicationReactionsUncertain
+  ///
+  /// In ru, this message translates to:
+  /// **'Возможно, реакция уже сохранена. Проверьте перед новым изменением.'**
+  String get publicationReactionsUncertain;
+
+  /// Publication reaction: publicationReactionLike
+  ///
+  /// In ru, this message translates to:
+  /// **'Нравится'**
+  String get publicationReactionLike;
+
+  /// Publication reaction: publicationReactionLove
+  ///
+  /// In ru, this message translates to:
+  /// **'Обожаю'**
+  String get publicationReactionLove;
+
+  /// Publication reaction: publicationReactionLaugh
+  ///
+  /// In ru, this message translates to:
+  /// **'Смешно'**
+  String get publicationReactionLaugh;
+
+  /// Publication reaction: publicationReactionWow
+  ///
+  /// In ru, this message translates to:
+  /// **'Удивляет'**
+  String get publicationReactionWow;
+
+  /// Publication reaction: publicationReactionSad
+  ///
+  /// In ru, this message translates to:
+  /// **'Грустно'**
+  String get publicationReactionSad;
+
+  /// Publication reaction: publicationReactionCount
+  ///
+  /// In ru, this message translates to:
+  /// **'{label}: {count}'**
+  String publicationReactionCount(String label, int count);
+
+  /// Publication reaction: publicationReactionsRefreshFailed
+  ///
+  /// In ru, this message translates to:
+  /// **'Реакция сохранена, но не удалось обновить счётчики.'**
+  String get publicationReactionsRefreshFailed;
+
+  /// Publication reaction: publicationReactionsUnavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Реакции недоступны.'**
+  String get publicationReactionsUnavailable;
 }
 
 class _AppLocalizationsDelegate
