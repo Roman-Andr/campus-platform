@@ -17,6 +17,7 @@ from campus.core.storage import Storage
 from campus.core.web import ProblemError
 from campus.modules.ai import photo_assignment
 from campus.modules.ai.actions import action_catalog
+from campus.modules.ai.attachments import ready_photos
 from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.files import File
@@ -397,7 +398,6 @@ async def test_attachment_rechecks_expiry_before_copying(
     )
     with time_machine.travel(initial, tick=False) as traveller:
         if expires_while_preparing:
-            ready_photos = photo_assignment.ready_photos
 
             async def _expire_after_ready_photos(
                 session: AsyncSession, owner_id: UUID, file_ids: Sequence[UUID]
