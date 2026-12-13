@@ -5949,6 +5949,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantPhotoAttaching => 'Прикрепляем фото…';
 
   @override
+  String get assistantPhotoCreatePrivateDraft => 'Создать приватный черновик';
+
+  @override
+  String get assistantPhotoOpenPrivateDraft => 'Открыть приватный черновик';
+
+  @override
+  String get assistantPhotoDraftUnavailable =>
+      'Этот приватный черновик больше недоступен.';
+
+  @override
   String get assistantPhotoCheckStatus => 'Проверить статус';
 
   @override

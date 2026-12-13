@@ -10370,6 +10370,24 @@ abstract class AppLocalizations {
   /// **'Прикрепляем фото…'**
   String get assistantPhotoAttaching;
 
+  /// Photo assignment to a private assistant Giveaway draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать приватный черновик'**
+  String get assistantPhotoCreatePrivateDraft;
+
+  /// Photo assignment to a private assistant Giveaway draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть приватный черновик'**
+  String get assistantPhotoOpenPrivateDraft;
+
+  /// Photo assignment to a private assistant Giveaway draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот приватный черновик больше недоступен.'**
+  String get assistantPhotoDraftUnavailable;
+
   /// No description provided for @assistantPhotoCheckStatus.
   ///
   /// In ru, this message translates to:

@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from campus.modules.listings import Listing
 
 ATTACH_PHOTO = "attach_assistant_photo"
+PHOTO_DRAFT = "create_giveaway_photo_draft"
+PHOTO_OPERATIONS = frozenset({ATTACH_PHOTO, PHOTO_DRAFT})
 ATTACH_JOB = "assistant.attach_photo"
 ATTACH_FAILED = ProblemType(
     "assistant-photo-not-attached",
@@ -121,8 +123,30 @@ def validate_listing(listing: Listing, owner_id: UUID) -> None:
         raise ProblemError(ATTACH_FAILED)
 
 
+def validate_photo_target(
+    listing: Listing, owner_id: UUID, row: AssistantAction, version: int | None
+) -> None:
+    if row.operation == ATTACH_PHOTO:
+        validate_listing(listing, owner_id)
+    elif row.operation == PHOTO_DRAFT:
+        from campus.modules.listings import ListingStatus  # noqa: PLC0415
+
+        if (
+            listing.author_id != owner_id
+            or listing.kind != "giveaway"
+            or listing.status != ListingStatus.DRAFT
+            or listing.purged_at is not None
+            or listing.is_document_notice
+        ):
+            raise ProblemError(ATTACH_FAILED)
+    else:
+        raise ProblemError(ATTACH_FAILED)
+    if version is None or listing.version != version:
+        raise ProblemError(ATTACH_FAILED)
+
+
 async def _listing_files(
-    session: AsyncSession, listing_id: UUID, settings: Settings
+    session: AsyncSession, listing_id: UUID, settings: Settings, *, empty_only: bool
 ) -> list[UUID]:
     from campus.modules.files import File  # noqa: PLC0415
 
@@ -133,23 +157,31 @@ async def _listing_files(
             .order_by(File.position, File.id)
         )
     )
-    if len(ids) >= settings.photo_listing_limit:
+    if len(ids) >= settings.photo_listing_limit or (empty_only and ids):
         raise ProblemError(ATTACH_FAILED)
     return ids
 
 
 async def queue_attachment(
-    session: AsyncSession, settings: Settings, owner_id: UUID, row: AssistantAction
+    session: AsyncSession,
+    settings: Settings,
+    owner_id: UUID,
+    row: AssistantAction,
+    *,
+    target: tuple[UUID, int] | None = None,
 ) -> None:
     from campus.modules.files import File, expire_later  # noqa: PLC0415
     from campus.modules.listings import locked  # noqa: PLC0415
 
-    listing = await locked(session, row.target_id)
-    validate_listing(listing, owner_id)
+    listing_id, version = target or (row.target_id, row.target_version)
+    listing = await locked(session, listing_id)
+    validate_photo_target(listing, owner_id, row, version)
     photo_id = UUID(row.parameters["photo_id"])
     if not await _retained(session, settings, owner_id, row.turn_id, photo_id):
         raise ProblemError(NOT_FOUND)
-    await _listing_files(session, listing.id, settings)
+    await _listing_files(
+        session, listing.id, settings, empty_only=row.operation == PHOTO_DRAFT
+    )
     await ready_photos(session, owner_id, [photo_id])
     now = clock.now()
     # Keep a tracked destination even if storage succeeds but the later DB
@@ -182,7 +214,7 @@ async def _owned_attachment(
         .where(
             AssistantAction.id == action_id,
             AssistantTurn.user_id == owner_id,
-            AssistantAction.operation == ATTACH_PHOTO,
+            AssistantAction.operation.in_(PHOTO_OPERATIONS),
             AssistantAction.state == ActionState.CONFIRMED,
         )
         .with_for_update(of=AssistantAction)
@@ -212,9 +244,7 @@ async def _apply_attachment(
     from campus.modules.university import AccountType  # noqa: PLC0415
 
     listing = await locked(session, row.target_id)
-    validate_listing(listing, owner_id)
-    if listing.version != row.target_version:
-        raise ProblemError(ATTACH_FAILED)
+    validate_photo_target(listing, owner_id, row, row.target_version)
     user = await lock_affiliation_user(session, owner_id)
     if (
         user.deletion_due_at is not None
@@ -224,7 +254,9 @@ async def _apply_attachment(
         or await active_block(session, owner_id) is not None
     ):
         raise ProblemError(ATTACH_FAILED)
-    ordered = await _listing_files(session, listing.id, settings)
+    ordered = await _listing_files(
+        session, listing.id, settings, empty_only=row.operation == PHOTO_DRAFT
+    )
     source_id = UUID(row.parameters["photo_id"])
     if not await _retained(session, settings, owner_id, row.turn_id, source_id):
         raise ProblemError(ATTACH_FAILED)
@@ -240,6 +272,10 @@ async def _apply_attachment(
         .with_for_update()
     )
     by_id = {file.id: file for file in files}
+    if row.operation == PHOTO_DRAFT and any(
+        file.listing_id == listing.id for file in by_id.values()
+    ):
+        raise ProblemError(ATTACH_FAILED)
     source = (await ready_photos(session, owner_id, [source_id]))[0]
     destination = by_id.get(row.id)
     if (

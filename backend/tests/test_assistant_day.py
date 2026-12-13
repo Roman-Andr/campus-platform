@@ -21,6 +21,7 @@ from tests.test_assistant import URL, _calls, _returns, allow_actions, headers_f
 from tests.test_events_signup import event, signup
 from tests.test_listing_waitlist import queuer
 from tests.test_listings import move
+from tests.test_listings_skills import accept_option, propose, publish_skill, slot
 from tests.test_loan import loan
 from tests.test_profile import Account, Places
 from tests.test_resource_booking import (
@@ -34,6 +35,7 @@ from tests.test_resource_booking import (
     set_role,
     start,
 )
+from tests.test_rides import ride
 
 __all__ = ["auth", "borrower", "owner", "places", "resource", "start"]
 
@@ -152,6 +154,66 @@ async def test_my_day_only_shows_current_own_dated_items(  # noqa: PLR0913 - rol
         )
         == exchange["action_notices"]
     )
+
+
+async def day_items(account: Account, day: str) -> list[dict[str, Any]]:
+    response = await account.auth.client.get(
+        "/api/v1/me/assistant/day", headers=account.headers, params={"day": day}
+    )
+    assert response.status_code == 200, response.text
+    return list(response.json()["items"])
+
+
+async def test_lesson_only_appears_for_teacher_and_student(
+    owner: Account, borrower: Account, places: Places, start: datetime
+) -> None:
+    other = await queuer(borrower.auth, places, 99)
+    listing = await publish_skill(owner)
+    proposal = await propose(
+        borrower, listing, [slot(start), slot(start + timedelta(days=1))]
+    )
+    assert proposal.status_code == 201, proposal.text
+    interaction = proposal.json()
+    accepted = await accept_option(
+        owner, listing, interaction, interaction["options"][0]["id"]
+    )
+    assert accepted.status_code == 200, accepted.text
+
+    assert await day_items(other, "tomorrow") == []
+    for account in (borrower, owner):
+        assert await day_items(account, "tomorrow") == [
+            {
+                "kind": "scheduled_meeting",
+                "title": listing["title"],
+                "status": "accepted",
+                "starts_at": start.astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
+                "listing_id": listing["id"],
+            }
+        ]
+
+
+async def test_only_event_spans_midnight_after_late_ride(
+    owner: Account, borrower: Account, start: datetime
+) -> None:
+    departure = start.astimezone(ZoneInfo("Europe/Moscow")).replace(hour=23, minute=50)
+    finish = departure + timedelta(minutes=30)
+    trip = await ride(owner, departure)
+    lecture = await event(
+        owner, starts_at=departure.isoformat(), ends_at=finish.isoformat()
+    )
+    for listing in (trip, lecture):
+        assert (await signup(borrower, listing)).json()["result"] == "registered"
+
+    for account in (borrower, owner):
+        first = await day_items(account, "tomorrow")
+        second = await day_items(account, finish.date().isoformat())
+        assert {item["listing_id"] for item in first} == {trip["id"], lecture["id"]}
+        assert [item["listing_id"] for item in second] == [lecture["id"]]
+        assert second[0]["ends_at"] == finish.isoformat()
+        assert second[0] in first
+        trip_item = next(item for item in first if item["listing_id"] == trip["id"])
+        assert trip_item["starts_at"] == departure.isoformat()
+        assert "ends_at" not in trip_item
 
 
 async def test_completed_loan_with_stale_due_date_is_not_a_commitment(

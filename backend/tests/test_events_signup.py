@@ -3,14 +3,18 @@
 import asyncio
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import time_machine
-from sqlalchemy import update
+from sqlalchemy import event as sql_event
+from sqlalchemy import func, select, update
 
 from campus.core import clock
 from campus.modules.identity import User
+from campus.modules.listings import Interaction, WaitlistEntry
+from campus.modules.realtime import ChannelGrant
+from tests.affiliation_helpers import confirm_areas
 from tests.test_listing_waitlist import (
     auth,
     borrower,
@@ -461,3 +465,75 @@ async def test_signup_catches_up_an_expired_offer(
         response = await signup(waiter, listing)
         assert response.status_code == 200, response.text
         assert response.json()["result"] == "registered"
+
+
+async def test_signup_burst_bounds_sql_and_replays_every_outcome(
+    owner: Account, places: Places
+) -> None:
+    """Measured round trips guard the critical section without timing assertions."""
+    listing = await event(owner, capacity=4)
+    accounts = [await queuer(owner.auth, places, i) for i in range(12)]
+    # First fill the event, then exercise both full responses and queue writes.
+    keys = [str(uuid4()) for _ in accounts]
+    history: list[str] = []
+
+    def track(*, statement: str, **_kwargs: Any) -> None:
+        history.append(statement)
+
+    async def submit(i: int) -> Any:
+        return await signup(accounts[i], listing, i % 2 == 0, keys[i])
+
+    engine = owner.auth.app.state.session_factory.kw["bind"].sync_engine
+    sql_event.listen(engine, "before_cursor_execute", track, named=True)
+    try:
+        registered = await asyncio.gather(*(submit(i) for i in range(4)))
+        assert all(r.json()["result"] == "registered" for r in registered)
+        # Reconcile all grants in one statement per successful signup, even
+        # when the channel already has several active members.
+        assert sum(
+            s.startswith("INSERT INTO realtime_channel_grant") for s in history
+        ) == len(registered)
+        history.clear()
+        excess = await asyncio.gather(*(submit(i) for i in range(4, 12)))
+        assert [r.json()["result"] for r in excess] == ["queued", "full"] * 4
+        # One post-lock snapshot per request, plus the FIFO position for
+        # each new entry's notification to the organiser.
+        assert sum("FROM listing_waitlist" in s for s in history) <= len(excess) + 4
+    finally:
+        sql_event.remove(engine, "before_cursor_execute", track)
+
+    replays = await asyncio.gather(*(submit(i) for i in range(12)))
+    for original, duplicate in zip([*registered, *excess], replays, strict=True):
+        assert original.status_code == duplicate.status_code == 200
+        assert duplicate.json() == original.json()
+        assert duplicate.headers["Idempotent-Replayed"] == "true"
+    repeated = await asyncio.gather(
+        *(signup(accounts[4], listing, queue=True) for _ in range(4))
+    )
+    assert all(r.json()["result"] == "queued" for r in repeated)
+    db = owner.auth.db
+    assert await db.scalar(select(func.count()).select_from(Interaction)) == 4
+    assert await db.scalar(select(func.count()).select_from(WaitlistEntry)) == 4
+    assert (
+        await db.scalar(
+            select(func.count())
+            .select_from(ChannelGrant)
+            .where(ChannelGrant.revoked_at.is_(None))
+        )
+        == 5
+    )
+
+
+async def test_signup_checks_confirmed_area_before_filling_or_queueing(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    await confirm_areas(owner)
+    listing = await event(owner, visibility="faculty")
+    assert (await signup(borrower, listing)).status_code == 404
+    await confirm_areas(borrower)
+    assert (await signup(borrower, listing)).json()["result"] == "registered"
+    outsider = await queuer(owner.auth, places, 1)
+    assert (await signup(outsider, listing, queue=True)).status_code == 404
+    assert (
+        await owner.auth.db.scalar(select(func.count()).select_from(WaitlistEntry)) == 0
+    )
