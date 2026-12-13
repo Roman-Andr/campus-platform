@@ -209,9 +209,13 @@ class MainActivity : FlutterActivity() {
                 val expires = SystemClock.elapsedRealtime() + SHARE_READ_TIMEOUT_MS
                 val read = PendingShareRead(
                     owner,
-                    AssistantShareReadDeadline(expires) { photo ->
-                        result.success(photo?.let { mapOf("mime" to it.mime, "bytes" to it.bytes) })
-                    },
+                    AssistantShareReadDeadline(
+                        expires,
+                        { photo ->
+                            result.success(photo?.let { mapOf("mime" to it.mime, "bytes" to it.bytes) })
+                        },
+                        { result.error("assistant_share_timeout", null, null) },
+                    ),
                 )
                 shareRead = read
                 read.worker = AssistantSharePhotoWorker.start(
@@ -223,25 +227,37 @@ class MainActivity : FlutterActivity() {
                     result.error("assistant_share_busy", null, null)
                     return
                 }
-                val watchdog = Runnable { cancelShareRead(read) }
+                val watchdog = Runnable {
+                    if (shareRead === read) {
+                        finishShareRead(read, null)
+                        read.worker?.let(AssistantSharePhotoWorker::cancel)
+                    }
+                }
                 read.watchdog = watchdog
                 shareHandler.postDelayed(watchdog, SHARE_READ_TIMEOUT_MS)
             }
         }
     }
 
-    private fun finishShareRead(read: PendingShareRead, photo: AssistantSharePhoto.Photo?) {
+    private fun finishShareRead(
+        read: PendingShareRead,
+        photo: AssistantSharePhoto.Photo?,
+        canceled: Boolean = false,
+    ) {
         if (shareRead !== read) return
         shareRead = null
         read.watchdog?.let { shareHandler.removeCallbacks(it) }
-        val visible = shareForeground && assistantShareInbox.owns(read.owner)
-        read.deadline.finish(if (visible) photo else null, SystemClock.elapsedRealtime())
+        if (canceled || !shareForeground || !assistantShareInbox.owns(read.owner)) {
+            read.deadline.cancel()
+        } else {
+            read.deadline.finish(photo, SystemClock.elapsedRealtime())
+        }
         if (shareForeground) assistantShareChannel?.invokeMethod("changed", null)
     }
 
-    private fun cancelShareRead(read: PendingShareRead? = shareRead) {
-        if (read == null || shareRead !== read) return
-        finishShareRead(read, null)
+    private fun cancelShareRead() {
+        val read = shareRead ?: return
+        finishShareRead(read, null, canceled = true)
         read.worker?.let(AssistantSharePhotoWorker::cancel)
     }
 
