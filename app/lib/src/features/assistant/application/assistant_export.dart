@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:pdf/pdf.dart';
@@ -49,6 +50,14 @@ class AssistantExportDocument {
     '\ufeff${tables[tableIndex].map((row) => row.map(_csvCell).join(',')).join('\r\n')}\r\n',
   );
 
+  @visibleForTesting
+  Iterable<({String text, bool heading})> get pdfBlocks sync* {
+    for (final node in _nodes) {
+      final text = _plain(node).trimRight();
+      if (text.isNotEmpty) yield (text: text, heading: _heading(node));
+    }
+  }
+
   Future<Uint8List> pdf({required String title}) async {
     final regular = await rootBundle.load(
       'assets/fonts/manrope/Manrope-400.ttf',
@@ -68,10 +77,7 @@ class AssistantExportDocument {
         ),
         build: (_) {
           final blocks = <pw.Widget>[];
-          for (final node in _nodes) {
-            final text = _plain(node).trimRight();
-            if (text.isEmpty) continue;
-            final heading = _heading(node);
+          for (final (:text, :heading) in pdfBlocks) {
             blocks.add(
               pw.Text(
                 _fontText(text, heading ? boldGlyphs : regularGlyphs),
@@ -112,6 +118,7 @@ class AssistantExportDocument {
     if (assistantFormulaSource(node) case final source?) return _safe(source);
     final children = node.children ?? const <md.Node>[];
     return switch (node.tag) {
+      'input' => _checkbox(node),
       'img' => _safe(node.attributes['alt'] ?? ''),
       'br' => '\n',
       'hr' => '---',
@@ -167,7 +174,7 @@ class AssistantExportDocument {
             .join('\n'),
       'ol' || 'ul' => _list(node, _markupItems),
       'table' => _markupTable(node),
-      'input' => node.attributes['checked'] == null ? '[ ] ' : '[x] ',
+      'input' => _checkbox(node),
       _ => content(),
     };
   }
@@ -202,12 +209,12 @@ class AssistantExportDocument {
 }
 
 final _linkAddress = RegExp(
-  r'''(?:(?:https?|ftp|s3|file|content)://|(?:blob|data):|\bwww\.|//(?=[a-z\d.-]+\.[a-z]))[^\s<>"'`]+''',
+  r'''(?:(?:https?|ftp|s3|file|content)://|\b(?:blob|data):|\bwww\.|//(?=[a-z\d.-]+\.[a-z]))[^\s<>"`]+''',
   caseSensitive: false,
 );
 // Scan each candidate once; a long slash-filled code line should not
 // restart a greedy relative-URL search at every slash.
-final _addressToken = RegExp(r'''[^\s<>"'`]+''');
+final _addressToken = RegExp(r'''[^\s<>"`]+''');
 final _relativePathStart = RegExp(r'/|%2f', caseSensitive: false);
 final _queryStart = RegExp(r'\?|%3f', caseSensitive: false);
 final _signedQuery = RegExp(
@@ -235,6 +242,9 @@ const _listBlockTags = {
   'hr',
   assistantDisplayFormulaTag,
 };
+
+String _checkbox(md.Element node) =>
+    node.attributes['checked'] == null ? '[ ] ' : '[x] ';
 
 bool _heading(md.Node node) =>
     node is md.Element && _headingTag.hasMatch(node.tag);
