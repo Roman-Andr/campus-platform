@@ -14,7 +14,8 @@ from campus.core.config import get_settings
 from campus.core.db import create_engine, create_session_factory
 from campus.core.deadlines import Deadline, schedule_deadline
 from campus.core.web.auth import Principal
-from campus.modules import chat, identity, listings
+from campus.modules import chat, identity, listings, university
+from campus.modules.identity.annual_status import _eligible_accounts
 from campus.modules.identity.api import issue_tokens
 from campus.modules.identity.consents import (
     REQUIRED,
@@ -31,6 +32,37 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 SEARCH_TITLE = "Campus bicycles Велосипеды кампуса"
+
+
+async def student_access_errors(session, settings, actors, authors, through):
+    """Check both sides of each scenario against the scheduled local cutoff."""
+    city = university.City
+    user = identity.User
+    zones = set(await session.scalars(select(city.timezone).distinct()))
+    zones.add(settings.notification_default_timezone)
+    # A deferred transition can leave the last administrator a student even
+    # though their confirmation has lapsed. Check the job's predicate too.
+    eligible = set(
+        await session.scalars(
+            select(user.id)
+            .outerjoin(city, city.id == user.city_id)
+            .where(
+                user.id.in_(actors | authors),
+                user.account_type == "student",
+                user.anonymized_at.is_(None),
+                ~_eligible_accounts(settings, through, zones, reminders=False),
+            )
+        )
+    )
+    errors = []
+    for group, expected in (("participants", actors), ("listing authors", authors)):
+        missing = expected - eligible
+        if missing:
+            errors.append(
+                f"{len(missing)} load {group} missing active student status "
+                "or annual confirmation for the trial window"
+            )
+    return errors
 
 
 async def student_fixtures(session, load):
@@ -123,11 +155,13 @@ async def prepare(session, settings, load, source_commit):
     )
     phase = min(settings.listing_lifetime, timedelta(hours=1)) / 16
     rows = Rows()
+    authors = {peak.author_id}
 
     def listing(kind, reader):
         owner = next(
             person for person in by_city[reader.city] if person.id != reader.id
         )
+        authors.add(owner.id)
         entry = Snapshot(
             uuid7(),
             Example(kind),
@@ -239,6 +273,12 @@ async def prepare(session, settings, load, source_commit):
             key=f"listing:{identifier}",
         )
 
+    errors = await student_access_errors(
+        session, settings, set(actors), authors, start + token_window
+    )
+    if errors:
+        raise SampleError(". ".join(errors))
+
     manifest = {
         "commit": source_commit,
         "release": settings.release,
@@ -248,6 +288,7 @@ async def prepare(session, settings, load, source_commit):
         "capacity": peak.event_capacity,
         "contenders": contenders,
         "pairs": pairs,
+        "authors": sorted(authors),
         "reads": {
             str(actor): reads[accounts[actor].city]
             for pair in pairs
@@ -259,7 +300,7 @@ async def prepare(session, settings, load, source_commit):
     return manifest, tokens
 
 
-async def verify(session, manifest, burst):
+async def verify(session, settings, manifest, burst):
     peak_id = UUID(manifest["peak"])
     peak = await session.get(listings.Listing, peak_id)
     interactions = (
@@ -280,7 +321,16 @@ async def verify(session, manifest, burst):
     expected = set(manifest["contenders"])
     registered = {actor for actor, result in replies.items() if result == "registered"}
     queued = {actor for actor, result in replies.items() if result == "queued"}
-    errors = []
+    actors = expected | {actor for pair in manifest["pairs"] for actor in pair[:2]}
+    if not manifest.get("authors"):
+        raise SampleError("missing load listing authors, prepare a new trial")
+    errors = await student_access_errors(
+        session,
+        settings,
+        {UUID(actor) for actor in actors},
+        {UUID(author) for author in manifest["authors"]},
+        clock.now(),
+    )
     if (
         len(burst) != len(expected)
         or set(replies) != expected
@@ -368,7 +418,7 @@ async def run(args):
                 burst = (
                     json.loads(args.burst.read_text()) if args.burst.exists() else []
                 )
-                result = await verify(session, manifest, burst)
+                result = await verify(session, settings, manifest, burst)
         if args.command == "prepare":
             with os.fdopen(
                 os.open(args.tokens, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
