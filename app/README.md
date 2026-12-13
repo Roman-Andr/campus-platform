@@ -60,14 +60,16 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 flutter run --dart-define=CAMPUS_API_URL=http://10.0.2.2:8000
 ```
 
-## Поделиться текстом с ассистентом
+## Поделиться с ассистентом
 
-В Android можно выбрать «Кампус» в системном меню «Поделиться» для текста
-или ссылки. В уже открытой сессии ассистент предложит добавить текст в
-черновик или оставить черновик без изменений. Ссылки остаются текстом:
-Кампус их не открывает и ничего не отправляет до нажатия «Отправить».
-На других платформах скопируйте текст или ссылку и вставьте в поле
-сообщения ассистента.
+В Android выберите «Кампус» в меню «Поделиться» для текста, ссылки, фото
+или одного документа PDF, DOCX или TXT. Ассистент покажет предложение для
+черновика и не заменит уже введённый текст. Ссылки он не открывает.
+Для документа сначала нажмите «Предпросмотр текста документа»: оригинал
+используется для извлечения текста на сервере Кампуса, но не сохраняется
+и не передаётся модели. Выберите фрагмент, добавьте его в черновик и
+нажмите «Отправить» отдельно. На других платформах вставьте текст или
+воспользуйтесь обычным прикреплением фото или документа в чате.
 
 ## Скачать версию для компьютера
 
@@ -815,13 +817,17 @@ filename is not used. The signed-in user can add the photo to a current normal
 assistant draft or leave it unchanged. Sharing preserves a currently selected
 ordinary conversation; a temporary assistant route never consumes the share.
 Adding never uploads it; use Send to submit it through the ordinary attachment
-flow. Document sharing is not part of
-this feature and awaits #781. A real Android share-picker/device matrix has
-not been validated by the automated tests.
+flow. Shares of a single PDF, DOCX, or TXT file use the same transient
+document-excerpt preview as the ordinary file picker. The Android URI stays
+native; an opaque offer expires from intake or on backgrounding. Only
+explicit Preview reads the grant and submits the file to Campus for text
+extraction, never to the model. Only the user's chosen text can be attached
+and explicitly sent. A real Android share-picker/device matrix has not been
+validated by the automated tests.
 
 
 The share-read deadline has a host-only regression check:
 `bash tool/test_android_share_deadline.sh` (JDK, no Android device needed).
 An eight-second Android handoff timeout releases the UI even if a provider is
-slow; the one worker lane remains unavailable until the old read/cleanup
-ends. The regular Attach photo action remains available.
+slow; photos and documents share one worker lane, which remains unavailable
+until the old read or cleanup ends. The regular attachment actions remain available.

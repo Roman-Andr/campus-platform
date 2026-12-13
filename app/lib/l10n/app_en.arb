@@ -3599,6 +3599,8 @@
   "@assistantShareNoPhotoSlot": {},
   "assistantSharePhotoBusy": "Could not read the shared photo. You can choose it again using Attach photo.",
   "@assistantSharePhotoBusy": {},
+  "assistantShareDocumentUnavailable": "Could not read the shared document. You can choose it again using Choose a document.",
+  "@assistantShareDocumentUnavailable": {},
   "assistantPinLimit": "Unpin a message in this conversation before pinning another one.",
   "@assistantPinLimit": {},
   "assistantPinnedMessages": "Pinned messages",

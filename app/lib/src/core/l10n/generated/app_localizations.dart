@@ -10238,6 +10238,12 @@ abstract class AppLocalizations {
   /// **'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».'**
   String get assistantSharePhotoBusy;
 
+  /// No description provided for @assistantShareDocumentUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать переданный документ. Попробуйте ещё раз через «Выбрать документ».'**
+  String get assistantShareDocumentUnavailable;
+
   /// No description provided for @assistantPinLimit.
   ///
   /// In ru, this message translates to:

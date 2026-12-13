@@ -5884,6 +5884,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not read the shared photo. You can choose it again using Attach photo.';
 
   @override
+  String get assistantShareDocumentUnavailable =>
+      'Could not read the shared document. You can choose it again using Choose a document.';
+
+  @override
   String get assistantPinLimit =>
       'Unpin a message in this conversation before pinning another one.';
 
