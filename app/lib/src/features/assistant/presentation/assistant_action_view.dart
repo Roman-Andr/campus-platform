@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../listings/presentation/components/food_time_left.dart';
 import 'assistant_gallery_view.dart';
+import 'assistant_photo_view.dart';
 import 'assistant_publication_view.dart';
 
 class AssistantActionView extends StatefulWidget {
@@ -19,6 +20,7 @@ class AssistantActionView extends StatefulWidget {
     this.onConfirm,
     this.onEdit,
     this.onReject,
+    this.onRefresh,
     this.onSelectGallery,
     this.gallerySession,
     super.key,
@@ -29,6 +31,7 @@ class AssistantActionView extends StatefulWidget {
   final VoidCallback? onConfirm;
   final VoidCallback? onEdit;
   final VoidCallback? onReject;
+  final VoidCallback? onRefresh;
   final ValueChanged<List<String>>? onSelectGallery;
   final CancelToken? gallerySession;
 
@@ -39,6 +42,7 @@ class AssistantActionView extends StatefulWidget {
 class _AssistantActionViewState extends State<AssistantActionView> {
   Timer? _timer;
   bool _elapsed = false;
+  String? _loadedPhoto;
 
   @override
   void initState() {
@@ -74,12 +78,14 @@ class _AssistantActionViewState extends State<AssistantActionView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final card = widget.card;
+    final attachment = card.operation == 'attach_assistant_photo';
     final listingEdit = card.operation == 'edit_own_listing_text';
     final state = _elapsed && card.state == ActionState.proposed
         ? ActionState.expired
         : card.state;
     final status = switch (state) {
       ActionState.proposed => null,
+      ActionState.confirmed when attachment => l10n.assistantPhotoAttaching,
       ActionState.confirmed => l10n.assistantActionConfirmed,
       ActionState.executed => l10n.assistantActionExecuted,
       ActionState.failed => l10n.assistantActionFailed,
@@ -136,6 +142,12 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               SelectableText(l10n.assistantActionInteraction(interaction)),
             if (data.text case final draftText? when listingPreview == null)
               SelectableText(draftText),
+            if (data.photoId case final id?)
+              AssistantPhotoView(
+                key: ValueKey(id),
+                id: id,
+                onReady: () => setState(() => _loadedPhoto = id),
+              ),
             if (data.listingEdit case final preview?)
               _ListingEditDiff(preview: preview),
             Text(card.consequence),
@@ -148,6 +160,11 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                 onConfirm: widget.onConfirm,
               ),
             if (status != null) Text(status),
+            if (attachment && state == ActionState.confirmed)
+              TextButton(
+                onPressed: widget.onRefresh,
+                child: Text(l10n.assistantPhotoCheckStatus),
+              ),
             if (widget.error ?? card.failureText case final error?)
               Text(
                 error,
@@ -165,7 +182,11 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                 children: [
                   if (!galleryAction)
                     FilledButton(
-                      onPressed: listingEdit && data.listingEdit == null
+                      onPressed:
+                          (listingEdit && data.listingEdit == null) ||
+                              (attachment &&
+                                  (_loadedPhoto == null ||
+                                      _loadedPhoto != data.photoId))
                           ? null
                           : widget.onConfirm,
                       child: Text(switch (card.operation) {
