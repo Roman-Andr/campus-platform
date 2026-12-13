@@ -235,13 +235,19 @@ def evidence(tmp_path):
     }
     prom["health"] = [
         {
-            "metric": {"job": job},
+            "metric": {"job": job, "instance": job + "-1"},
             "values": [
                 [started + i, "1"] for i in range(0, load.duration_seconds + 1, 5)
             ],
         }
         for job in ("campus-api", "campus-worker", "campus-scheduler")
     ]
+    prom["task_executions"][0]["metric"] = {
+        "job": "campus-worker",
+        "instance": "campus-worker-1",
+        "task": "campus.deadlines.process_due",
+        "status": "success",
+    }
     save(tmp_path / "prometheus.json", prom)
     (tmp_path / "config.toml").write_text(
         "[load]\n" + "".join(f"{key} = {value}\n" for key, value in vars(load).items())
@@ -385,6 +391,11 @@ def test_missing_evidence_fails(evidence, filename):
         ("prometheus.json", lambda row: row.update(redis_queue=[]), "redis_queue"),
         (
             "prometheus.json",
+            lambda row: row["task_executions"][0]["metric"].update(instance="other"),
+            "task_executions does not cover all worker samples",
+        ),
+        (
+            "prometheus.json",
             lambda row: row["health"][0].update(values=[[1, "0"]]),
             "down process",
         ),
@@ -419,6 +430,36 @@ def test_stale_prometheus_samples_fail(evidence):
     report = evaluate(evidence, smoke=True)
     assert not report["passed"]
     assert any("queue_age does not cover" in error for error in report["errors"])
+
+
+@pytest.mark.parametrize(
+    "gap",
+    [slice(0, 0), slice(0, 5), slice(5, 6), slice(5, 9), slice(-5, None)],
+    ids=["complete", "late-first-sample", "one-gap", "interrupted", "missing-end"],
+)
+def test_rare_task_requires_a_measured_zero_baseline_and_continuous_series(
+    evidence, gap
+):
+    def add_rare_task(metrics):
+        rows = metrics["task_executions"]
+        values = [[at, str(int(i >= 8))] for i, (at, _) in enumerate(rows[0]["values"])]
+        del values[gap]
+        rows.append(
+            {
+                "metric": {**rows[0]["metric"], "task": "campus.clubs.mark_inactive"},
+                "values": values,
+            }
+        )
+
+    change(evidence, "prometheus.json", add_rare_task)
+    report = evaluate(evidence, smoke=True)
+    if gap == slice(0, 0):
+        assert report["passed"], report["errors"]
+    else:
+        assert not report["passed"]
+        assert any(
+            "task_executions does not cover" in error for error in report["errors"]
+        )
 
 
 def test_cli_slo_violation_exits_nonzero(evidence):
@@ -470,6 +511,18 @@ def test_stale_resource_samples_fail(evidence):
     report = evaluate(evidence, smoke=True)
     assert not report["passed"]
     assert any("resource samples do not cover" in error for error in report["errors"])
+
+
+def test_generator_lag_cannot_be_hidden_by_the_summary(evidence):
+    path = evidence / "samples.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    sample = next(row for row in rows if row["kind"] == "generator")
+    sample["scheduler_lag_seconds"] = 0.251
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    report = evaluate(evidence, smoke=True)
+    assert not report["passed"]
+    assert "generator scheduling lag disagrees with raw samples" in report["errors"]
+    assert "generator scheduling lag exceeds 250ms" in report["errors"]
 
 
 @pytest.mark.parametrize(
