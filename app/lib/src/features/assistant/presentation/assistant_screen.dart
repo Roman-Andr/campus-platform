@@ -935,6 +935,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               .asData
               ?.value;
     if (!scopedRequestActive() ||
+        photos.any((photo) => photo.rejected) ||
         (target != null && preview == null) ||
         !ref.read(networkStatusProvider) ||
         _busy ||
@@ -986,8 +987,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
         final uploader = ref.read(assistantPhotosProvider);
         for (final photo in photos) {
-          photo.beginUpload();
-          ids.add(await uploader.upload(photo, uploadCancel!));
+          ids.add(await photo.uploadWith(uploader, uploadCancel!));
           if (!mounted ||
               session.isCancelled ||
               !_ownsDraftSession(draftOwner) ||
@@ -1108,7 +1108,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       clearedRemotely = code == ProblemCode.assistantCleared;
       setState(() {
         if (_uploadingPhotos) {
-          _photoError = context.l10n.assistantPhotoFailed;
+          _photoError = error is AssistantPhotoRejected
+              ? null
+              : context.l10n.assistantPhotoFailed;
         } else {
           _error = code == ProblemCode.aiConsentRequired ? null : error;
         }
@@ -2184,8 +2186,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               conversationId: widget.conversationId,
             )),
           );
+    final hasRejectedPhoto = _photos.any((photo) => photo.rejected);
     final canSend =
         canCompose &&
+        !hasRejectedPhoto &&
         !_choosingDraftAttachment &&
         (target == null || preview?.asData?.value != null);
     // A pin page starts at its anchor. Keep the local draft on the latest
@@ -2605,7 +2609,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 _sharedTextReview(shared, canCompose)
               else
                 _sharedPhotoReview(shared, canCompose, sharedPreviewAllowed),
-            if (_photoError case final message?)
+            if (hasRejectedPhoto)
+              InlineNotice(
+                message: l10n.assistantPhotoRejected,
+                tone: NoticeTone.error,
+              )
+            else if (_photoError case final message?)
               InlineNotice(message: message, tone: NoticeTone.error),
             if (_draftPhotoCount > 0)
               Wrap(
@@ -2654,6 +2663,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (photo.rejected)
+                              Icon(
+                                Icons.error_outline,
+                                color: Theme.of(context).colorScheme.error,
+                                size: 16,
+                              ),
                             if (photo.canEdit)
                               const Icon(Icons.edit_outlined, size: 16),
                           ],

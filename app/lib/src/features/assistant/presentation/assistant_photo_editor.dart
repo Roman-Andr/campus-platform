@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/gestures.dart'
+    show DeviceGestureSettings, DragStartBehavior;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/foundations/tokens.dart';
@@ -10,9 +12,11 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../data/assistant_photo_raster.dart';
 
+final assistantPhotoEncoderProvider = Provider((ref) => encodeAssistantPhoto);
+
 /// This dialog owns all intermediate pixels. Only the new PNG leaves the
 /// dialog and only if the user explicitly accepts it.
-class AssistantPhotoEditor extends StatefulWidget {
+class AssistantPhotoEditor extends ConsumerStatefulWidget {
   const AssistantPhotoEditor({
     required this.source,
     required this.config,
@@ -23,10 +27,11 @@ class AssistantPhotoEditor extends StatefulWidget {
   final PhotoConfig config;
 
   @override
-  State<AssistantPhotoEditor> createState() => _AssistantPhotoEditorState();
+  ConsumerState<AssistantPhotoEditor> createState() =>
+      _AssistantPhotoEditorState();
 }
 
-class _AssistantPhotoEditorState extends State<AssistantPhotoEditor> {
+class _AssistantPhotoEditorState extends ConsumerState<AssistantPhotoEditor> {
   ui.Image? _image;
   ui.Image? _undo;
   Offset? _dragStart;
@@ -152,8 +157,12 @@ class _AssistantPhotoEditorState extends State<AssistantPhotoEditor> {
       _error = false;
     });
     try {
-      final bytes = await encodeAssistantPhoto(image, widget.config.maxBytes);
-      if (mounted) Navigator.pop(context, bytes);
+      final encode = ref.read(assistantPhotoEncoderProvider);
+      final bytes = await encode(image, widget.config.maxBytes);
+      // The dialog stays mounted throughout its dismissal animation.
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, bytes);
+      }
     } on Object {
       _showError();
     }
@@ -246,72 +255,79 @@ class _AssistantPhotoEditorState extends State<AssistantPhotoEditor> {
         .toDouble();
     return AlertDialog(
       title: Text(l10n.assistantPhotoEdit),
-      content: SingleChildScrollView(
-        // A vertical drag must move the selection, not the dialog.
-        physics: selectionTool == null
-            ? null
-            : const NeverScrollableScrollPhysics(),
-        child: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: CampusSpace.sm,
-            children: [
-              if (_working) const LinearProgressIndicator(),
-              if (_image case final image?) _preview(image, previewHeight),
-              if (_error) Text(l10n.assistantPhotoEditFailed),
-              if (selectionTool != null) Text(l10n.assistantPhotoEditDrag),
-              if (selectionTool == null)
-                Wrap(
-                  spacing: CampusSpace.xs,
-                  children: [
-                    OutlinedButton(
-                      onPressed: ready
-                          ? () => _select(AssistantPhotoOperation.crop)
-                          : null,
-                      child: Text(l10n.assistantPhotoEditCrop),
-                    ),
-                    OutlinedButton(
-                      onPressed: ready
-                          ? () => _apply(AssistantPhotoOperation.rotateRight)
-                          : null,
-                      child: Text(l10n.assistantPhotoEditRotate),
-                    ),
-                    OutlinedButton(
-                      onPressed: ready
-                          ? () => _select(AssistantPhotoOperation.redact)
-                          : null,
-                      child: Text(l10n.assistantPhotoEditMask),
-                    ),
-                    TextButton(
-                      onPressed: ready && _undo != null ? _undoEdit : null,
-                      child: Text(l10n.assistantPhotoEditUndo),
-                    ),
-                  ],
-                )
-              else
-                Wrap(
-                  spacing: CampusSpace.xs,
-                  children: [
-                    OutlinedButton(
-                      onPressed: ready && hasSelection
-                          ? () => _apply(selectionTool)
-                          : null,
-                      child: Text(l10n.assistantPhotoEditApply),
-                    ),
-                    TextButton(
-                      onPressed: ready ? _unselect : null,
-                      child: Text(l10n.assistantPhotoEditClearSelection),
-                    ),
-                  ],
+      scrollable: true,
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: CampusSpace.sm,
+          children: [
+            if (_working) const LinearProgressIndicator(),
+            if (image != null)
+              // Claim the first movement on the image before the surrounding
+              // scroll view can interpret a vertical selection as scrolling.
+              MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  gestureSettings: const DeviceGestureSettings(touchSlop: 0),
                 ),
-            ],
-          ),
+                child: _preview(image, previewHeight),
+              ),
+            if (_error) Text(l10n.assistantPhotoEditFailed),
+            if (selectionTool != null) Text(l10n.assistantPhotoEditDrag),
+            if (selectionTool == null)
+              Wrap(
+                spacing: CampusSpace.xs,
+                children: [
+                  OutlinedButton(
+                    onPressed: ready
+                        ? () => _select(AssistantPhotoOperation.crop)
+                        : null,
+                    child: Text(l10n.assistantPhotoEditCrop),
+                  ),
+                  OutlinedButton(
+                    onPressed: ready
+                        ? () => _apply(AssistantPhotoOperation.rotateRight)
+                        : null,
+                    child: Text(l10n.assistantPhotoEditRotate),
+                  ),
+                  OutlinedButton(
+                    onPressed: ready
+                        ? () => _select(AssistantPhotoOperation.redact)
+                        : null,
+                    child: Text(l10n.assistantPhotoEditMask),
+                  ),
+                  TextButton(
+                    onPressed: ready && _undo != null ? _undoEdit : null,
+                    child: Text(l10n.assistantPhotoEditUndo),
+                  ),
+                ],
+              )
+            else
+              Wrap(
+                spacing: CampusSpace.xs,
+                children: [
+                  OutlinedButton(
+                    onPressed: ready && hasSelection
+                        ? () => _apply(selectionTool)
+                        : null,
+                    child: Text(l10n.assistantPhotoEditApply),
+                  ),
+                  TextButton(
+                    onPressed: ready ? _unselect : null,
+                    child: Text(l10n.assistantPhotoEditClearSelection),
+                  ),
+                ],
+              ),
+          ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (ModalRoute.of(context)?.isCurrent == true) {
+              Navigator.pop(context);
+            }
+          },
           child: Text(l10n.consentCancel),
         ),
         FilledButton(

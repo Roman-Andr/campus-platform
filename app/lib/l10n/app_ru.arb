@@ -5603,6 +5603,8 @@
   "@assistantPhoto": {},
   "assistantPhotoUploading": "Загрузка фотографий",
   "@assistantPhotoUploading": {},
+  "assistantPhotoRejected": "Фотография отклонена. Уберите отмеченный файл и выберите другое фото.",
+  "@assistantPhotoRejected": {},
   "assistantPhotoFailed": "Не удалось загрузить фотографии. Повторите отправку или уберите файл.",
   "@assistantPhotoFailed": {},
   "assistantPhotoAttaching": "Прикрепляем фото…",

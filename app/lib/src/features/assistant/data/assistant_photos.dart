@@ -20,7 +20,24 @@ class AssistantPhotoDraft {
   /// Editing requires a safe preview and no earlier upload attempt.
   bool get canEdit => previewAllowed && !_uploadStarted;
 
-  void beginUpload() => _uploadStarted = true;
+  bool _rejected = false;
+  bool get rejected => _rejected;
+
+  Future<String> uploadWith(
+    AssistantPhotos uploader,
+    CancelToken cancel,
+  ) async {
+    if (_rejected) throw const AssistantPhotoRejected();
+    _uploadStarted = true;
+    try {
+      return await uploader.upload(this, cancel);
+    } on AssistantPhotoRejected {
+      // A new upload cannot repair invalid bytes.
+      _rejected = true;
+      rethrow;
+    }
+  }
+
   AssistantPhotoUpload? _form;
   String _key = const Uuid().v7();
   String _completionKey = const Uuid().v7();
@@ -116,10 +133,14 @@ class _StorageAssistantPhotos implements AssistantPhotos {
         cancelToken: cancel,
       );
     }
-    if (photoFileStatus(file) != PhotoFileStatus.ready) {
-      throw const AssistantPhotoRejected();
+    switch (photoFileStatus(file)) {
+      case PhotoFileStatus.ready:
+        return file.id;
+      case PhotoFileStatus.rejected:
+        throw const AssistantPhotoRejected();
+      default:
+        throw const PhotoProcessingTimeout();
     }
-    return file.id;
   }
 }
 

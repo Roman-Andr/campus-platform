@@ -10376,6 +10376,12 @@ abstract class AppLocalizations {
   /// **'Загрузка фотографий'**
   String get assistantPhotoUploading;
 
+  /// No description provided for @assistantPhotoRejected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фотография отклонена. Уберите отмеченный файл и выберите другое фото.'**
+  String get assistantPhotoRejected;
+
   /// No description provided for @assistantPhotoFailed.
   ///
   /// In ru, this message translates to:

@@ -5952,6 +5952,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantPhotoUploading => 'Загрузка фотографий';
 
   @override
+  String get assistantPhotoRejected =>
+      'Фотография отклонена. Уберите отмеченный файл и выберите другое фото.';
+
+  @override
   String get assistantPhotoFailed =>
       'Не удалось загрузить фотографии. Повторите отправку или уберите файл.';
 
