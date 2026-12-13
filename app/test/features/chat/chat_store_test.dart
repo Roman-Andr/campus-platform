@@ -120,6 +120,41 @@ void main() {
     expect(await store.loadMessages('different-owner', chatId), isEmpty);
   });
 
+  test('voice cache keeps only scoped metadata and deletion wins', () async {
+    const id = '019625cb-7b27-7000-8000-000000000001';
+    final plain = messageJson(chatId: chatId, sequence: 1, text: '🎙');
+    final voice = MessageOutput.fromJson({
+      ...plain.toJson(),
+      'voice': {'id': id, 'frame_count': 40, 'byte_hint': 'ignored'},
+    });
+    await store.saveMessages(owner, chatId, [voice]);
+    final restored = (await store.loadMessages(owner, chatId)).single;
+    expect(restored.voice?.toJson(), {'id': id, 'frame_count': 40});
+    expect(await store.loadMessages('different-owner', chatId), isEmpty);
+    final thread = chatThread(delivered: [restored], outgoing: [], myId: owner);
+    expect(thread.single.voice?.frameCount, 40);
+    await store.markDeleted(
+      owner,
+      chatId,
+      messageId: voice.id,
+      sequence: voice.sequence,
+      version: 2,
+    );
+    await store.saveMessages(owner, chatId, [voice]);
+    expect(await store.loadMessages(owner, chatId), isEmpty);
+
+    final bad = messageJson(
+      chatId: chatId,
+      sequence: 2,
+      voice: const ChatVoiceOutput(
+        id: id,
+        frameCount: chatVoiceMaximumFrames + 1,
+      ),
+    );
+    await store.saveMessages(owner, chatId, [bad]);
+    expect((await store.loadMessages(owner, chatId)).single.voice, isNull);
+  });
+
   test(
     'the forwarded marker survives an older wire shape without origin',
     () async {

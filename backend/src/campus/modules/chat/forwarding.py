@@ -164,7 +164,11 @@ async def _source(
     row = None
     for model in models:
         query = select(
-            model.text, model.version, model.reply_to_id, model.has_documents
+            model.text,
+            model.version,
+            model.reply_to_id,
+            model.has_documents,
+            model.has_voice,
         ).where(
             model.chat_id == source.source_chat_id,
             model.id == source.source_message_id,
@@ -178,8 +182,8 @@ async def _source(
             break
     if row is None:
         raise ProblemError(NOT_FOUND)
-    text, version, reply, has_documents = row
-    if has_documents or reply is not None or not _safe_text(text):
+    text, version, reply, has_documents, has_voice = row
+    if has_documents or has_voice or reply is not None or not _safe_text(text):
         raise ProblemError(UNSUPPORTED)
     attachment = (
         await session.execute(

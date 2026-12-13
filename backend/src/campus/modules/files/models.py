@@ -10,6 +10,7 @@ from campus.core.db import Entity
 
 ASSISTANT_PHOTO = "assistant_photo"
 CHAT_DOCUMENT = "chat_document"
+CHAT_VOICE = "chat_voice"
 
 
 class File(Entity):
@@ -47,6 +48,47 @@ class File(Entity):
             "(purpose <> 'chat_document' AND num_nonnulls(document_name, "
             "document_media_type, document_request_key, document_digest) = 0)",
             name="chat_document_metadata",
+        ),
+        CheckConstraint(
+            "(purpose = 'chat_voice' AND chat_id IS NOT NULL "
+            "AND key = ('chat-voice/' || id::text || '/raw.pcm') "
+            "AND size BETWEEN 2 AND 1920000 AND size % 2 = 0 "
+            "AND voice_request_key IS NOT NULL "
+            "AND (voice_digest IS NULL OR voice_digest ~ '^[0-9a-f]{64}$') "
+            "AND (status <> 'ready' OR voice_digest IS NOT NULL) "
+            "AND (message_id IS NULL OR (message_position = 0 "
+            "AND status IN ('ready', 'rejected') AND voice_digest IS NOT NULL))) "
+            "OR (purpose <> 'chat_voice' "
+            "AND key NOT LIKE 'chat-voice/%' "
+            "AND num_nonnulls(voice_request_key, voice_digest) = 0)",
+            name="chat_voice_metadata",
+        ),
+        Index(
+            "uq_file_chat_voice_request",
+            "owner_id",
+            "chat_id",
+            "voice_request_key",
+            unique=True,
+            postgresql_where=text("purpose = 'chat_voice'"),
+        ),
+        Index(
+            "uq_file_chat_voice_message",
+            "chat_id",
+            "message_id",
+            unique=True,
+            postgresql_where=text("purpose = 'chat_voice' AND message_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_file_voice_chat_lease",
+            "chat_id",
+            "upload_expires_at",
+            postgresql_where=text("purpose = 'chat_voice' AND message_id IS NULL"),
+        ),
+        Index(
+            "ix_file_voice_owner_lease",
+            "owner_id",
+            "upload_expires_at",
+            postgresql_where=text("purpose = 'chat_voice' AND message_id IS NULL"),
         ),
         Index(
             "uq_file_chat_document_request",
@@ -109,3 +151,5 @@ class File(Entity):
     document_media_type: Mapped[str | None] = mapped_column(String(32))
     document_request_key: Mapped[UUID | None]
     document_digest: Mapped[str | None] = mapped_column(String(64))
+    voice_request_key: Mapped[UUID | None]
+    voice_digest: Mapped[str | None] = mapped_column(String(64))

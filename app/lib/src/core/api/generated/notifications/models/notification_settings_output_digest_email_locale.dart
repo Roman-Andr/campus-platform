@@ -5,8 +5,8 @@ import 'digest_email_language.dart';
 sealed class NotificationSettingsOutputDigestEmailLocale {
   factory NotificationSettingsOutputDigestEmailLocale.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches181(json)) "DigestEmailLanguage",
-      if (_matches183(json)) "Null",
+      if (_matches187(json)) "DigestEmailLanguage",
+      if (_matches189(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -45,7 +45,7 @@ class NotificationSettingsOutputDigestEmailLocaleNull
   Object? toJson() => value;
 }
 
-bool _matches181(Object? value) => (_matches182(value));
-bool _matches182(Object? value) =>
+bool _matches187(Object? value) => (_matches188(value));
+bool _matches188(Object? value) =>
     (const <Object?>["ru", "en"].contains(value)) && ((value is String));
-bool _matches183(Object? value) => ((value == null));
+bool _matches189(Object? value) => ((value == null));

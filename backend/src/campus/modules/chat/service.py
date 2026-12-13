@@ -49,7 +49,8 @@ from campus.modules.chat.models import (
     ChatMessageVersion,
     ChatReadState,
 )
-from campus.modules.files import CHAT_DOCUMENT, File
+from campus.modules.chat.voice_pcm import VoicePcm
+from campus.modules.files import CHAT_DOCUMENT, CHAT_VOICE, File
 from campus.modules.identity import User, active_block, serialize_contact_pair
 from campus.modules.listings import (
     RELATED_INTERACTION_STATUSES,
@@ -936,13 +937,14 @@ def replay_matches(
     )
 
 
-async def require_send_destination(
+async def require_send_destination(  # noqa: PLR0913 - destination lock variants
     session: AsyncSession,
     chat_id: UUID,
     sender_id: UUID,
     *,
     lock: bool = True,
     additional_chat: UUID | None = None,
+    nonkey_lock: bool = False,
 ) -> None:
     """The ordinary destination membership and contact policy.
 
@@ -970,6 +972,17 @@ async def require_send_destination(
             raise ProblemError(CHAT_NOT_FOUND)
         # New statement after waiting for both chat locks.
         chat = await require_membership(session, chat_id, sender_id)
+    elif lock and nonkey_lock:
+        if (
+            await session.scalar(
+                select(Chat.id)
+                .where(Chat.id == chat_id)
+                .with_for_update(of=Chat, key_share=True)
+            )
+            is None
+        ):
+            raise ProblemError(CHAT_NOT_FOUND)
+        chat = await require_membership(session, chat_id, sender_id)
     elif lock:
         chat = await require_membership(session, chat_id, sender_id, lock=True)
     if recipient_id is not None and not await can_contact(
@@ -979,6 +992,108 @@ async def require_send_destination(
         linked=chat.listing_id is not None or chat.interaction_id is not None,
     ):
         raise ProblemError(CHAT_FORBIDDEN)
+
+
+def voice_fingerprint(voice_id: UUID) -> str:
+    """Separate durable namespace; legacy v1/v2 optional media stays unchanged."""
+    digest = hashlib.sha256(voice_id.bytes).digest()
+    encoded = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+    return f"v3-voice:{encoded}"
+
+
+async def _locked_voice_for_send(
+    session: AsyncSession,
+    chat_id: UUID,
+    sender_id: UUID,
+    voice_id: UUID,
+    *,
+    linked_message: UUID | None = None,
+) -> File:
+    file = await session.scalar(
+        select(File)
+        .where(
+            File.id == voice_id,
+            File.chat_id == chat_id,
+            File.owner_id == sender_id,
+            File.purpose == CHAT_VOICE,
+            File.status == "ready",
+            File.voice_digest.is_not(None),
+        )
+        .with_for_update(of=File, read=linked_message is not None)
+        .execution_options(populate_existing=True)
+    )
+    if file is None or file.message_id != linked_message:
+        raise ProblemError(NOT_FOUND)
+    try:
+        VoicePcm(file.size)
+    except ValueError as error:
+        raise ProblemError(NOT_FOUND) from error
+    if linked_message is not None:
+        if file.message_position != 0:
+            raise ProblemError(NOT_FOUND)
+    else:
+        now = clock.now()
+        if file.upload_expires_at <= now or file.expires_at <= now:
+            raise ProblemError(NOT_FOUND)
+    return file
+
+
+async def _validate_live_voice_replay(
+    session: AsyncSession, dedup: ChatMessageDedup, voice_id: UUID
+) -> ChatMessageHistory:
+    # Lock in the same Message -> File order as soft deletion. This check may
+    # deny an old delivery receipt but never changes that earlier message.
+    for model in (ChatMessage, ChatMessageArchive):
+        live_id = await session.scalar(
+            select(model.id)
+            .where(
+                model.id == dedup.message_id,
+                model.chat_id == dedup.chat_id,
+                model.created_at == dedup.message_created_at,
+                model.deleted_at.is_(None),
+                model.has_voice,
+            )
+            .with_for_update(of=model, read=True)
+        )
+        if live_id is not None:
+            break
+    else:
+        raise ProblemError(NOT_FOUND)
+    await _locked_voice_for_send(
+        session,
+        dedup.chat_id,
+        dedup.sender_id,
+        voice_id,
+        linked_message=live_id,
+    )
+    return await stored_message(session, dedup)
+
+
+async def require_current_voice_send_replay(
+    session: AsyncSession,
+    *,
+    chat_id: UUID,
+    sender_id: UUID,
+    client_id: UUID,
+    voice_id: UUID,
+) -> ChatMessageHistory:
+    """Reauthorize a saved HTTP success; never store if its dedup row is absent."""
+    await require_send_destination(session, chat_id, sender_id, nonkey_lock=True)
+    await serialize_sender(session, sender_id)
+    row = await session.scalar(
+        select(ChatMessageDedup).where(
+            ChatMessageDedup.chat_id == chat_id,
+            ChatMessageDedup.client_id == client_id,
+        )
+    )
+    if row is None or not replay_matches(
+        row,
+        sender_id=sender_id,
+        text_hash=content_hash(""),
+        fingerprint=voice_fingerprint(voice_id),
+    ):
+        raise ProblemError(NOT_FOUND)
+    return await _validate_live_voice_replay(session, row, voice_id)
 
 
 async def post_message(  # noqa: PLR0913 - ordinary message inputs
@@ -992,9 +1107,12 @@ async def post_message(  # noqa: PLR0913 - ordinary message inputs
     reply_to_id: UUID | None = None,
     photo_ids: Sequence[UUID] | None = None,
     document_ids: Sequence[UUID] = (),
+    voice_id: UUID | None = None,
 ) -> tuple[ChatMessage | ChatMessageHistory, bool]:
     """Authorize and store an ordinary message with its existing dedup format."""
-    await require_send_destination(session, chat_id, sender_id)
+    await require_send_destination(
+        session, chat_id, sender_id, nonkey_lock=voice_id is not None
+    )
     return await store_authorized_message(
         session,
         chat_id=chat_id,
@@ -1005,10 +1123,11 @@ async def post_message(  # noqa: PLR0913 - ordinary message inputs
         reply_to_id=reply_to_id,
         photo_ids=photo_ids,
         document_ids=document_ids,
+        voice_id=voice_id,
     )
 
 
-async def store_authorized_message(  # noqa: PLR0913 - message workflow
+async def store_authorized_message(  # noqa: PLR0912, PLR0913 - message workflow
     session: AsyncSession,
     *,
     chat_id: UUID,
@@ -1020,17 +1139,30 @@ async def store_authorized_message(  # noqa: PLR0913 - message workflow
     photo_ids: Sequence[UUID] | None = None,
     document_ids: Sequence[UUID] = (),
     forward_fingerprint: str | None = None,
+    voice_id: UUID | None = None,
 ) -> tuple[ChatMessage | ChatMessageHistory, bool]:
     """Store once while holding the authorized destination chat row lock."""
-    if (not text.strip() and not document_ids) or len(
+    if voice_id is not None and (
+        text != ""
+        or reply_to_id is not None
+        or photo_ids
+        or document_ids
+        or forward_fingerprint is not None
+        or member_action_actor.get() is not None
+    ):
+        raise ProblemError(CHAT_MESSAGE_INVALID)
+    if (not text.strip() and not document_ids and voice_id is None) or len(
         text
     ) > settings.chat_message_max_length:
         raise ProblemError(CHAT_MESSAGE_INVALID)
     await serialize_sender(session, sender_id)
     photo_ids = list(photo_ids or [])
     text_hash = content_hash(text)
-    fingerprint = forward_fingerprint or body_fingerprint(
-        text_hash, reply_to_id, photo_ids, document_ids
+    fingerprint = (
+        voice_fingerprint(voice_id)
+        if voice_id is not None
+        else forward_fingerprint
+        or body_fingerprint(text_hash, reply_to_id, photo_ids, document_ids)
     )
     existing = await session.scalar(
         select(ChatMessageDedup).where(
@@ -1046,18 +1178,24 @@ async def store_authorized_message(  # noqa: PLR0913 - message workflow
             fingerprint=fingerprint,
         ):
             raise ProblemError(CHAT_MESSAGE_CONFLICT)
+        if voice_id is not None:
+            return await _validate_live_voice_replay(session, existing, voice_id), False
         return await stored_message(session, existing), False
-    if (
-        reply_to_id is not None
-        and await visible_message(session, chat_id, reply_to_id) is None
-    ):
-        raise ProblemError(NOT_FOUND)
+    if reply_to_id is not None:
+        quoted = await visible_message(session, chat_id, reply_to_id)
+        if quoted is None or quoted.has_voice:
+            raise ProblemError(NOT_FOUND)
     if len(photo_ids) > settings.chat_photo_limit:
         raise ProblemError(CHAT_PHOTO_INVALID)
     if len(document_ids) > DOCUMENT_MAX_PER_MESSAGE:
         raise ProblemError(INVALID_DOCUMENTS)
     photos, documents = await lock_message_files(
         session, chat_id, sender_id, photo_ids, document_ids
+    )
+    voice = (
+        await _locked_voice_for_send(session, chat_id, sender_id, voice_id)
+        if voice_id is not None
+        else None
     )
     await check_rate_limit(session, sender_id, settings)
     now = clock.now()
@@ -1104,6 +1242,11 @@ async def store_authorized_message(  # noqa: PLR0913 - message workflow
             fingerprint=fingerprint,
         ):
             raise ProblemError(CHAT_MESSAGE_CONFLICT)
+        if voice_id is not None:
+            # Defensive only: normal writers already hold the same Chat lock.
+            # Do not take Message after the new-upload File lock. A fresh retry
+            # can revalidate the prior live attachment in the normal order.
+            raise ProblemError(CHAT_MESSAGE_CONFLICT)
         return await stored_message(session, stored), False
     message = ChatMessage(
         id=message_id,
@@ -1117,6 +1260,7 @@ async def store_authorized_message(  # noqa: PLR0913 - message workflow
         via_assistant=member_action_actor.get() == sender_id,
         has_documents=bool(documents),
         forwarded=forward_fingerprint is not None,
+        has_voice=voice is not None,
         created_at=now,
     )
     session.add(message)
@@ -1124,6 +1268,9 @@ async def store_authorized_message(  # noqa: PLR0913 - message workflow
         for position, file in enumerate(attachments):
             file.message_id = message.id
             file.message_position = position
+    if voice is not None:
+        voice.message_id = message.id
+        voice.message_position = 0
     add_message(session, MESSAGE_TOPIC, message_payload(message))
     recipients = set(
         await session.scalars(
@@ -1170,7 +1317,11 @@ async def edit_message(  # noqa: PLR0913 - message fields
         raise ProblemError(NOT_FOUND)
     if message.deleted_at is not None:
         raise ProblemError(CHAT_MESSAGE_DELETED)
-    if not text.strip() or len(text) > settings.chat_message_max_length:
+    if (
+        message.has_voice
+        or not text.strip()
+        or len(text) > settings.chat_message_max_length
+    ):
         raise ProblemError(CHAT_MESSAGE_INVALID)
     if text == message.text:
         return message, False
@@ -1241,6 +1392,20 @@ async def delete_message(
             add_message(
                 session, "files.cancel_chat_document", {"file_id": str(document.id)}
             )
+    if message.has_voice:
+        voice = await session.scalar(
+            select(File)
+            .where(
+                File.chat_id == chat_id,
+                File.message_id == message_id,
+                File.purpose == CHAT_VOICE,
+                File.status == "ready",
+            )
+            .with_for_update(of=File)
+        )
+        if voice is not None:
+            voice.status = "rejected"
+            add_message(session, "files.cancel_chat_voice", {"file_id": str(voice.id)})
     await session.execute(
         delete(ChatMessageReaction).where(
             ChatMessageReaction.chat_id == chat_id,

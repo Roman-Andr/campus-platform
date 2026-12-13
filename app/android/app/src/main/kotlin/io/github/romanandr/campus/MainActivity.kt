@@ -63,6 +63,9 @@ class MainActivity : FlutterActivity() {
     private var confirmationChannel: MethodChannel? = null
     private var assistantSpeech: AndroidAssistantSpeech? = null
     private var dictation: AndroidDictation? = null
+    private var voiceCapture: AndroidChatVoiceCapture? = null
+    private var voicePlayback: AndroidChatVoicePlayback? = null
+    private var voiceActivityResumed = false
     private var pushChannel: MethodChannel? = null
     private var permissionResult: MethodChannel.Result? = null
     private val sendPushEvent: (String) -> Unit = { event ->
@@ -130,6 +133,10 @@ class MainActivity : FlutterActivity() {
         }
         assistantSpeech = AndroidAssistantSpeech(this, flutterEngine.dartExecutor.binaryMessenger)
         dictation = AndroidDictation(this, flutterEngine.dartExecutor.binaryMessenger)
+        voiceCapture = AndroidChatVoiceCapture(this, flutterEngine.dartExecutor.binaryMessenger)
+        voicePlayback = AndroidChatVoicePlayback(
+            this, flutterEngine.dartExecutor.binaryMessenger, enabled = true,
+        )
         pushChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "campus/android_push",
         ).also { it.setMethodCallHandler(::handlePushCall) }
@@ -176,6 +183,10 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         assistantSpeech?.dispose()
         assistantSpeech = null
+        voicePlayback?.dispose()
+        voicePlayback = null
+        voiceCapture?.dispose()
+        voiceCapture = null
         dictation?.dispose()
         dictation = null
         if (AndroidPushNotifications.onChange === sendPushEvent) AndroidPushNotifications.onChange = null
@@ -200,12 +211,16 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         assistantSpeech?.resumeActivity()
         dictation?.resume()
+        voiceActivityResumed = true
+        syncVoiceForeground(hasWindowFocus())
         shareForeground = true
         assistantShareChannel?.invokeMethod("changed", null)
     }
 
     override fun onPause() {
         assistantSpeech?.pauseActivity()
+        voiceActivityResumed = false
+        syncVoiceForeground(false)
         dictation?.pause()
         shareForeground = false
         cancelShareRead()
@@ -213,9 +228,21 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        syncVoiceForeground(hasFocus)
+    }
+
+    private fun syncVoiceForeground(focused: Boolean) {
+        val active = voiceActivityResumed && focused
+        if (active) voiceCapture?.resume() else voiceCapture?.pause()
+        voicePlayback?.setForeground(active)
+    }
+
     override fun onStop() {
         cancelShareRead()
         clearDocumentShare()
+        voiceCapture?.stop()
         dictation?.cancel()
         super.onStop()
     }
@@ -499,6 +526,7 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         dictation?.onPermissionResult(requestCode)
+        voiceCapture?.onPermissionResult(requestCode)
         if (requestCode == PUSH_PERMISSION) {
             permissionResult?.success(AndroidPushNotifications.hasPermission(this))
             permissionResult = null

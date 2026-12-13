@@ -69,10 +69,19 @@ from campus.modules.chat.service import (
     message_snippet,
     peer_read_through,
     post_message,
+    require_current_voice_send_replay,
     require_membership,
 )
 from campus.modules.chat.shared import router as shared_router
-from campus.modules.files import CHAT_DOCUMENT, File, expire_later, locked_file
+from campus.modules.chat.voice_api import require_readable_voice, voice_router
+from campus.modules.chat.voice_pcm import PCM_MAX_SECONDS, PCM_SAMPLE_RATE, VoicePcm
+from campus.modules.files import (
+    CHAT_DOCUMENT,
+    CHAT_VOICE,
+    File,
+    expire_later,
+    locked_file,
+)
 from campus.modules.identity import FORBIDDEN, User
 from campus.modules.listings import Listing
 
@@ -93,6 +102,7 @@ router.include_router(reactions_router)
 router.include_router(pins_router)
 router.include_router(forward_preview_router)
 router.include_router(forwarding_router)
+router.include_router(voice_router)
 
 
 class ParticipantOutput(BaseModel):
@@ -111,6 +121,11 @@ class QuoteOutput(BaseModel):
     created_at: Instant
 
 
+class ChatVoiceOutput(BaseModel):
+    id: UUID
+    frame_count: int = Field(ge=1, le=PCM_SAMPLE_RATE * PCM_MAX_SECONDS)
+
+
 class MessageOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
@@ -123,6 +138,10 @@ class MessageOutput(BaseModel):
     text: str
     via_assistant: bool = False
     forwarded: bool = False
+    has_voice: bool = Field(default=False, exclude=True)
+    voice: ChatVoiceOutput | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     reply_to_id: UUID | None = None
     reply_to: QuoteOutput | None = None
     version: int = 1
@@ -365,7 +384,13 @@ class MessageInput(BaseModel):
             " same text is stored once, even after the Idempotency-Key expires."
         )
     )
-    text: str = Field(description="Message text; may be empty with a ready document.")
+    text: str = Field(
+        description="Message text; may be empty with a ready document or voice message."
+    )
+    voice_id: UUID | None = Field(
+        default=None,
+        description="One ready voice draft, without text or other attachments.",
+    )
     reply_to_id: UUID | None = Field(
         default=None, description="Visible message in the same chat to quote."
     )
@@ -405,6 +430,7 @@ async def hydrate_messages(
             select(ChatMessageHistory).where(
                 ChatMessageHistory.id.in_(reply_ids),
                 ChatMessageHistory.deleted_at.is_(None),
+                ChatMessageHistory.has_voice.is_(False),
             )
         ):
             quotes[row.id] = QuoteOutput(
@@ -415,6 +441,7 @@ async def hydrate_messages(
             )
     photos: dict[UUID, list[UUID]] = defaultdict(list)
     documents: dict[UUID, list[ChatDocumentOutput]] = defaultdict(list)
+    voice: dict[tuple[UUID, UUID], ChatVoiceOutput] = {}
     for file in await session.scalars(
         select(File)
         .where(File.message_id.in_([message.id for message in messages]))
@@ -426,6 +453,14 @@ async def hydrate_messages(
             photos[file.message_id].append(file.id)
         elif file.purpose == CHAT_DOCUMENT:
             documents[file.message_id].append(document_metadata(file))
+        elif (
+            file.purpose == CHAT_VOICE
+            and file.chat_id is not None
+            and file.voice_digest
+        ):
+            voice[file.chat_id, file.message_id] = ChatVoiceOutput(
+                id=file.id, frame_count=VoicePcm(file.size).frames
+            )
     return [
         message.model_copy(
             update={
@@ -434,6 +469,12 @@ async def hydrate_messages(
                 else None,
                 "photo_ids": photos.get(message.id, []),
                 "documents": documents.get(message.id, []),
+                # Older clients need a nonempty visible bubble. Never put this
+                # label in DB text, a quote, search or notification payload.
+                "text": "🎙" if message.has_voice else message.text,
+                "voice": voice.get((message.chat_id, message.id))
+                if message.has_voice
+                else None,
             }
         )
         for message in messages
@@ -683,15 +724,30 @@ async def require_current_chat_document_replay(
     if data is None or (message := data.get("last_message")) is None:
         return
     ids = _document_ids_in(message)
-    if not ids:
+    voice = message.get("voice")
+    if not ids and voice is None:
         return
     try:
         chat_id, message_id = UUID(data["id"]), UUID(message["id"])
+        voice_id = UUID(voice["id"]) if voice is not None else None
     except ValueError, TypeError, AttributeError, KeyError:
         raise ProblemError(NOT_FOUND) from None
-    await _require_replay_documents(
-        session, chat_id, principal.user_id, ChatMessageHistory.id == message_id, ids
-    )
+    if ids:
+        await _require_replay_documents(
+            session,
+            chat_id,
+            principal.user_id,
+            ChatMessageHistory.id == message_id,
+            ids,
+        )
+    if voice_id is not None:
+        await require_readable_voice(
+            session,
+            chat_id=chat_id,
+            message_id=message_id,
+            voice_id=voice_id,
+            principal=principal,
+        )
 
 
 async def require_current_edit_document_replay(
@@ -1171,11 +1227,21 @@ async def delete_message_view(
     return Response(status_code=204)
 
 
-async def require_current_document_replay(
+async def require_current_message_replay(
     chat_id: UUID, data: MessageInput, session: DbSession, principal: CurrentUser
 ) -> None:
     # A cached HTTP response cannot reveal removed metadata or survive leave.
-    if data.document_ids and replayed_response() is not None:
+    if replayed_response() is None:
+        return
+    if data.voice_id is not None:
+        await require_current_voice_send_replay(
+            session,
+            chat_id=chat_id,
+            sender_id=principal.user_id,
+            client_id=data.client_id,
+            voice_id=data.voice_id,
+        )
+    if data.document_ids:
         await _require_replay_documents(
             session,
             chat_id,
@@ -1191,7 +1257,7 @@ async def require_current_document_replay(
 @router.post(
     "/{chat_id}/messages",
     status_code=201,
-    dependencies=[Depends(require_current_document_replay)],
+    dependencies=[Depends(require_current_message_replay)],
     responses={
         200: {
             "model": MessageOutput,
@@ -1223,6 +1289,7 @@ async def send_message(  # noqa: PLR0913, PLR0917
         reply_to_id=data.reply_to_id,
         photo_ids=data.photo_ids,
         document_ids=data.document_ids,
+        voice_id=data.voice_id,
     )
     if not created:
         response.status_code = 200

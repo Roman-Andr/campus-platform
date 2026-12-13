@@ -2823,6 +2823,66 @@
   "chatInputHint": "Сообщение",
   "@chatInputHint": {"description":  "Подсказка поля ввода сообщения."},
   "chatSend": "Отправить",
+  "chatVoiceRecord": "Записать голосовое",
+  "@chatVoiceRecord": {
+    "description": "Ordinary chat voice message control or status: Record."
+  },
+  "chatVoicePermission": "Разрешить доступ к микрофону",
+  "@chatVoicePermission": {
+    "description": "Ordinary chat voice message control or status: Permission."
+  },
+  "chatVoicePermissionWait": "Ожидаем разрешение на микрофон",
+  "@chatVoicePermissionWait": {
+    "description": "Ordinary chat voice message control or status: PermissionWait."
+  },
+  "chatVoiceStart": "Начинаем запись…",
+  "@chatVoiceStart": {
+    "description": "Ordinary chat voice message control or status: Start."
+  },
+  "chatVoiceStop": "Остановить запись",
+  "@chatVoiceStop": {
+    "description": "Ordinary chat voice message control or status: Stop."
+  },
+  "chatVoiceStopWait": "Завершаем запись…",
+  "@chatVoiceStopWait": {
+    "description": "Ordinary chat voice message control or status: StopWait."
+  },
+  "chatVoiceType": "Голосовое сообщение",
+  "@chatVoiceType": {
+    "description": "Label of a voice attachment in ordinary chat history."
+  },
+  "chatVoicePlay": "Воспроизвести голосовое",
+  "@chatVoicePlay": {
+    "description": "Ordinary chat voice message control or status: Play."
+  },
+  "chatVoicePause": "Приостановить голосовое",
+  "@chatVoicePause": {
+    "description": "Ordinary chat voice message control or status: Pause."
+  },
+  "chatVoicePosition": "Позиция воспроизведения",
+  "@chatVoicePosition": {
+    "description": "Ordinary chat voice message control or status: Position."
+  },
+  "chatVoiceDiscard": "Удалить запись",
+  "@chatVoiceDiscard": {
+    "description": "Ordinary chat voice message control or status: Discard."
+  },
+  "chatVoiceRetry": "Повторить",
+  "@chatVoiceRetry": {
+    "description": "Ordinary chat voice message control or status: Retry."
+  },
+  "chatVoiceUnavailable": "Голосовое недоступно. Попробуйте ещё раз.",
+  "@chatVoiceUnavailable": {
+    "description": "Ordinary chat voice message control or status: Unavailable."
+  },
+  "chatVoiceSending": "Отправляем голосовое…",
+  "@chatVoiceSending": {
+    "description": "Ordinary chat voice message control or status: Sending."
+  },
+  "chatVoiceNotDelivered": "Отправка не подтверждена. Можно повторить.",
+  "@chatVoiceNotDelivered": {
+    "description": "Ordinary chat voice message control or status: NotDelivered."
+  },
   "@chatSend": {"description":  "Кнопка отправки сообщения."},
   "chatMessageEmpty": "Введите сообщение.",
   "@chatMessageEmpty": {"description":  "Текст сообщения пуст."},

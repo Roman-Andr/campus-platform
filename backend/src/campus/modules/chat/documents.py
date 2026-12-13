@@ -26,18 +26,10 @@ from campus.core.web import (
     ProblemError,
     ProblemType,
 )
-from campus.core.web.auth import (
-    MEMBER_ACTION,
-    MEMBER_READ_OPERATION,
-    UNAUTHORIZED,
-    Principal,
-    authenticate,
-)
 from campus.core.web.problems import NOT_FOUND
 from campus.core.web.routing import (
     IDEMPOTENCY_KEY_HEADER,
     ApiRoute,
-    check_account_gates,
 )
 from campus.modules.chat.document_validation import (
     DOCUMENT_MAX_BYTES,
@@ -49,6 +41,7 @@ from campus.modules.chat.document_validation import (
     read_document,
 )
 from campus.modules.chat.models import Chat, ChatMember, ChatMessageHistory
+from campus.modules.chat.private_media import reauthorize, release_read_preflight
 from campus.modules.chat.service import require_membership
 from campus.modules.files import CHAT_DOCUMENT, File, expire_later
 
@@ -289,25 +282,6 @@ def _admit_upload() -> Iterator[None]:
         _UPLOAD_SLOTS.release()
 
 
-async def _release_read_preflight(request: Request, session: AsyncSession) -> None:
-    # These routes are not delegated operations. Refuse rather than touching
-    # an enclosing member transaction if that is changed in the future.
-    if MEMBER_ACTION in request.scope or MEMBER_READ_OPERATION in request.scope:
-        raise ProblemError(NOT_FOUND)
-    # ApiRoute has performed the account and consent SELECTs/advisory
-    # locks; the handler has read only. End that transaction so neither
-    # a slow client nor private object storage holds a database lease.
-    await session.rollback()
-
-
-async def _reauthorize(
-    request: Request, session: AsyncSession, principal: Principal
-) -> None:
-    if await authenticate(request) != principal:
-        raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
-    await check_account_gates(request, session, principal)
-
-
 def _immutable_file(file: File) -> tuple[str, int, str | None, str | None]:
     return file.key, file.size, file.document_name, file.document_media_type
 
@@ -365,10 +339,10 @@ async def put_chat_document_content(  # noqa: PLR0913 - HTTP path and context
     ):
         raise ProblemError(BAD_TYPE)
     expected = _immutable_file(file)
-    await _release_read_preflight(request, session)
+    await release_read_preflight(request, session)
     with _admit_upload():
         body, digest = await _read_upload(request, expected[1], media_type)
-        await _reauthorize(request, session, principal)
+        await reauthorize(request, session, principal)
         await _lock_member(session, chat_id, user_id)
         file = await _upload(session, chat_id, user_id, document_id, lock=True)
         _writable(file)
@@ -513,7 +487,7 @@ async def download_chat_document(  # noqa: PLR0913 - HTTP path and context
     expected = _immutable_file(file)
     expected_digest = file.document_digest
     key, expected_size, _, _ = expected
-    await _release_read_preflight(request, session)
+    await release_read_preflight(request, session)
     with _admit_upload():
         try:
             storage = Storage(request.app.state.settings)
@@ -526,7 +500,7 @@ async def download_chat_document(  # noqa: PLR0913 - HTTP path and context
         if len(data) != expected_size or sha256(data).hexdigest() != expected_digest:
             raise ProblemError(_DOWNLOAD_UNAVAILABLE)
         # Membership, attachment and message may have changed during the read.
-        await _reauthorize(request, session, principal)
+        await reauthorize(request, session, principal)
         file = await _readable_attachment(
             session, chat_id, message_id, document_id, user_id
         )

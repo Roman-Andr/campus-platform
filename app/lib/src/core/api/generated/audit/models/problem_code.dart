@@ -78,6 +78,12 @@ enum ProblemCodeValue {
   chatRateLimited("chat_rate_limited"),
   chatSearchInvalid("chat_search_invalid"),
   chatSelf("chat_self"),
+  chatVoiceBusy("chat_voice_busy"),
+  chatVoiceConflict("chat_voice_conflict"),
+  chatVoiceInvalid("chat_voice_invalid"),
+  chatVoiceType("chat_voice_type"),
+  chatVoiceUnavailable("chat_voice_unavailable"),
+  chatVoiceUploadLimit("chat_voice_upload_limit"),
   clientUpdateRequired("client_update_required"),
   clientVersionInvalid("client_version_invalid"),
   clientVersionMissing("client_version_missing"),
@@ -542,6 +548,20 @@ sealed class ProblemCode {
     ProblemCodeValue.chatSearchInvalid,
   );
   static const chatSelf = ProblemCodeKnown(ProblemCodeValue.chatSelf);
+  static const chatVoiceBusy = ProblemCodeKnown(ProblemCodeValue.chatVoiceBusy);
+  static const chatVoiceConflict = ProblemCodeKnown(
+    ProblemCodeValue.chatVoiceConflict,
+  );
+  static const chatVoiceInvalid = ProblemCodeKnown(
+    ProblemCodeValue.chatVoiceInvalid,
+  );
+  static const chatVoiceType = ProblemCodeKnown(ProblemCodeValue.chatVoiceType);
+  static const chatVoiceUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.chatVoiceUnavailable,
+  );
+  static const chatVoiceUploadLimit = ProblemCodeKnown(
+    ProblemCodeValue.chatVoiceUploadLimit,
+  );
   static const clientUpdateRequired = ProblemCodeKnown(
     ProblemCodeValue.clientUpdateRequired,
   );

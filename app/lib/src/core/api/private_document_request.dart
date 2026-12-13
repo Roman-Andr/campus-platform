@@ -7,6 +7,10 @@ import 'package:dio/dio.dart';
 /// via Fetch with no redirects; the API client pins their authentication.
 const privateDocumentRequestExtra = 'campus.private-document';
 
+/// A private operation whose HTTP request must not be replayed after auth failure.
+/// A proactive refresh before the first dispatch remains allowed.
+const explicitPrivateRequestExtra = 'campus.explicit-private-request';
+
 final class PrivateDocumentRequest {
   const PrivateDocumentRequest({
     required this.maxRequestBytes,

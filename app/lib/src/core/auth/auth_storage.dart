@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -40,6 +41,22 @@ class AuthStorage implements TokenStorage<AuthToken> {
   AuthToken? _current;
 
   AuthToken? get current => _current;
+  final _identities = StreamController<Object?>.broadcast();
+
+  /// Only account/session-epoch transitions, never tokens or ordinary refresh.
+  Stream<Object?> get sessionIdentityChanges => _identities.stream;
+
+  void dispose() => unawaited(_identities.close());
+
+  void _setCurrent(AuthToken? token) {
+    final previous = _current?.sessionIdentity;
+    _current = token;
+    final next = token?.sessionIdentity;
+    if (!identical(previous, next) && !_identities.isClosed) {
+      _identities.add(next);
+    }
+  }
+
   Future<void> _writes = Future.value();
   Future<String>? _deviceId;
   Future<String>? _cacheNamespace;
@@ -70,7 +87,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
 
   @override
   Future<void> write(AuthToken token) {
-    _current = token;
+    _setCurrent(token);
     return rememberRestriction(token, token.restriction);
   }
 
@@ -98,7 +115,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
 
   @override
   Future<void> delete() {
-    _current = null;
+    _setCurrent(null);
     onRestrictionChanged?.call(null);
     if (isWeb) return Future.value();
     return _enqueue(() async {

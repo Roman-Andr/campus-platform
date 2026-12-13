@@ -982,6 +982,28 @@ class $ChatMessagesTable extends ChatMessages
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _voiceIdMeta = const VerificationMeta(
+    'voiceId',
+  );
+  @override
+  late final GeneratedColumn<String> voiceId = GeneratedColumn<String>(
+    'voice_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _voiceFramesMeta = const VerificationMeta(
+    'voiceFrames',
+  );
+  @override
+  late final GeneratedColumn<int> voiceFrames = GeneratedColumn<int>(
+    'voice_frames',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _quoteRevisionMeta = const VerificationMeta(
     'quoteRevision',
   );
@@ -1020,6 +1042,8 @@ class $ChatMessagesTable extends ChatMessages
     replyToPayload,
     photoIds,
     documents,
+    voiceId,
+    voiceFrames,
     quoteRevision,
     createdAt,
   ];
@@ -1130,6 +1154,21 @@ class $ChatMessagesTable extends ChatMessages
         documents.isAcceptableOrUnknown(data['documents']!, _documentsMeta),
       );
     }
+    if (data.containsKey('voice_id')) {
+      context.handle(
+        _voiceIdMeta,
+        voiceId.isAcceptableOrUnknown(data['voice_id']!, _voiceIdMeta),
+      );
+    }
+    if (data.containsKey('voice_frames')) {
+      context.handle(
+        _voiceFramesMeta,
+        voiceFrames.isAcceptableOrUnknown(
+          data['voice_frames']!,
+          _voiceFramesMeta,
+        ),
+      );
+    }
     if (data.containsKey('quote_revision')) {
       context.handle(
         _quoteRevisionMeta,
@@ -1212,6 +1251,14 @@ class $ChatMessagesTable extends ChatMessages
         DriftSqlType.string,
         data['${effectivePrefix}documents'],
       ),
+      voiceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}voice_id'],
+      ),
+      voiceFrames: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}voice_frames'],
+      ),
       quoteRevision: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}quote_revision'],
@@ -1249,6 +1296,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
 
   /// Ordered authorized document metadata, as JSON (never document bytes).
   final String? documents;
+  final String? voiceId;
+  final int? voiceFrames;
 
   /// Local revision of [replyToPayload].
   ///
@@ -1273,6 +1322,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     this.replyToPayload,
     this.photoIds,
     this.documents,
+    this.voiceId,
+    this.voiceFrames,
     required this.quoteRevision,
     required this.createdAt,
   });
@@ -1299,6 +1350,12 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     }
     if (!nullToAbsent || documents != null) {
       map['documents'] = Variable<String>(documents);
+    }
+    if (!nullToAbsent || voiceId != null) {
+      map['voice_id'] = Variable<String>(voiceId);
+    }
+    if (!nullToAbsent || voiceFrames != null) {
+      map['voice_frames'] = Variable<int>(voiceFrames);
     }
     map['quote_revision'] = Variable<int>(quoteRevision);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -1328,6 +1385,12 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       documents: documents == null && nullToAbsent
           ? const Value.absent()
           : Value(documents),
+      voiceId: voiceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voiceId),
+      voiceFrames: voiceFrames == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voiceFrames),
       quoteRevision: Value(quoteRevision),
       createdAt: Value(createdAt),
     );
@@ -1352,6 +1415,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       replyToPayload: serializer.fromJson<String?>(json['replyToPayload']),
       photoIds: serializer.fromJson<String?>(json['photoIds']),
       documents: serializer.fromJson<String?>(json['documents']),
+      voiceId: serializer.fromJson<String?>(json['voiceId']),
+      voiceFrames: serializer.fromJson<int?>(json['voiceFrames']),
       quoteRevision: serializer.fromJson<int>(json['quoteRevision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1373,6 +1438,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       'replyToPayload': serializer.toJson<String?>(replyToPayload),
       'photoIds': serializer.toJson<String?>(photoIds),
       'documents': serializer.toJson<String?>(documents),
+      'voiceId': serializer.toJson<String?>(voiceId),
+      'voiceFrames': serializer.toJson<int?>(voiceFrames),
       'quoteRevision': serializer.toJson<int>(quoteRevision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1392,6 +1459,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     Value<String?> replyToPayload = const Value.absent(),
     Value<String?> photoIds = const Value.absent(),
     Value<String?> documents = const Value.absent(),
+    Value<String?> voiceId = const Value.absent(),
+    Value<int?> voiceFrames = const Value.absent(),
     int? quoteRevision,
     DateTime? createdAt,
   }) => ChatMessageRow(
@@ -1410,6 +1479,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
         : this.replyToPayload,
     photoIds: photoIds.present ? photoIds.value : this.photoIds,
     documents: documents.present ? documents.value : this.documents,
+    voiceId: voiceId.present ? voiceId.value : this.voiceId,
+    voiceFrames: voiceFrames.present ? voiceFrames.value : this.voiceFrames,
     quoteRevision: quoteRevision ?? this.quoteRevision,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1430,6 +1501,10 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
           : this.replyToPayload,
       photoIds: data.photoIds.present ? data.photoIds.value : this.photoIds,
       documents: data.documents.present ? data.documents.value : this.documents,
+      voiceId: data.voiceId.present ? data.voiceId.value : this.voiceId,
+      voiceFrames: data.voiceFrames.present
+          ? data.voiceFrames.value
+          : this.voiceFrames,
       quoteRevision: data.quoteRevision.present
           ? data.quoteRevision.value
           : this.quoteRevision,
@@ -1453,6 +1528,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
           ..write('replyToPayload: $replyToPayload, ')
           ..write('photoIds: $photoIds, ')
           ..write('documents: $documents, ')
+          ..write('voiceId: $voiceId, ')
+          ..write('voiceFrames: $voiceFrames, ')
           ..write('quoteRevision: $quoteRevision, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1474,6 +1551,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     replyToPayload,
     photoIds,
     documents,
+    voiceId,
+    voiceFrames,
     quoteRevision,
     createdAt,
   );
@@ -1494,6 +1573,8 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
           other.replyToPayload == this.replyToPayload &&
           other.photoIds == this.photoIds &&
           other.documents == this.documents &&
+          other.voiceId == this.voiceId &&
+          other.voiceFrames == this.voiceFrames &&
           other.quoteRevision == this.quoteRevision &&
           other.createdAt == this.createdAt);
 }
@@ -1512,6 +1593,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
   final Value<String?> replyToPayload;
   final Value<String?> photoIds;
   final Value<String?> documents;
+  final Value<String?> voiceId;
+  final Value<int?> voiceFrames;
   final Value<int> quoteRevision;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -1529,6 +1612,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     this.replyToPayload = const Value.absent(),
     this.photoIds = const Value.absent(),
     this.documents = const Value.absent(),
+    this.voiceId = const Value.absent(),
+    this.voiceFrames = const Value.absent(),
     this.quoteRevision = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1547,6 +1632,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     this.replyToPayload = const Value.absent(),
     this.photoIds = const Value.absent(),
     this.documents = const Value.absent(),
+    this.voiceId = const Value.absent(),
+    this.voiceFrames = const Value.absent(),
     this.quoteRevision = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
@@ -1572,6 +1659,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     Expression<String>? replyToPayload,
     Expression<String>? photoIds,
     Expression<String>? documents,
+    Expression<String>? voiceId,
+    Expression<int>? voiceFrames,
     Expression<int>? quoteRevision,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -1590,6 +1679,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
       if (replyToPayload != null) 'reply_to_payload': replyToPayload,
       if (photoIds != null) 'photo_ids': photoIds,
       if (documents != null) 'documents': documents,
+      if (voiceId != null) 'voice_id': voiceId,
+      if (voiceFrames != null) 'voice_frames': voiceFrames,
       if (quoteRevision != null) 'quote_revision': quoteRevision,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -1610,6 +1701,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     Value<String?>? replyToPayload,
     Value<String?>? photoIds,
     Value<String?>? documents,
+    Value<String?>? voiceId,
+    Value<int?>? voiceFrames,
     Value<int>? quoteRevision,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -1628,6 +1721,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
       replyToPayload: replyToPayload ?? this.replyToPayload,
       photoIds: photoIds ?? this.photoIds,
       documents: documents ?? this.documents,
+      voiceId: voiceId ?? this.voiceId,
+      voiceFrames: voiceFrames ?? this.voiceFrames,
       quoteRevision: quoteRevision ?? this.quoteRevision,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -1676,6 +1771,12 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     if (documents.present) {
       map['documents'] = Variable<String>(documents.value);
     }
+    if (voiceId.present) {
+      map['voice_id'] = Variable<String>(voiceId.value);
+    }
+    if (voiceFrames.present) {
+      map['voice_frames'] = Variable<int>(voiceFrames.value);
+    }
     if (quoteRevision.present) {
       map['quote_revision'] = Variable<int>(quoteRevision.value);
     }
@@ -1704,6 +1805,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
           ..write('replyToPayload: $replyToPayload, ')
           ..write('photoIds: $photoIds, ')
           ..write('documents: $documents, ')
+          ..write('voiceId: $voiceId, ')
+          ..write('voiceFrames: $voiceFrames, ')
           ..write('quoteRevision: $quoteRevision, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -4166,6 +4269,8 @@ typedef $$ChatMessagesTableCreateCompanionBuilder =
       Value<String?> replyToPayload,
       Value<String?> photoIds,
       Value<String?> documents,
+      Value<String?> voiceId,
+      Value<int?> voiceFrames,
       Value<int> quoteRevision,
       required DateTime createdAt,
       Value<int> rowid,
@@ -4185,6 +4290,8 @@ typedef $$ChatMessagesTableUpdateCompanionBuilder =
       Value<String?> replyToPayload,
       Value<String?> photoIds,
       Value<String?> documents,
+      Value<String?> voiceId,
+      Value<int?> voiceFrames,
       Value<int> quoteRevision,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -4261,6 +4368,16 @@ class $$ChatMessagesTableFilterComposer
 
   ColumnFilters<String> get documents => $composableBuilder(
     column: $table.documents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get voiceId => $composableBuilder(
+    column: $table.voiceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get voiceFrames => $composableBuilder(
+    column: $table.voiceFrames,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4349,6 +4466,16 @@ class $$ChatMessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get voiceId => $composableBuilder(
+    column: $table.voiceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get voiceFrames => $composableBuilder(
+    column: $table.voiceFrames,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get quoteRevision => $composableBuilder(
     column: $table.quoteRevision,
     builder: (column) => ColumnOrderings(column),
@@ -4410,6 +4537,14 @@ class $$ChatMessagesTableAnnotationComposer
   GeneratedColumn<String> get documents =>
       $composableBuilder(column: $table.documents, builder: (column) => column);
 
+  GeneratedColumn<String> get voiceId =>
+      $composableBuilder(column: $table.voiceId, builder: (column) => column);
+
+  GeneratedColumn<int> get voiceFrames => $composableBuilder(
+    column: $table.voiceFrames,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get quoteRevision => $composableBuilder(
     column: $table.quoteRevision,
     builder: (column) => column,
@@ -4463,6 +4598,8 @@ class $$ChatMessagesTableTableManager
                 Value<String?> replyToPayload = const Value.absent(),
                 Value<String?> photoIds = const Value.absent(),
                 Value<String?> documents = const Value.absent(),
+                Value<String?> voiceId = const Value.absent(),
+                Value<int?> voiceFrames = const Value.absent(),
                 Value<int> quoteRevision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4480,6 +4617,8 @@ class $$ChatMessagesTableTableManager
                 replyToPayload: replyToPayload,
                 photoIds: photoIds,
                 documents: documents,
+                voiceId: voiceId,
+                voiceFrames: voiceFrames,
                 quoteRevision: quoteRevision,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -4499,6 +4638,8 @@ class $$ChatMessagesTableTableManager
                 Value<String?> replyToPayload = const Value.absent(),
                 Value<String?> photoIds = const Value.absent(),
                 Value<String?> documents = const Value.absent(),
+                Value<String?> voiceId = const Value.absent(),
+                Value<int?> voiceFrames = const Value.absent(),
                 Value<int> quoteRevision = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
@@ -4516,6 +4657,8 @@ class $$ChatMessagesTableTableManager
                 replyToPayload: replyToPayload,
                 photoIds: photoIds,
                 documents: documents,
+                voiceId: voiceId,
+                voiceFrames: voiceFrames,
                 quoteRevision: quoteRevision,
                 createdAt: createdAt,
                 rowid: rowid,

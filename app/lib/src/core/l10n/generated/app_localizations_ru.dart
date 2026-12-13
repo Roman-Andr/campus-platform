@@ -2634,6 +2634,53 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatSend => 'Отправить';
 
   @override
+  String get chatVoiceRecord => 'Записать голосовое';
+
+  @override
+  String get chatVoicePermission => 'Разрешить доступ к микрофону';
+
+  @override
+  String get chatVoicePermissionWait => 'Ожидаем разрешение на микрофон';
+
+  @override
+  String get chatVoiceStart => 'Начинаем запись…';
+
+  @override
+  String get chatVoiceStop => 'Остановить запись';
+
+  @override
+  String get chatVoiceStopWait => 'Завершаем запись…';
+
+  @override
+  String get chatVoiceType => 'Голосовое сообщение';
+
+  @override
+  String get chatVoicePlay => 'Воспроизвести голосовое';
+
+  @override
+  String get chatVoicePause => 'Приостановить голосовое';
+
+  @override
+  String get chatVoicePosition => 'Позиция воспроизведения';
+
+  @override
+  String get chatVoiceDiscard => 'Удалить запись';
+
+  @override
+  String get chatVoiceRetry => 'Повторить';
+
+  @override
+  String get chatVoiceUnavailable =>
+      'Голосовое недоступно. Попробуйте ещё раз.';
+
+  @override
+  String get chatVoiceSending => 'Отправляем голосовое…';
+
+  @override
+  String get chatVoiceNotDelivered =>
+      'Отправка не подтверждена. Можно повторить.';
+
+  @override
   String get chatMessageEmpty => 'Введите сообщение.';
 
   @override

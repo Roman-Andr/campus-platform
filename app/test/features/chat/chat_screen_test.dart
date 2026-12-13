@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/realtime/realtime_failure.dart';
@@ -23,10 +25,14 @@ import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/data/chat_reactions_api.dart';
 import 'package:campus/src/features/chat/data/chat_shared_api.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
+import 'package:campus/src/features/chat/data/chat_voice_capture.dart';
+import 'package:campus/src/features/chat/data/chat_voice_wire_client.dart';
 import 'package:campus/src/features/chat/presentation/chat_message_documents.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/chat/presentation/chat_shared_dialog.dart';
+import 'package:campus/src/features/chat/presentation/chat_voice_composer.dart';
 import 'package:campus/src/features/privacy/data/privacy_api.dart';
+import 'package:campus/src/features/profile/application/my_profile.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
@@ -43,6 +49,41 @@ import '../complaints/fixtures.dart';
 import '../listings/fixtures.dart';
 import '../privacy/privacy_fixtures.dart';
 import 'chat_fixtures.dart';
+
+class _VoiceCaptureFixture implements ChatVoiceCapture {
+  final _events = StreamController<ChatVoiceCaptureSignal>.broadcast();
+  final calls = <String>[];
+
+  @override
+  Stream<ChatVoiceCaptureSignal> get events => _events.stream;
+  Future<void> dispose() => _events.close();
+  @override
+  Future<bool> available() async => true;
+  @override
+  Future<void> activate(String scope) async => calls.add('activate');
+  @override
+  Future<bool> hasPermission(String scope) async => false;
+  @override
+  Future<bool> requestPermission(String scope) async {
+    calls.add('permission');
+    return true;
+  }
+
+  @override
+  Future<int> start(String scope) async {
+    calls.add('start');
+    return 1;
+  }
+
+  @override
+  Future<Uint8List> finish(String scope, int id) async {
+    calls.add('finish');
+    return Uint8List.fromList([0, 0, 1, 0]);
+  }
+
+  @override
+  Future<void> invalidate(String scope) async => calls.add('invalidate');
+}
 
 class _ChatUploadGate extends ChatDocumentTransport {
   _ChatUploadGate(Dio dio) : super(dio, () => null);
@@ -1864,6 +1905,207 @@ void main() {
     expect(api.deleteCalls, hasLength(1));
     expect(find.text('Remove me'), findsNothing);
   });
+
+  testWidgets('ordinary chat voice asks, records and discards only on taps', (
+    tester,
+  ) async {
+    final capture = _VoiceCaptureFixture();
+    addTearDown(capture.dispose);
+    final api = FakeChatApi(chats: [chatJson(id: testChatId)]);
+    await pumpChats(
+      tester,
+      api: api,
+      extraOverrides: [chatVoiceCaptureProvider.overrideWithValue(capture)],
+    );
+    await openChat(tester);
+    await tester.tap(find.byKey(const Key('chat-attach')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat-attach-voice')));
+    await tester.pumpAndSettle();
+    expect(capture.calls, ['activate']);
+    final dialog = find.byType(ChatVoiceComposer);
+    Finder within(String text) => find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(TextButton, text),
+    );
+    final l = tester.element(dialog).l10n;
+    await tester.tap(within(l.chatVoicePermission));
+    await tester.pumpAndSettle();
+    expect(capture.calls, ['activate', 'permission']);
+    await tester.tap(within(l.chatVoiceRecord));
+    await tester.pump();
+    expect(capture.calls, ['activate', 'permission', 'start']);
+    await tester.tap(within(l.chatVoiceStop));
+    await tester.pumpAndSettle();
+    expect(capture.calls, ['activate', 'permission', 'start', 'finish']);
+    expect(within(l.chatVoicePlay), findsOneWidget);
+    expect(api.sendCalls, isEmpty);
+    await tester.tap(within(l.chatVoiceDiscard));
+    await tester.pumpAndSettle();
+    expect(capture.calls.last, 'invalidate');
+    expect(dialog, findsNothing);
+    expect(api.sendCalls, isEmpty);
+  });
+
+  testWidgets('only explicit Retry repeats an ambiguous voice POST', (
+    tester,
+  ) async {
+    const voice = '019625cb-7b27-7000-8000-000000000001';
+    const message = '019625cb-7b27-7000-8000-000000000002';
+    final capture = _VoiceCaptureFixture();
+    addTearDown(capture.dispose);
+    final dio = Dio(BaseOptions(baseUrl: 'https://synthetic.invalid'));
+    addTearDown(() => dio.close(force: true));
+    late String Function() sender;
+    final requests = <RequestOptions>[];
+    var sends = 0;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests.add(options);
+          if (options.path.endsWith('/messages')) {
+            final body = options.data! as Map<String, Object?>;
+            if (++sends == 1) {
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.receiveTimeout,
+                ),
+              );
+              return;
+            }
+            handler.resolve(
+              Response<Map<String, Object?>>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'id': message,
+                  'chat_id': testChatId,
+                  'client_id': body['client_id'],
+                  'sender_id': sender(),
+                  'sequence': 1,
+                  'text': '🎙',
+                  'created_at': '2026-12-13T12:00:00Z',
+                  'voice': {'id': voice, 'frame_count': 2},
+                },
+              ),
+            );
+          } else {
+            final ready = options.method == 'PUT';
+            handler.resolve(
+              Response<Map<String, Object?>>(
+                requestOptions: options,
+                statusCode: ready ? 200 : 201,
+                data: {
+                  'id': voice,
+                  'size_bytes': 4,
+                  'state': ready ? 'ready' : 'pending',
+                  'expires_at': '2099-01-01T00:00:00Z',
+                },
+              ),
+            );
+          }
+        },
+      ),
+    );
+    final api = FakeChatApi(chats: [chatJson(id: testChatId)]);
+    await pumpChats(
+      tester,
+      api: api,
+      extraOverrides: [
+        chatVoiceCaptureProvider.overrideWithValue(capture),
+        chatVoiceWireClientProvider.overrideWith((ref) {
+          sender = () => ref.read(myProfileProvider).value!.id;
+          return ChatVoiceWireClient(
+            dio,
+            () => ref.read(authStorageProvider).current?.sessionIdentity,
+          );
+        }),
+      ],
+    );
+    await openChat(tester);
+    await tester.tap(find.byKey(const Key('chat-attach')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat-attach-voice')));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(ChatVoiceComposer);
+    final l = tester.element(dialog).l10n;
+    Finder within(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    await tester.tap(within(l.chatVoicePermission));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(TextButton, l.chatVoiceRecord),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(within(l.chatVoiceStop));
+    await tester.pumpAndSettle();
+    expect(requests, isEmpty);
+    await tester.tap(within(l.chatSend));
+    await tester.pumpAndSettle();
+    expect(requests.map((request) => request.method), ['POST', 'PUT', 'POST']);
+    expect(within(l.chatVoiceNotDelivered), findsOneWidget);
+    await tester.tap(within(l.chatVoiceRetry));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(requests.map((request) => request.method), [
+      'POST',
+      'PUT',
+      'POST',
+      'POST',
+    ]);
+    expect(requests[2].data, requests[3].data);
+    expect(
+      requests[2].headers[idempotencyKeyHeader],
+      requests[3].headers[idempotencyKeyHeader],
+    );
+    expect(api.sendCalls, isEmpty);
+    expect(find.widgetWithText(TextButton, l.chatVoicePlay), findsOneWidget);
+  });
+
+  testWidgets(
+    'voice scope closes on account epoch change without status change',
+    (tester) async {
+      final capture = _VoiceCaptureFixture();
+      addTearDown(capture.dispose);
+      await pumpChats(
+        tester,
+        api: FakeChatApi(chats: [chatJson(id: testChatId)]),
+        extraOverrides: [chatVoiceCaptureProvider.overrideWithValue(capture)],
+      );
+      await openChat(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byKey(const Key('chat-input'))),
+        listen: false,
+      );
+      await tester.tap(find.byKey(const Key('chat-attach')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-attach-voice')));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(ChatVoiceComposer);
+      final l = tester.element(dialog).l10n;
+      expect(capture.calls, ['activate']);
+      unawaited(
+        container
+            .read(authStorageProvider)
+            .write(
+              const AuthToken(
+                accessToken: 'synthetic-new-user',
+                refreshToken: 'synthetic-new-user-token',
+              ),
+            ),
+      );
+      await tester.pumpAndSettle();
+      expect(capture.calls, ['activate', 'invalidate']);
+      expect(
+        find.descendant(of: dialog, matching: find.text(l.chatVoicePermission)),
+        findsNothing,
+      );
+    },
+  );
 
   Future<void> chooseDocument(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('chat-attach')));

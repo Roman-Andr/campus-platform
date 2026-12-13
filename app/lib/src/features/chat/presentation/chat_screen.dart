@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,7 @@ import '../data/chat_api.dart';
 import '../data/chat_document_transport.dart';
 import '../data/chat_pins_api.dart';
 import '../data/chat_reactions_api.dart';
+import '../data/chat_voice_capture.dart';
 import '../domain/chat.dart';
 import 'attachment_strip.dart';
 import 'chat_document_draft_tile.dart';
@@ -53,6 +55,8 @@ import 'chat_pins_dialog.dart';
 import 'chat_reaction_strip.dart';
 import 'chat_shared_dialog.dart';
 import 'chat_summary_settings.dart';
+import 'chat_voice_composer.dart';
+import 'chat_voice_playback_dialog.dart';
 import 'conversation_composer.dart';
 import 'conversation_view.dart';
 import 'edit_message_dialog.dart';
@@ -757,6 +761,64 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _openVoice(ChatThreadItem item) async {
+    final chat = widget.id;
+    final message = item.id;
+    final voice = item.voice;
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final leaf = ModalRoute.of(context);
+    if (owner == null ||
+        message == null ||
+        voice == null ||
+        leaf?.isCurrent != true ||
+        !_documentScopeIsCurrent(chat, owner) ||
+        !_foreground) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ChatVoicePlaybackDialog(
+        owner: owner,
+        source: (
+          chatId: chat,
+          messageId: message,
+          voiceId: voice.id,
+          frameCount: voice.frameCount,
+        ),
+        isChatCurrent: () =>
+            _documentScopeIsCurrent(chat, owner) &&
+            _foreground &&
+            leaf?.isCurrent == true,
+      ),
+    );
+  }
+
+  Future<void> _composeVoice() async {
+    final chat = widget.id;
+    final leaf = ModalRoute.of(context);
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final me = ref.read(myProfileProvider).value;
+    if (owner == null ||
+        me == null ||
+        !_documentScopeIsCurrent(chat, owner) ||
+        !_foreground ||
+        leaf?.isCurrent != true) {
+      return;
+    }
+    final message = await showDialog<MessageOutput>(
+      context: context,
+      builder: (_) =>
+          ChatVoiceComposer(chat: chat, owner: owner, sender: me.id),
+    );
+    if (message == null ||
+        !_foreground ||
+        leaf?.isCurrent != true ||
+        !_documentScopeIsCurrent(chat, owner)) {
+      return;
+    }
+    await ref.read(chatHistoryProvider(chat).notifier).mergeDelivered(message);
+  }
+
   Future<void> _send() async {
     final session = ref.read(authStorageProvider).current?.sessionIdentity;
     if (!_allDocumentSlotsBelongTo(widget.id, session)) {
@@ -936,9 +998,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final source = _forwardSource(chat, item.id!);
     final route = ModalRoute.of(context);
     final action = await showMessageActions(context, [
-      if (!blocked) MessageAction.reply,
+      if (!blocked && item.voice == null) MessageAction.reply,
       if (!blocked && owner != null) MessageAction.react,
-      if (mine) ...[MessageAction.edit, MessageAction.delete],
+      if (mine && item.voice == null) MessageAction.edit,
+      if (mine) MessageAction.delete,
       if (me != null && !mine) MessageAction.report,
       if (forwardOwner != null && me != null && source != null)
         MessageAction.forward,
@@ -996,6 +1059,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .firstOrNull;
     if (message == null ||
         message.sequence <= 0 ||
+        chatVoiceOf(message) != null ||
         message.text.trim().isEmpty ||
         message.replyToId != null ||
         message.replyTo != null ||
@@ -1741,8 +1805,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               sender: groupNames != null && !mine
                   ? senderName(item.senderId)
                   : null,
-              text: item.text,
-              translationId: item.id,
+              text: item.voice == null ? item.text : '',
+              translationId: item.voice == null ? item.id : null,
               time: outgoing == null
                   ? chatTime(item.createdAt, user, l10n)
                   : null,
@@ -1784,7 +1848,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       messageId: item.id!,
                       count: item.photoIds.length,
                     ),
-              documents: item.id == null
+              documents: item.voice != null
+                  ? !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+                        ? TextButton.icon(
+                            onPressed: blocked || !online
+                                ? null
+                                : () => unawaited(_openVoice(item)),
+                            icon: const Icon(Icons.play_arrow),
+                            label: Text(l10n.chatVoicePlay),
+                          )
+                        : Text(l10n.chatVoiceType)
+                  : item.id == null
                   ? (outgoing?.documentIds.isNotEmpty ?? false)
                         ? Text(
                             l10n.chatDocumentPending(
@@ -1942,6 +2016,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ? (
                         label: l10n.chatDocumentChoose,
                         onPick: () => unawaited(_pickDocument()),
+                      )
+                    : null,
+                voiceAttachment:
+                    owner != null &&
+                        user != null &&
+                        ref.watch(chatVoiceCaptureAvailableProvider).value ==
+                            true
+                    ? (
+                        label: l10n.chatVoiceRecord,
+                        onPick: () => unawaited(_composeVoice()),
                       )
                     : null,
                 onAttach: (camera) => unawaited(_attachPhotos(camera)),

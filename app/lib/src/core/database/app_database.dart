@@ -56,7 +56,7 @@ class AppDatabase extends _$AppDatabase {
   static const databaseName = 'campus';
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -95,6 +95,10 @@ class AppDatabase extends _$AppDatabase {
       },
       from7To8: (m, schema) =>
           m.addColumn(schema.chatMessages, schema.chatMessages.forwarded),
+      from8To9: (m, schema) async {
+        await m.addColumn(schema.chatMessages, schema.chatMessages.voiceId);
+        await m.addColumn(schema.chatMessages, schema.chatMessages.voiceFrames);
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/private_document_request.dart';
 import 'package:campus/src/core/auth/account_restriction.dart';
 import 'package:campus/src/core/auth/auth_service.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
@@ -289,6 +290,48 @@ void main() {
       expect(status(container), AuthenticationStatus.authenticated);
     });
 
+    test('marked private request does not replay after a 401', () async {
+      final container = await start();
+      await container
+          .read(authSessionProvider)
+          .setToken(
+            AuthToken(
+              accessToken: 'access-0',
+              refreshToken: 'refresh-0',
+              expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+            ),
+          );
+      server.route((options) {
+        if (options.path == _refresh) return jsonBody(200, tokensJson(1));
+        return problemBody(401, 'unauthorized');
+      });
+
+      await expectLater(
+        container
+            .read(apiDioProvider)
+            .post<Object?>(
+              _protected,
+              options: Options(
+                extra: {
+                  securityExtra: <Object?>[],
+                  explicitPrivateRequestExtra: true,
+                },
+              ),
+            ),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            401,
+          ),
+        ),
+      );
+
+      expect(sentTo(_protected), hasLength(1));
+      expect(sentTo(_refresh), isEmpty);
+      expect(status(container), AuthenticationStatus.authenticated);
+    });
+
     test('a valid access token is used without a refresh', () async {
       final container = await start();
       await container
@@ -533,6 +576,39 @@ void main() {
     expect(logged.toString(), isNot(contains('access-')));
     expect(logged.toString(), isNot(contains('refresh-')));
     expect(logged.toString(), isNot(contains(testRefreshToken)));
+  });
+
+  test('only session identity transitions notify active resources', () async {
+    final storage = AuthStorage(const FlutterSecureStorage(), isWeb: true);
+    addTearDown(storage.dispose);
+    final received = <Object?>[];
+    final changes = storage.sessionIdentityChanges.listen(received.add);
+    addTearDown(changes.cancel);
+    final identity = Object();
+    final replacement = Object();
+    await storage.write(
+      AuthToken(
+        accessToken: 'synthetic-first',
+        refreshToken: 'synthetic-refresh',
+        sessionIdentity: identity,
+      ),
+    );
+    await storage.write(
+      AuthToken(
+        accessToken: 'synthetic-rotated',
+        refreshToken: 'synthetic-refresh-rotated',
+        sessionIdentity: identity,
+      ),
+    );
+    await storage.write(
+      AuthToken(
+        accessToken: 'synthetic-second',
+        refreshToken: 'synthetic-new-refresh',
+        sessionIdentity: replacement,
+      ),
+    );
+    await storage.delete();
+    expect(received, [identity, replacement, null]);
   });
 
   test('refresh token and scoped device key use secure storage', () async {
