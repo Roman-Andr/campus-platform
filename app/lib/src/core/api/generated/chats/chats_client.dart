@@ -18,6 +18,7 @@ import 'models/chat_input.dart' as models show ChatInput;
 import 'models/chat_output.dart' as models show ChatOutput;
 import 'models/chat_output_last_message.dart' as models show MessageOutput;
 import 'models/chat_photos_output.dart' as models show ChatPhotosOutput;
+import 'models/chat_pins.dart' as models show ChatPins;
 import 'models/chat_reaction_batch.dart' as models show ChatReactionBatch;
 import 'models/chat_reaction_input.dart' as models show ChatReactionInput;
 import 'models/chat_summary_settings.dart' as models show ChatSummarySettings;
@@ -466,6 +467,120 @@ class ChatsClient {
           "/messages/" +
           Uri.encodeComponent(messageId) +
           "/reaction",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// List Chat Pins
+  ///
+  /// List bounded references to current messages, never a copied preview.
+  Future<models.ChatPins> listChatPins({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" + Uri.encodeComponent(chatId) + "/pins",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ChatPins.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Pin Chat Message
+  ///
+  /// Pin a currently visible message, without eviction or a notification.
+  Future<void> pinChatMessage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String messageId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(messageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/pins/" +
+          Uri.encodeComponent(messageId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unpin Chat Message
+  ///
+  /// Remove the shared pin if present; the source must still be visible.
+  Future<void> unpinChatMessage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String messageId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(messageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/pins/" +
+          Uri.encodeComponent(messageId),
       options: _options,
       cancelToken: cancelToken,
     );

@@ -1938,6 +1938,9 @@ msgstr "Бронь превышает лимит слотов подряд ил�
 msgid "This code belongs to the other attendance mode of the event."
 msgstr "Код относится к другому режиму отметки мероприятия."
 
+msgid "This chat already has five pinned messages."
+msgstr "В этом чате уже закреплено пять сообщений."
+
 msgid "This content cannot be hidden."
 msgstr "Этот контент нельзя скрыть."
 

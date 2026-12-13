@@ -7287,5 +7287,38 @@
         "type": "int"
       }
     }
+  },
+  "chatPinsTitle": "Закреплённые сообщения",
+  "@chatPinsTitle": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinsEmpty": "Нет закреплённых сообщений",
+  "@chatPinsEmpty": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinsUnavailable": "Закреплённые сообщения недоступны.",
+  "@chatPinsUnavailable": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinnedMessage": "Сообщение {sequence}",
+  "@chatPinnedMessage": {
+    "description": "Shared ordinary chat message pins",
+    "placeholders": {
+      "sequence": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPinMessage": "Закрепить сообщение",
+  "@chatPinMessage": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatUnpinMessage": "Открепить сообщение",
+  "@chatUnpinMessage": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinLimit": "Открепите одно сообщение, прежде чем закрепить другое.",
+  "@chatPinLimit": {
+    "description": "Shared ordinary chat message pins"
   }
 }

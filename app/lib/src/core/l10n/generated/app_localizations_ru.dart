@@ -7926,4 +7926,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String chatReactionCountLabel(String reaction, int count) {
     return '$reaction: $count';
   }
+
+  @override
+  String get chatPinsTitle => 'Закреплённые сообщения';
+
+  @override
+  String get chatPinsEmpty => 'Нет закреплённых сообщений';
+
+  @override
+  String get chatPinsUnavailable => 'Закреплённые сообщения недоступны.';
+
+  @override
+  String chatPinnedMessage(int sequence) {
+    return 'Сообщение $sequence';
+  }
+
+  @override
+  String get chatPinMessage => 'Закрепить сообщение';
+
+  @override
+  String get chatUnpinMessage => 'Открепить сообщение';
+
+  @override
+  String get chatPinLimit =>
+      'Открепите одно сообщение, прежде чем закрепить другое.';
 }

@@ -358,6 +358,22 @@ class ChatMessageReaction(Base):
     kind: Mapped[str] = mapped_column(String(8))
 
 
+class ChatMessagePin(Base):
+    """Opaque pointer to live-or-archived ordinary chat history."""
+
+    __tablename__ = "chat_message_pin"
+    __table_args__ = (
+        CheckConstraint("message_sequence > 0", name="sequence_positive"),
+    )
+
+    chat_id: Mapped[UUID] = mapped_column(
+        ForeignKey("chat.id", ondelete="CASCADE"), primary_key=True
+    )
+    message_id: Mapped[UUID] = mapped_column(primary_key=True)
+    message_sequence: Mapped[int] = mapped_column(BigInteger)
+    pinned_at: Mapped[datetime]
+
+
 class ChatMessageVersion(Base):
     """Hidden previous text of an edited or deleted message.
 

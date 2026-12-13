@@ -652,14 +652,17 @@ void main() {
       final input = find.byKey(const Key('chat-input'));
       final send = find.byKey(const Key('chat-send'));
       final attach = find.byKey(const Key('chat-attach'));
+      final overflow = find.byKey(const Key('chat-header-overflow'));
       final shared = find.byKey(const Key('chat-shared-open'));
+      final pins = find.byKey(const Key('chat-pins-open'));
+      final notices = find.byKey(const Key('chat-notifications'));
       final inputHint = id == testChatId
           ? l10n.chatInputHint
           : l10n.chatGroupInputHint;
 
       void expectUsable(double visibleBottom) {
         expect(tester.takeException(), isNull);
-        for (final control in [messages, input, send, attach, shared]) {
+        for (final control in [messages, input, send, attach, overflow]) {
           expect(control.hitTestable(), findsOneWidget);
           expect(
             tester.getBottomLeft(control).dy,
@@ -694,11 +697,31 @@ void main() {
       expect(tester.widget<ChatScreen>(screen).id, id);
       expect(find.byKey(const Key('shell-chats')), findsNothing);
       expect(find.bySemanticsLabel(RegExp(inputHint)), findsAtLeastNWidgets(1));
-      expect(
-        find.byTooltip(l10n.notificationSettingsChatTitle),
-        findsOneWidget,
-      );
+      Future<void> openHeaderActions() async {
+        expect(
+          tester.widget<PopupMenuButton<VoidCallback>>(overflow).tooltip,
+          l10n.moreActions,
+        );
+        expect(tester.getSize(overflow).shortestSide, greaterThanOrEqualTo(48));
+        await tester.tap(overflow);
+        await tester.pumpAndSettle();
+        for (final (control, label) in [
+          (notices, l10n.notificationSettingsChatTitle),
+          (shared, l10n.chatSharedTitle),
+          (pins, l10n.chatPinsTitle),
+        ]) {
+          expect(control.hitTestable(), findsOneWidget);
+          expect(
+            find.descendant(of: control, matching: find.text(label)),
+            findsOneWidget,
+          );
+        }
+      }
+
+      await openHeaderActions();
       if (id == testChatId) {
+        Navigator.of(tester.element(overflow)).pop();
+        await tester.pumpAndSettle();
         expect(
           find.byKey(const Key('chat-menu')).hitTestable(),
           findsOneWidget,
@@ -713,6 +736,7 @@ void main() {
         );
       } else {
         final members = find.byKey(const Key('chat-group-members'));
+        expect(members.hitTestable(), findsOneWidget);
         await tester.tap(members);
         await tester.pumpAndSettle();
         expect(find.text(l10n.chatGroupMembers), findsOneWidget);
