@@ -116,7 +116,10 @@ void main() {
     final adapter = FakeHttpAdapter()
       ..reply(200, _history(_source, source: true));
     await _mount(tester, adapter);
-    final branch = find.byTooltip('Branch from this message', skipOffstage: false);
+    final branch = find.byTooltip(
+      'Branch from this message',
+      skipOffstage: false,
+    );
     expect(branch, findsOneWidget);
     await tester.tap(find.byTooltip('Choose a document'));
     await tester.pumpAndSettle();
@@ -128,7 +131,6 @@ void main() {
     expect(branch, findsOneWidget);
     expect(adapter.sent.map((request) => request.method), ['GET']);
   });
-
 
   testWidgets('branch is explicit, stable on retry, and leaves source draft', (
     tester,
