@@ -185,9 +185,7 @@ void main() {
       'preview_url': 'https://example.invalid/draft-preview',
     };
     final viewer = {...userJson, ...filledProfileJson};
-    final api = FakeHttpAdapter()
-      ..reply(200, viewer)
-      ..reply(200, draft);
+    final api = FakeHttpAdapter(me: viewer)..reply(200, draft);
     final storage = AuthStorage(campusSecureStorage, isWeb: true);
     await storage.write(const AuthToken(accessToken: 'draft-owner'));
     await tester.pumpWidget(
@@ -207,8 +205,12 @@ void main() {
     await tester.tap(find.text('Edit draft'));
     await _untilVisible(tester, find.byType(CreateHelpScreen));
     expect(find.byKey(const Key('listing-gallery')), findsOneWidget);
-    expect(api.sent.map((call) => call.method), ['GET', 'GET']);
-    expect(api.sent.last.path, '/api/v1/listings/$id');
+    expect(api.sent.map((call) => call.method), ['GET', 'GET', 'GET']);
+    expect(api.sent.map((call) => call.path), [
+      '/api/v1/me',
+      '/api/v1/listings/$id',
+      '/api/v1/listings/categories',
+    ]);
   });
 
   for (final version in [2, 3]) {
