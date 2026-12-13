@@ -235,9 +235,29 @@ void main() {
             .show(),
       );
       await tester.pumpAndSettle();
+      final history = find.descendant(
+        of: find.byType(RefreshIndicator),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable && widget.axisDirection == AxisDirection.up,
+        ),
+      );
+      Future<void> expectHistoryAnswer(String answer) async {
+        final reply = find.text(answer);
+        // History is lazy and the bookmark controls make each turn taller.
+        await tester.scrollUntilVisible(
+          reply.hitTestable(),
+          100,
+          scrollable: history,
+        );
+        await tester.pumpAndSettle();
+        expect(reply, findsOneWidget);
+        expect(reply.hitTestable(), findsOneWidget);
+      }
+
       expect(find.textContaining('Response stopped'), findsOneWidget);
-      expect(find.text('Completed in another tab'), findsOneWidget);
-      expect(find.text('Completed answer saved'), findsOneWidget);
+      await expectHistoryAnswer('Completed in another tab');
+      await expectHistoryAnswer('Completed answer saved');
 
       await tester.ensureVisible(_edit);
       await tester.tap(_edit);
@@ -247,9 +267,12 @@ void main() {
       expect(app.sends.last.headers['Idempotency-Key'], key);
       app.attempts.last.finish('saved', 'Question');
       await tester.pumpAndSettle();
+      final position = tester.state<ScrollableState>(history).position;
+      position.jumpTo(position.minScrollExtent);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Response stopped'), findsNothing);
-      expect(find.text('Completed answer saved'), findsOneWidget);
-      expect(find.text('Completed in another tab'), findsOneWidget);
+      await expectHistoryAnswer('Completed answer saved');
+      await expectHistoryAnswer('Completed in another tab');
     });
   }
 
