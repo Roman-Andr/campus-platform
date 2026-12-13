@@ -56,7 +56,7 @@ from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.model_data import data_block
-from campus.modules.ai.photo_assignment import ATTACH_PHOTO, PHOTO_DRAFT
+from campus.modules.ai.photo_assignment import ATTACH_PHOTO, PHOTO_DRAFT_KINDS
 from campus.modules.ai.publishing import PUBLICATION_PATHS, PUBLISH_HELP
 from campus.modules.ai.read_tools import (
     _listing_ids,
@@ -432,7 +432,7 @@ class FixtureTools:
         ):
             trace.error = "action_limit"
             return '{"campus_action_error":"limit"}'
-        if name == PHOTO_DRAFT:
+        if name in PHOTO_DRAFT_KINDS:
             card = (
                 {**args, "photo_id": trace.selected_photos[0]}
                 if len(trace.selected_photos) == 1
