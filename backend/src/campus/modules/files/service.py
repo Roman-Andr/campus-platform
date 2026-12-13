@@ -218,6 +218,18 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
             await session.delete(file)
 
 
+async def ordered_listing_photos(
+    session: AsyncSession, listing_id: UUID
+) -> Sequence[File]:
+    return (
+        await session.scalars(
+            select(File)
+            .where(File.listing_id == listing_id, File.status == "ready")
+            .order_by(File.position, File.id)
+        )
+    ).all()
+
+
 async def replace_listing_photos(
     session: AsyncSession,
     listing: Listing,

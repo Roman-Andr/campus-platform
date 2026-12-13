@@ -13,7 +13,9 @@ import '../../features/affiliations/presentation/affiliation_screen.dart';
 import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
 import '../../features/appeals/presentation/appeals_screen.dart';
+import '../../features/assistant/presentation/assistant_context.dart';
 import '../../features/assistant/presentation/assistant_screen.dart';
+import '../../features/assistant/presentation/assistant_temporary.dart';
 import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
@@ -32,6 +34,7 @@ import '../../features/data_exports/presentation/data_exports_screen.dart';
 import '../../features/disputes/presentation/dispute_screen.dart';
 import '../../features/forum/forum_screens.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/listings/application/assistant_listing_seed.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
 import '../../features/listings/presentation/create_lost_and_found_screen.dart';
 import '../../features/listings/presentation/event_no_show_screen.dart';
@@ -193,7 +196,15 @@ abstract final class AppRoutes {
       '/digest/${Uri.encodeComponent(digestId)}';
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
-  static const assistant = '/chats/assistant';
+  static const assistant = assistantContextPath;
+  static const temporaryAssistant = '/chats/assistant-temporary';
+
+  static String assistantFor(String? conversationId) => conversationId == null
+      ? assistant
+      : Uri(
+          path: assistant,
+          queryParameters: {'conversation': conversationId},
+        ).toString();
   static const chatPath = '/chats/:chatId';
 
   /// The dialog with [chatId], optionally opened at a message sequence.
@@ -262,16 +273,25 @@ GoRouter appRouter(Ref ref) {
   ).path;
   final useLaunch =
       launch != null && (platformPath == '/' || platformPath.isEmpty);
+  final temporaryAssistantObserver = RouteObserver<ModalRoute<dynamic>>();
   final router = GoRouter(
     navigatorKey: rootNavigator,
+    observers: [temporaryAssistantObserver],
     initialLocation: useLaunch ? launch : AppRoutes.home,
     overridePlatformDefaultLocation: useLaunch,
     redirect: (context, state) => _redirect(ref, state, deferred),
     routes: [
-      _campusShell(rootNavigator),
+      _campusShell(rootNavigator, temporaryAssistantObserver),
       GoRoute(
         path: '/giveaway/new',
-        builder: (context, state) => const CreateListingScreen(),
+        builder: (context, state) => CreateListingScreen(
+          assistantDraftId: AssistantListingSeed.idFrom(state.uri),
+          assistantPreview: AssistantListingSeed.previewFrom(
+            state.uri,
+            state.extra,
+            'giveaway',
+          ),
+        ),
       ),
       GoRoute(
         path: '/exchange/new',
@@ -316,7 +336,14 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/help/new',
-        builder: (context, state) => const CreateHelpScreen(),
+        builder: (context, state) => CreateHelpScreen(
+          assistantDraftId: AssistantListingSeed.idFrom(state.uri),
+          assistantPreview: AssistantListingSeed.previewFrom(
+            state.uri,
+            state.extra,
+            'help',
+          ),
+        ),
       ),
       GoRoute(
         path: '/lost-and-found/new',
@@ -620,7 +647,10 @@ GoRouter appRouter(Ref ref) {
   return router;
 }
 
-ShellRoute _campusShell(GlobalKey<NavigatorState> rootNavigator) {
+ShellRoute _campusShell(
+  GlobalKey<NavigatorState> rootNavigator,
+  RouteObserver<ModalRoute<dynamic>> temporaryAssistantObserver,
+) {
   final branchShell = GlobalKey<StatefulNavigationShellState>();
   return ShellRoute(
     builder: (context, state, child) {
@@ -672,7 +702,13 @@ ShellRoute _campusShell(GlobalKey<NavigatorState> rootNavigator) {
         branches: [
           for (final destination in CampusDestination.values)
             StatefulShellBranch(
-              routes: [_branchRoute(destination, rootNavigator)],
+              routes: [
+                _branchRoute(
+                  destination,
+                  rootNavigator,
+                  temporaryAssistantObserver,
+                ),
+              ],
             ),
         ],
         builder: (context, state, shell) => shell,
@@ -879,6 +915,7 @@ ShellRoute _campusShell(GlobalKey<NavigatorState> rootNavigator) {
 GoRoute _branchRoute(
   CampusDestination destination,
   GlobalKey<NavigatorState> rootNavigator,
+  RouteObserver<ModalRoute<dynamic>> temporaryAssistantObserver,
 ) => switch (destination) {
   CampusDestination.home => GoRoute(
     path: destination.location,
@@ -965,7 +1002,20 @@ GoRoute _branchRoute(
       GoRoute(
         parentNavigatorKey: rootNavigator,
         path: 'assistant',
-        builder: (context, state) => const AssistantScreen(),
+        builder: (context, state) {
+          final conversation = state.uri.queryParameters['conversation'];
+          return AssistantScreen(
+            key: ValueKey(conversation),
+            conversationId: conversation,
+            initialContext: readAssistantContext(state.uri),
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigator,
+        path: 'assistant-temporary',
+        builder: (context, state) =>
+            TemporaryAssistantScreen(observer: temporaryAssistantObserver),
       ),
       ShellRoute(
         parentNavigatorKey: rootNavigator,
