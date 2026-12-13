@@ -1,25 +1,29 @@
 """Synthetic ASGI flows for owner-only selection and gallery confirmation."""
 
 import asyncio
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import time_machine
 from pydantic import SecretStr
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
 from campus.core.storage import Storage
 from campus.core.web import ProblemError
 from campus.modules.ai import photo_assignment
 from campus.modules.ai.actions import action_catalog
+from campus.modules.ai.attachments import ready_photos
 from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.files import File
 from campus.modules.files import api as files_api
 from campus.modules.files.service import replace_listing_photos
-from campus.modules.listings import CONFLICT, Listing
+from campus.modules.listings import CONFLICT, Listing, ListingStatus
 from tests.test_ai_gateway import offline as offline  # noqa: PLC0414
 from tests.test_assistant import (
     URL,
@@ -348,3 +352,67 @@ async def test_sealed_gallery_and_attachment_share_one_listing_version(
         assert stale.status_code == 409, stale.text
         assert not copies
         assert await _state(owner, listing_id) == (initial_version + 1, selected)
+
+
+@pytest.mark.parametrize(
+    ("seconds_after", "expires_while_preparing"),
+    [
+        pytest.param(0, False, id="at-expiry"),
+        pytest.param(1, False, id="after-expiry"),
+        pytest.param(0, True, id="expires-before-copy"),
+    ],
+)
+async def test_attachment_rechecks_expiry_before_copying(
+    owner: Account,
+    monkeypatch: pytest.MonkeyPatch,
+    seconds_after: int,
+    expires_while_preparing: bool,
+) -> None:
+    listing, before, _ = await _publish_gallery(owner)
+    auth = owner.auth
+    listing_id = listing["id"]
+    row = await auth.db.get(Listing, UUID(listing_id))
+    assert row is not None
+    expires_at = clock.now() + timedelta(minutes=1)
+    row.expires_at = expires_at
+    await auth.db.commit()
+    source = await upload(owner)
+    [card] = (await propose(owner, listing_id, [source], monkeypatch))["actions"]
+    conversation = (await auth.client.get(URL, headers=owner.headers)).json()[
+        "conversation_id"
+    ]
+    staged = await approval(owner, card["id"], source, conversation)
+    assert staged.json()["state"] == "confirmed"
+
+    def refuse_copy(_storage: Storage, _source: str, _target: str) -> None:
+        pytest.fail("Expired listings must not receive photo copies")
+
+    monkeypatch.setattr(Storage, "copy_photo_variant", refuse_copy)
+    monkeypatch.setattr(
+        photo_assignment, "get_settings", lambda: auth.app.state.settings
+    )
+    initial = (
+        expires_at - timedelta(seconds=1)
+        if expires_while_preparing
+        else expires_at + timedelta(seconds=seconds_after)
+    )
+    with time_machine.travel(initial, tick=False) as traveller:
+        if expires_while_preparing:
+
+            async def _expire_after_ready_photos(
+                session: AsyncSession, owner_id: UUID, file_ids: Sequence[UUID]
+            ) -> Sequence[File]:
+                files = await ready_photos(session, owner_id, file_ids)
+                traveller.move_to(expires_at)
+                return files
+
+            monkeypatch.setattr(
+                photo_assignment, "ready_photos", _expire_after_ready_photos
+            )
+        await work(owner, card["id"])
+
+    await auth.db.refresh(row)
+    assert row.status == ListingStatus.ACTIVE
+    assert await _state(owner, listing_id) == (listing["version"], before)
+    refreshed = await auth.client.get(URL, headers=owner.headers)
+    assert refreshed.json()["items"][0]["actions"][0]["state"] == "failed"
