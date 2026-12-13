@@ -67,6 +67,7 @@ from campus.modules.chat.service import (
     post_message,
     require_membership,
 )
+from campus.modules.chat.shared import router as shared_router
 from campus.modules.files import CHAT_DOCUMENT, File, expire_later, locked_file
 from campus.modules.identity import FORBIDDEN, User
 from campus.modules.listings import Listing
@@ -83,6 +84,7 @@ router = api_router(
 
 router.include_router(allocation_router)
 router.include_router(stream_router)
+router.include_router(shared_router)
 
 
 class ParticipantOutput(BaseModel):
