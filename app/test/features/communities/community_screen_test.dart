@@ -702,6 +702,79 @@ void main() {
     expect(find.text('Robotics'), findsOneWidget);
   });
 
+  testWidgets('opens the exact post comments and sends only on explicit tap', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const base = '/api/v1/community-pages/club';
+    const thread = '$base/posts/poll/comments';
+    const comment = {
+      'id': 'saved',
+      'created_at': '2026-12-13T13:00:00Z',
+      'author_id': 'synthetic-reader',
+      'author_name': 'Reader',
+      'body': 'Synthetic exact comment',
+      'parent_id': null,
+      'quote': null,
+      'status': 'published',
+      'hide_source': null,
+      'edited_at': null,
+      'can_edit': true,
+      'can_delete': true,
+      'can_hide': false,
+    };
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        return switch ((options.path, options.method)) {
+          ('/api/v1/auth/token/refresh', _) => jsonBody(200, tokensJson(1)),
+          (base, 'GET') => jsonBody(200, _pollPage),
+          ('$base/posts', 'GET') => jsonBody(200, {
+            'items': [
+              {..._pollPost(voted: [], anonymous: true), 'poll': null},
+            ],
+          }),
+          (thread, 'GET') => jsonBody(200, {
+            'items': <Object?>[],
+            'can_comment': true,
+            'next_offset': null,
+          }),
+          (thread, 'POST') => jsonBody(201, comment),
+          _ => jsonBody(200, {'items': <Object?>[], 'next_page': null}),
+        };
+      });
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: adapter,
+    );
+    container.read(appRouterProvider).go(AppRoutes.communityPageOf('club'));
+    await tester.pumpAndSettle();
+    final open = find.byKey(const ValueKey('page-comments:poll'));
+    await tester.ensureVisible(open);
+    expect(adapter.sent.where((request) => request.path == thread), isEmpty);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('No comments yet.'), findsOneWidget);
+    final draft = find.byKey(const Key('page-comment-draft'));
+    await tester.enterText(draft, 'Synthetic exact comment');
+    await tester.pumpAndSettle();
+    expect(adapter.sent.where((r) => r.path == thread).map((r) => r.method), [
+      'GET',
+    ]);
+    await tester.tap(find.byKey(const Key('page-comment-send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Comment posted.'), findsOneWidget);
+    expect(find.text('Synthetic exact comment'), findsOneWidget);
+    final calls = adapter.sent.where((r) => r.path == thread).toList();
+    expect(calls.map((r) => r.method), ['GET', 'POST']);
+    expect(calls.first.query['limit'], 20);
+    expect(calls.last.json['body'], 'Synthetic exact comment');
+    expect(calls.last.headers['Idempotency-Key'], isNotEmpty);
+    expect(calls.last.headers['Authorization'], isNotEmpty);
+  });
+
   testWidgets('subscription feed opens by choice and rechecks an exact card', (
     tester,
   ) async {

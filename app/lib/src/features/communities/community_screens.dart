@@ -10,6 +10,7 @@ import '../../core/api/api_client.dart' hide PhotoOutput;
 import '../../core/api/api_failure_message.dart';
 import '../../core/api/generated/panel_community_pages/models/community_page_output_cover.dart';
 import '../../core/api/mutation_keys.dart';
+import '../../core/auth/auth_session.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/photos/photo_image.dart';
 import '../../core/photos/photo_upload.dart';
@@ -20,6 +21,8 @@ import '../complaints/presentation/complaint_form.dart';
 import '../forum/forum_screens.dart';
 import '../profile/application/my_profile.dart';
 import 'club_catalog.dart';
+import 'page_comment_api.dart';
+import 'page_comment_thread.dart';
 import 'page_polls.dart';
 
 const communityPath = '/community-pages';
@@ -958,6 +961,78 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
     );
   }
 
+  Future<void> _openPageComments(
+    CommunityPageOutput page,
+    PagePostOutput post,
+  ) async {
+    final origin = ModalRoute.of(context);
+    final storage = ref.read(authStorageProvider);
+    final owner = storage.current?.sessionIdentity;
+    if (owner == null || origin?.isCurrent != true) return;
+    final pageProvider = _pageProvider(page.id);
+    final postsProvider = _postsProvider(page.id);
+
+    bool sourceIsCurrent() {
+      if (!mounted ||
+          origin?.isActive != true ||
+          widget.page.id != page.id ||
+          !identical(storage.current?.sessionIdentity, owner) ||
+          ref.read(authStatusProvider).value !=
+              AuthenticationStatus.authenticated) {
+        return false;
+      }
+      final latest = ref.read(pageProvider).asData?.value;
+      final posts = ref.read(postsProvider).asData?.value.items;
+      return latest?.id == page.id &&
+          latest?.commentPolicy == page.commentPolicy &&
+          posts?.any(
+                (item) =>
+                    item.id == post.id &&
+                    item.pageId == page.id &&
+                    item.status == PostStatus.published &&
+                    item.closed == post.closed,
+              ) ==
+              true;
+    }
+
+    if (!sourceIsCurrent()) return;
+    final scope = PageCommentScope(
+      pageId: page.id,
+      postId: post.id,
+      owner: owner,
+    );
+    final api = PageCommentApi(ref.read(campusApiProvider).communityPages);
+    final changes = StreamController<void>.broadcast();
+    void changed() {
+      if (!changes.isClosed) changes.add(null);
+    }
+
+    final identity = storage.sessionIdentityChanges.listen((_) => changed());
+    final auth = ref.listenManual(authStatusProvider, (_, _) => changed());
+    final pageWatch = ref.listenManual(pageProvider, (_, _) => changed());
+    final postsWatch = ref.listenManual(postsProvider, (_, _) => changed());
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => PageCommentThread(
+          scope: scope,
+          read: api.read,
+          write: api.write,
+          sourceIsCurrent: sourceIsCurrent,
+          sourceChanges: changes.stream,
+          labels: _pageCommentLabels(context.l10n),
+        ),
+      );
+    } finally {
+      auth.close();
+      pageWatch.close();
+      postsWatch.close();
+      await identity.cancel();
+      await changes.close();
+    }
+  }
+
   Widget _publicationCard(
     CommunityPageOutput page,
     PagePostOutput post,
@@ -1022,6 +1097,13 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
               ),
             Wrap(
               children: [
+                if (post.status == PostStatus.published)
+                  TextButton.icon(
+                    key: ValueKey('page-comments:${post.id}'),
+                    onPressed: () => _openPageComments(page, post),
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: Text(l.pageThreadTitle),
+                  ),
                 if (post.status == PostStatus.published)
                   ReportContentButton(
                     type: ComplaintTargetType.publication,
@@ -1456,3 +1538,25 @@ Future<List<String>> _pickPhotos(WidgetRef ref, int limit) async {
   }
   return ids;
 }
+
+PageCommentLabels _pageCommentLabels(AppLocalizations l) => (
+  title: l.pageThreadTitle,
+  close: l.pageThreadClose,
+  empty: l.pageThreadEmpty,
+  more: l.pageThreadMore,
+  refresh: l.pageThreadRefresh,
+  retry: l.errorRetry,
+  send: l.chatSend,
+  draft: l.pageThreadDraft,
+  reply: l.forumReply,
+  clearReply: l.pageThreadClearReply,
+  deleted: l.pageThreadDeleted,
+  hidden: l.forumHidden,
+  quoteUnavailable: l.forumQuoteUnavailable,
+  readOnly: l.pageThreadReadOnly,
+  loadFailed: l.pageThreadLoadFailed,
+  notAvailable: l.pageThreadUnavailable,
+  writeFailed: l.pageThreadWriteFailed,
+  uncertain: l.pageThreadUncertain,
+  posted: l.pageThreadPosted,
+);

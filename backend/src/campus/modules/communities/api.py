@@ -41,6 +41,7 @@ from campus.modules.communities.media import (
     photos,
     set_post_photos,
 )
+from campus.modules.communities.post_comments import router as post_comments_router
 from campus.modules.communities.service import (
     assign_editor,
     can_edit,
@@ -114,6 +115,7 @@ from campus.modules.university import Dormitory, Faculty
 
 router = api_router(prefix="/community-pages", tags=["Community pages"])
 admin_router = api_router(prefix="/community-pages", tags=["Panel community pages"])
+router.include_router(post_comments_router)
 
 
 ListLimit = Annotated[int, Query(ge=1, le=100)]

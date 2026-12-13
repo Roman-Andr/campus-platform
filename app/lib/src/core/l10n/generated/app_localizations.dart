@@ -14124,6 +14124,90 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Переслано'**
   String get chatForwardBadge;
+
+  /// Page discussion label: Comments
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарии'**
+  String get pageThreadTitle;
+
+  /// Page discussion label: Close
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get pageThreadClose;
+
+  /// Page discussion label: No comments yet.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментариев пока нет.'**
+  String get pageThreadEmpty;
+
+  /// Page discussion label: More comments
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё комментарии'**
+  String get pageThreadMore;
+
+  /// Page discussion label: Refresh
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить'**
+  String get pageThreadRefresh;
+
+  /// Page discussion label: Write a comment
+  ///
+  /// In ru, this message translates to:
+  /// **'Написать комментарий'**
+  String get pageThreadDraft;
+
+  /// Page discussion label: Cancel reply
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить ответ'**
+  String get pageThreadClearReply;
+
+  /// Page discussion label: Comment deleted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий удалён.'**
+  String get pageThreadDeleted;
+
+  /// Page discussion label: You can read comments but can’t post here.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь можно читать комментарии, но нельзя писать.'**
+  String get pageThreadReadOnly;
+
+  /// Page discussion label: Couldn’t load comments.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить комментарии.'**
+  String get pageThreadLoadFailed;
+
+  /// Page discussion label: Comments are unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарии недоступны.'**
+  String get pageThreadUnavailable;
+
+  /// Page discussion label: Couldn’t post the comment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось добавить комментарий.'**
+  String get pageThreadWriteFailed;
+
+  /// Page discussion label: The comment may already be posted. Check the thread before starting again.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возможно, комментарий уже опубликован. Проверьте ветку, прежде чем отправлять его снова.'**
+  String get pageThreadUncertain;
+
+  /// Page discussion label: Comment posted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий опубликован.'**
+  String get pageThreadPosted;
 }
 
 class _AppLocalizationsDelegate
