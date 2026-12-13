@@ -263,6 +263,8 @@ class _DraftFixture extends AssistantApi {
     List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
+    QuoteLocator? quote,
   }) async* {
     sentPrompt = text;
     sentConversation = conversationId;

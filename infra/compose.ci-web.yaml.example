@@ -1,0 +1,13 @@
+# Only the GitHub browser-smoke stand uses these listeners; deployment uses compose.yaml.
+services:
+  caddy:
+    command: [caddy, run, --config, /etc/caddy/CI.Caddyfile, --adapter, caddyfile]
+    environment:
+      CAMPUS_CI_HTTP_PORT: ${CAMPUS_CI_HTTP_PORT:?set CI HTTP port}
+      CAMPUS_CI_HTTPS_PORT: ${CAMPUS_CI_HTTPS_PORT:?set CI HTTPS port}
+    ports: !override
+      - "127.0.0.1:${CAMPUS_CI_HTTP_PORT}:${CAMPUS_CI_HTTP_PORT}"
+      - "127.0.0.1:${CAMPUS_CI_HTTPS_PORT}:${CAMPUS_CI_HTTPS_PORT}"
+      - "127.0.0.1:${CAMPUS_CI_HTTPS_PORT}:${CAMPUS_CI_HTTPS_PORT}/udp"
+    volumes:
+      - ./caddy/CI.Caddyfile:/etc/caddy/CI.Caddyfile:ro

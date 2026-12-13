@@ -19,24 +19,44 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.UUID
 
 class MainActivity : FlutterActivity() {
     private sealed interface IncomingShare {
         data class Text(val text: String) : IncomingShare
         data class Image(val source: AssistantSharePhoto.Source) : IncomingShare
+        data class Document(
+            val source: AssistantShareDocument.Source,
+            val offerId: String,
+            val expires: Long,
+        ) : IncomingShare
     }
 
     private val assistantShareInbox = AssistantShareInbox<IncomingShare>()
+    private data class DocumentOffer(val owner: String, val payload: IncomingShare.Document)
+    private var documentOffer: DocumentOffer? = null
+    private var documentExpiryWatchdog: Runnable? = null
+    private var documentExpiresAt: Long? = null
     private var shareOwner: String? = null
     private var shareForeground = false
     private var shareRead: PendingShareRead? = null
+    private var documentRead: PendingDocumentRead? = null
     private val shareHandler = Handler(Looper.getMainLooper())
 
     private class PendingShareRead(
         val owner: String,
         val deadline: AssistantShareReadDeadline<AssistantSharePhoto.Photo>,
     ) {
-        var worker: AssistantSharePhotoWorker.Ticket? = null
+        var worker: AssistantSharePhotoWorker.Ticket<AssistantSharePhoto.Photo>? = null
+        var watchdog: Runnable? = null
+    }
+
+    private class PendingDocumentRead(
+        val owner: String,
+        val offerId: String,
+        val deadline: AssistantShareReadDeadline<AssistantShareDocument.Bytes>,
+    ) {
+        var worker: AssistantSharePhotoWorker.Ticket<AssistantShareDocument.Bytes>? = null
         var watchdog: Runnable? = null
     }
     private var assistantShareChannel: MethodChannel? = null
@@ -53,7 +73,7 @@ class MainActivity : FlutterActivity() {
         val incoming = intent
         if (incoming != null && AssistantShareText.isShare(incoming)) {
             if (savedInstanceState == null) {
-                sharePayload(incoming)?.let { assistantShareInbox.offer(it, coldStart = true) }
+                sharePayload(incoming)?.let { offerAssistantShare(it, coldStart = true) }
             }
             setIntent(AssistantShareText.inertIntent(this))
         }
@@ -69,7 +89,12 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "activate" -> {
                         val owner = call.arguments as? String
-                        if (owner != shareOwner) cancelShareRead()
+                        if (owner != shareOwner) {
+                            cancelShareRead()
+                            // The inbox binds a cold offer to the first restored
+                            // account. Do not clear that pending offer here.
+                            if (documentOffer != null || documentRead != null) clearDocumentShare()
+                        }
                         shareOwner = owner
                         assistantShareInbox.activate(owner)
                         result.success(null)
@@ -77,12 +102,28 @@ class MainActivity : FlutterActivity() {
                     "invalidate" -> {
                         if (call.arguments == shareOwner) {
                             cancelShareRead()
+                            clearDocumentShare()
                             shareOwner = null
                             assistantShareInbox.activate(null)
                         }
                         result.success(null)
                     }
                     "take" -> takeAssistantShare(call, result)
+                    "readDocument" -> readAssistantDocument(call, result)
+                    "discardDocument" -> {
+                        val owner = call.argument<String>("owner")
+                        val id = call.argument<String>("documentOffer")
+                        val offer = documentOffer
+                        val read = documentRead
+                        if (owner != null && id != null && assistantShareInbox.owns(owner)) {
+                            if (offer?.owner == owner && offer.payload.offerId == id) {
+                                clearDocumentShare()
+                            } else if (read?.owner == owner && read.offerId == id) {
+                                cancelDocumentRead(read)
+                            }
+                        }
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -150,6 +191,7 @@ class MainActivity : FlutterActivity() {
         shareForeground = false
         shareOwner = null
         cancelShareRead()
+        clearDocumentShare()
         assistantShareInbox.clear()
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -167,11 +209,13 @@ class MainActivity : FlutterActivity() {
         dictation?.pause()
         shareForeground = false
         cancelShareRead()
+        clearDocumentShare()
         super.onPause()
     }
 
     override fun onStop() {
         cancelShareRead()
+        clearDocumentShare()
         dictation?.cancel()
         super.onStop()
     }
@@ -182,7 +226,7 @@ class MainActivity : FlutterActivity() {
             setIntent(inert)
             super.onNewIntent(inert)
             val shared = sharePayload(intent)
-            if (shared != null && assistantShareInbox.offer(shared, coldStart = false)) {
+            if (shared != null && offerAssistantShare(shared, coldStart = false)) {
                 assistantShareChannel?.invokeMethod("changed", null)
             }
             return
@@ -191,27 +235,89 @@ class MainActivity : FlutterActivity() {
         if (AndroidPushNotifications.acceptOpen(this, intent)) sendPushEvent("changed")
     }
 
-    private fun sharePayload(intent: Intent): IncomingShare? =
-        AssistantShareText.extract(intent)?.let { IncomingShare.Text(it) }
+    private fun clearDocumentShare() {
+        assistantShareInbox.discardIf { it is IncomingShare.Document }
+        documentOffer = null
+        cancelDocumentRead()
+        documentExpiryWatchdog?.let { shareHandler.removeCallbacks(it) }
+        documentExpiryWatchdog = null
+        documentExpiresAt = null
+    }
+
+    private fun offerAssistantShare(payload: IncomingShare, coldStart: Boolean): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (documentExpiresAt?.let { now >= it } == true) clearDocumentShare()
+        // An opaque ID already shown in a review card remains valid until
+        // redeemed, explicitly cleared, or expired; never swap its source.
+        if (payload is IncomingShare.Document && (documentOffer != null || documentRead != null)) {
+            return false
+        }
+        if (!assistantShareInbox.offer(payload, coldStart)) return false
+        if (payload is IncomingShare.Document) {
+            documentExpiryWatchdog?.let { shareHandler.removeCallbacks(it) }
+            // The watchdog captures only the opaque ID, never the grant URI.
+            val id = payload.offerId
+            val expired = Runnable {
+                assistantShareInbox.discardIf { it is IncomingShare.Document && it.offerId == id }
+                if (documentOffer?.payload?.offerId == id) documentOffer = null
+                documentRead?.takeIf { it.offerId == id }?.let(::timeoutDocumentRead)
+                documentExpiryWatchdog = null
+                documentExpiresAt = null
+                assistantShareChannel?.invokeMethod("documentExpired", id)
+            }
+            documentExpiryWatchdog = expired
+            documentExpiresAt = payload.expires
+            shareHandler.postDelayed(
+                expired, (payload.expires - now).coerceAtLeast(0),
+            )
+        }
+        return true
+    }
+
+    private fun sharePayload(intent: Intent): IncomingShare? {
+        if (AssistantShareDocument.isTransfer(intent)) {
+            val source = AssistantShareDocument.extract(intent) ?: return null
+            return IncomingShare.Document(
+                source, UUID.randomUUID().toString(),
+                SystemClock.elapsedRealtime() + DOCUMENT_OFFER_TTL_MS,
+            )
+        }
+        return AssistantShareText.extract(intent)?.let { IncomingShare.Text(it) }
             ?: AssistantSharePhoto.extract(intent)?.let { IncomingShare.Image(it) }
+    }
 
     private fun takeAssistantShare(call: MethodCall, result: MethodChannel.Result) {
         val owner = (call.arguments as? String) ?: call.argument<String>("owner")
-        if (!shareForeground || owner == null || shareRead != null) {
+        if (!shareForeground || owner == null || shareRead != null || documentRead != null) {
             result.success(null)
             return
         }
         when (val payload = assistantShareInbox.take(owner)) {
             null -> result.success(null)
             is IncomingShare.Text -> result.success(payload.text)
+            is IncomingShare.Document -> {
+                if (SystemClock.elapsedRealtime() >= payload.expires) {
+                    result.success(null)
+                } else {
+                    documentOffer = DocumentOffer(owner, payload)
+                    result.success(mapOf(
+                        "documentOffer" to payload.offerId,
+                        "mime" to payload.source.declaredType,
+                    ))
+                }
+            }
             is IncomingShare.Image -> {
                 val max = call.argument<Int>("maxPhotoBytes") ?: 0
                 val expires = SystemClock.elapsedRealtime() + SHARE_READ_TIMEOUT_MS
                 val read = PendingShareRead(
                     owner,
-                    AssistantShareReadDeadline(expires) { photo ->
-                        result.success(photo?.let { mapOf("mime" to it.mime, "bytes" to it.bytes) })
-                    },
+                    AssistantShareReadDeadline(
+                        expires,
+                        { photo ->
+                            result.success(photo?.let { mapOf("mime" to it.mime, "bytes" to it.bytes) })
+                        },
+                        { result.error("assistant_share_timeout", null, null) },
+                    ),
                 )
                 shareRead = read
                 read.worker = AssistantSharePhotoWorker.start(
@@ -223,25 +329,116 @@ class MainActivity : FlutterActivity() {
                     result.error("assistant_share_busy", null, null)
                     return
                 }
-                val watchdog = Runnable { cancelShareRead(read) }
+                val watchdog = Runnable {
+                    if (shareRead === read) {
+                        finishShareRead(read, null)
+                        read.worker?.let(AssistantSharePhotoWorker::cancel)
+                    }
+                }
                 read.watchdog = watchdog
                 shareHandler.postDelayed(watchdog, SHARE_READ_TIMEOUT_MS)
             }
         }
     }
 
-    private fun finishShareRead(read: PendingShareRead, photo: AssistantSharePhoto.Photo?) {
-        if (shareRead !== read) return
-        shareRead = null
+    private fun readAssistantDocument(call: MethodCall, result: MethodChannel.Result) {
+        val owner = call.argument<String>("owner")
+        val offer = documentOffer
+        val id = call.argument<String>("documentOffer")
+        val max = call.argument<Int>("maxBytes") ?: 0
+        val now = SystemClock.elapsedRealtime()
+        if (!shareForeground || owner == null || id == null || max <= 0 ||
+            !assistantShareInbox.owns(owner) || offer?.owner != owner ||
+            offer.payload.offerId != id || documentRead != null
+        ) {
+            result.success(null)
+            return
+        }
+        val expires = minOf(offer.payload.expires, now + SHARE_READ_TIMEOUT_MS)
+        if (now >= expires) {
+            clearDocumentShare()
+            result.success(null)
+            return
+        }
+        val read = PendingDocumentRead(
+            owner, id,
+            AssistantShareReadDeadline(
+                expires,
+                { document ->
+                    result.success(document?.let { mapOf("mime" to it.mime, "bytes" to it.value) })
+                },
+                { result.error("assistant_share_timeout", null, null) },
+            ),
+        )
+        documentRead = read
+        documentOffer = null
+        val application = applicationContext
+        val source = offer.payload.source
+        read.worker = AssistantSharePhotoWorker.start(
+            { ticket -> AssistantShareDocument.read(application, source, max, ticket) },
+            { document -> finishDocumentRead(read, document) },
+        )
+        if (read.worker == null) {
+            documentRead = null
+            documentOffer = offer // A busy lane has not consumed the grant.
+            result.error("assistant_share_busy", null, null)
+            return
+        }
+        val watchdog = Runnable { timeoutDocumentRead(read) }
+        read.watchdog = watchdog
+        shareHandler.postDelayed(watchdog, (expires - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+    }
+
+    private fun finishDocumentRead(
+        read: PendingDocumentRead,
+        bytes: AssistantShareDocument.Bytes?,
+        canceled: Boolean = false,
+    ) {
+        if (documentRead !== read) return
+        documentRead = null
         read.watchdog?.let { shareHandler.removeCallbacks(it) }
-        val visible = shareForeground && assistantShareInbox.owns(read.owner)
-        read.deadline.finish(if (visible) photo else null, SystemClock.elapsedRealtime())
+        documentExpiryWatchdog?.let { shareHandler.removeCallbacks(it) }
+        documentExpiryWatchdog = null
+        documentExpiresAt = null
+        if (canceled || !shareForeground || !assistantShareInbox.owns(read.owner)) {
+            read.deadline.cancel()
+        } else {
+            read.deadline.finish(bytes, SystemClock.elapsedRealtime())
+        }
         if (shareForeground) assistantShareChannel?.invokeMethod("changed", null)
     }
 
-    private fun cancelShareRead(read: PendingShareRead? = shareRead) {
-        if (read == null || shareRead !== read) return
-        finishShareRead(read, null)
+    private fun cancelDocumentRead(read: PendingDocumentRead? = documentRead) {
+        if (read == null || documentRead !== read) return
+        finishDocumentRead(read, null, canceled = true)
+        read.worker?.let(AssistantSharePhotoWorker::cancel)
+    }
+
+    private fun timeoutDocumentRead(read: PendingDocumentRead) {
+        if (documentRead !== read) return
+        finishDocumentRead(read, null)
+        read.worker?.let(AssistantSharePhotoWorker::cancel)
+    }
+
+    private fun finishShareRead(
+        read: PendingShareRead,
+        photo: AssistantSharePhoto.Photo?,
+        canceled: Boolean = false,
+    ) {
+        if (shareRead !== read) return
+        shareRead = null
+        read.watchdog?.let { shareHandler.removeCallbacks(it) }
+        if (canceled || !shareForeground || !assistantShareInbox.owns(read.owner)) {
+            read.deadline.cancel()
+        } else {
+            read.deadline.finish(photo, SystemClock.elapsedRealtime())
+        }
+        if (shareForeground) assistantShareChannel?.invokeMethod("changed", null)
+    }
+
+    private fun cancelShareRead() {
+        val read = shareRead ?: return
+        finishShareRead(read, null, canceled = true)
         read.worker?.let(AssistantSharePhotoWorker::cancel)
     }
 
@@ -310,6 +507,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val SHARE_READ_TIMEOUT_MS = 8_000L
+        const val DOCUMENT_OFFER_TTL_MS = 60_000L
         const val PUSH_PERMISSION = 276
     }
 }

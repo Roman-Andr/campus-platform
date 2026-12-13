@@ -11,6 +11,15 @@ final assistantApiProvider = Provider<AssistantApi>(
   (ref) => AssistantApi(ref.watch(campusApiProvider).assistant),
 );
 
+const assistantGiveawayPhotoDraftOperation = 'create_giveaway_photo_draft';
+const assistantHelpPhotoDraftOperation = 'create_help_photo_draft';
+
+String? assistantPhotoDraftKind(String operation) => switch (operation) {
+  assistantGiveawayPhotoDraftOperation => 'giveaway',
+  assistantHelpPhotoDraftOperation => 'help',
+  _ => null,
+};
+
 class AssistantApi {
   const AssistantApi(this._client);
 
@@ -44,7 +53,49 @@ class AssistantApi {
     String? conversationId,
   }) {
     final options = Options(headers: {idempotencyKeyHeader: key});
+    if (decision == AssistantDecision.confirm &&
+        (card.operation == 'attach_assistant_photo' ||
+            assistantPhotoDraftKind(card.operation) != null)) {
+      final photoId = card.parameters.photoId;
+      if (photoId == null || conversationId == null) {
+        throw StateError('Photo preview or conversation is missing');
+      }
+      final body = AttachmentApproval(
+        conversationId: conversationId,
+        photoId: photoId,
+      );
+      return switch (card.operation) {
+        assistantHelpPhotoDraftOperation =>
+          _client.confirmAssistantHelpPhotoDraft(
+            actionId: card.id,
+            body: body,
+            options: options,
+            cancelToken: cancel,
+          ),
+        assistantGiveawayPhotoDraftOperation =>
+          _client.confirmAssistantPhotoDraft(
+            actionId: card.id,
+            body: body,
+            options: options,
+            cancelToken: cancel,
+          ),
+        _ => _client.confirmAssistantPhoto(
+          actionId: card.id,
+          body: body,
+          options: options,
+          cancelToken: cancel,
+        ),
+      };
+    }
     return switch (decision) {
+      AssistantDecision.confirm
+          when card.operation == 'edit_own_listing_gallery' =>
+        _client.confirmAssistantGalleryEdit(
+          actionId: card.id,
+          options: options,
+          conversationId: conversationId,
+          cancelToken: cancel,
+        ),
       AssistantDecision.confirm when card.parameters.listingEdit != null =>
         _client.confirmAssistantListingEdit(
           actionId: card.id,
@@ -81,6 +132,8 @@ class AssistantApi {
     List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
+    QuoteLocator? quote,
   }) async* {
     final frames = _client.sendAssistantMessage(
       conversationId: conversationId,
@@ -88,6 +141,8 @@ class AssistantApi {
         text: text,
         context: context,
         photoIds: photoIds.isEmpty ? null : photoIds,
+        documentExcerpt: documentExcerpt,
+        quote: quote,
         reusedPhotoIds: reusedPhotoIds.isEmpty ? null : reusedPhotoIds,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})

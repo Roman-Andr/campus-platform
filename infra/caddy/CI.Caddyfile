@@ -1,0 +1,6 @@
+{
+	http_port {$CAMPUS_CI_HTTP_PORT}
+	https_port {$CAMPUS_CI_HTTPS_PORT}
+}
+
+import Caddyfile

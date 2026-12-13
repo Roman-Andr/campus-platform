@@ -12,6 +12,20 @@ void main() {
   const perm = 'Asia/Yekaterinburg';
   final moscow = cityLocation('Europe/Moscow');
 
+  test('the UTC fallback resolves without an IANA database alias', () {
+    expect(
+      cityTimeToUtc(
+        timezone: 'UTC',
+        year: 2026,
+        month: 12,
+        day: 13,
+        hour: 9,
+        minute: 20,
+      ),
+      DateTime.utc(2026, 12, 13, 9, 20),
+    );
+  });
+
   test('Perm 18:00 is 13:00 UTC on a Moscow device', () {
     final instant = cityTimeToUtc(
       timezone: perm,

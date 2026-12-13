@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/data/assistant_conversation_api.dart';
@@ -35,6 +36,38 @@ const _exchange = {
 };
 
 void main() {
+  test(
+    'typed branch request carries only source, anchor and an optional title',
+    () async {
+      final adapter = FakeHttpAdapter()
+        ..reply(201, {
+          'id': 'branch-1',
+          'created_at': '2026-12-12T10:00:00Z',
+          'title': 'Independent draft',
+          'is_default': false,
+        });
+      final dio = Dio()..httpClientAdapter = adapter;
+      addTearDown(() => dio.close(force: true));
+      final api = AssistantConversationApi(CampusApi(dio).assistant);
+      final branch = await api.branch(
+        conversationId: 'thread-1',
+        turnId: 'exchange-1',
+        title: 'Independent draft',
+        key: 'branch-retry-test',
+        cancel: CancelToken(),
+      );
+      expect(branch.id, 'branch-1');
+      final request = adapter.sent.single;
+      expect(request.method, 'POST');
+      expect(request.path, endsWith('/conversations/thread-1/branches'));
+      expect(request.json, {
+        'turn_id': 'exchange-1',
+        'title': 'Independent draft',
+      });
+      expect(request.headers[idempotencyKeyHeader], 'branch-retry-test');
+    },
+  );
+
   test(
     'threads every assistant request but preserves the legacy default',
     () async {
@@ -205,6 +238,15 @@ class _ConversationsFixture implements AssistantConversationApi {
   @override
   Future<AssistantConversationOutput> create(String key, CancelToken cancel) =>
       throw UnimplementedError();
+
+  @override
+  Future<AssistantConversationOutput> branch({
+    required String conversationId,
+    required String turnId,
+    required String key,
+    required CancelToken cancel,
+    String? title,
+  }) => throw StateError('Branching is not enabled in this UI.');
 
   @override
   Future<void> delete(String id, String key, CancelToken cancel) =>

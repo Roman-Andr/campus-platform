@@ -580,6 +580,12 @@
   "@listingExtended": {},
   "listingCancel": "Cancel listing",
   "@listingCancel": {"description": "Owner action that cancels a listing."},
+  "helpDraftDiscard": "Discard private draft",
+  "@helpDraftDiscard": {},
+  "helpDraftDiscardTitle": "Discard this private draft?",
+  "@helpDraftDiscardTitle": {},
+  "helpDraftDiscardBody": "The draft and its listing photos will be removed. It will not be published.",
+  "@helpDraftDiscardBody": {},
   "listingCancelTitle": "Cancel the listing?",
   "@listingCancelTitle": {"description": "Title of the cancellation dialog."},
   "listingCancelBody": "The listing will close and accepted requests and reservations will be cancelled.",
@@ -3513,6 +3519,62 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantGalleryBefore": "Before",
+  "@assistantGalleryBefore": {
+    "description": "Assistant listing gallery: Before"
+  },
+  "assistantGalleryAfter": "After",
+  "@assistantGalleryAfter": {
+    "description": "Assistant listing gallery: After"
+  },
+  "assistantGalleryUnavailable": "Photos unavailable or changed. Ask for a new gallery preview.",
+  "@assistantGalleryUnavailable": {
+    "description": "Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview."
+  },
+  "assistantGalleryChoose": "Choose photos",
+  "@assistantGalleryChoose": {
+    "description": "Assistant listing gallery: Choose photos"
+  },
+  "assistantGalleryApply": "Apply gallery changes",
+  "@assistantGalleryApply": {
+    "description": "Assistant listing gallery: Apply gallery changes"
+  },
+  "assistantGalleryEmpty": "No attached photos",
+  "@assistantGalleryEmpty": {
+    "description": "Assistant listing gallery: No attached photos"
+  },
+  "assistantGalleryCover": "Cover",
+  "@assistantGalleryCover": {
+    "description": "Assistant listing gallery: Cover"
+  },
+  "assistantGallerySelectionHelp": "Choose a cover, reorder, or detach photos. Nothing changes until you confirm.",
+  "@assistantGallerySelectionHelp": {
+    "description": "Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm."
+  },
+  "assistantGallerySetCover": "Set as cover",
+  "@assistantGallerySetCover": {
+    "description": "Assistant listing gallery: Set as cover"
+  },
+  "assistantGalleryMoveUp": "Move up",
+  "@assistantGalleryMoveUp": {
+    "description": "Assistant listing gallery: Move up"
+  },
+  "assistantGalleryMoveDown": "Move down",
+  "@assistantGalleryMoveDown": {
+    "description": "Assistant listing gallery: Move down"
+  },
+  "assistantGalleryDetach": "Detach from listing",
+  "@assistantGalleryDetach": {
+    "description": "Assistant listing gallery: Detach from listing"
+  },
+  "assistantGalleryReset": "Reset choices",
+  "@assistantGalleryReset": {
+    "description": "Assistant listing gallery: Reset choices"
+  },
+  "assistantGalleryReview": "Review gallery changes",
+  "@assistantGalleryReview": {
+    "description": "Assistant listing gallery: Review gallery changes"
+  },
   "assistantShareReview": "Review the shared text before adding it to the draft.",
   "@assistantShareReview": {
     "description": "Android text share draft review"
@@ -3537,6 +3599,8 @@
   "@assistantShareNoPhotoSlot": {},
   "assistantSharePhotoBusy": "Could not read the shared photo. You can choose it again using Attach photo.",
   "@assistantSharePhotoBusy": {},
+  "assistantShareDocumentUnavailable": "Could not read the shared document. You can choose it again using Choose a document.",
+  "@assistantShareDocumentUnavailable": {},
   "assistantPinLimit": "Unpin a message in this conversation before pinning another one.",
   "@assistantPinLimit": {},
   "assistantPinnedMessages": "Pinned messages",
@@ -3603,6 +3667,16 @@
   "@assistantPhotoUploading": {},
   "assistantPhotoFailed": "Could not upload the photos. Try sending again or remove the file.",
   "@assistantPhotoFailed": {},
+  "assistantPhotoAttaching": "Attaching the photo…",
+  "@assistantPhotoAttaching": {},
+  "assistantPhotoCreatePrivateDraft": "Create private draft",
+  "@assistantPhotoCreatePrivateDraft": {"description": "Photo assignment to a private assistant Giveaway draft."},
+  "assistantPhotoOpenPrivateDraft": "Open private draft",
+  "@assistantPhotoOpenPrivateDraft": {"description": "Photo assignment to a private assistant Giveaway draft."},
+  "assistantPhotoDraftUnavailable": "This private draft is no longer available.",
+  "@assistantPhotoDraftUnavailable": {"description": "Photo assignment to a private assistant Giveaway draft."},
+  "assistantPhotoCheckStatus": "Check status",
+  "@assistantPhotoCheckStatus": {},
   "assistantPrompt": "Message the assistant",
   "@assistantPrompt": {},
   "assistantDictationStart": "Dictate on device",
@@ -3631,6 +3705,46 @@
   "@assistantContextUnavailable": {"description": "Assistant context attachment control."},
   "assistantContextRemove": "Remove attached card",
   "@assistantContextRemove": {"description": "Assistant context attachment control."},
+  "assistantQuotePick": "Quote from this reply",
+  "@assistantQuotePick": {},
+  "assistantQuoteHelp": "Select up to 400 characters from one fragment. Attaching only adds it to your draft.",
+  "@assistantQuoteHelp": {},
+  "assistantQuoteAttach": "Attach quote",
+  "@assistantQuoteAttach": {},
+  "assistantQuoteRemove": "Remove quote",
+  "@assistantQuoteRemove": {},
+  "assistantQuoteUnavailable": "This reply has no available quote fragments.",
+  "@assistantQuoteUnavailable": {},
+  "assistantDocumentChoose": "Choose a document",
+  "@assistantDocumentChoose": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentTypes": "Documents (PDF, DOCX, TXT)",
+  "@assistantDocumentTypes": {"description": "Native file-picker filter name for the three accepted document formats."},
+  "assistantDocumentTooLarge": "The document is too large to preview.",
+  "@assistantDocumentTooLarge": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentNoText": "No readable text. Some scanned PDFs have no text layer.",
+  "@assistantDocumentNoText": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUploadDisclosure": "Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.",
+  "@assistantDocumentUploadDisclosure": {"description": "Explain server processing before opening the document file picker."},
+  "assistantDocumentPrivacy": "The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.",
+  "@assistantDocumentPrivacy": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentPage": "Page {number}",
+  "@assistantDocumentPage": {"description": "Assistant document preview or attachment control.", "placeholders": {"number": {"type": "int"}}},
+  "assistantDocumentSelectPage": "Include this page",
+  "@assistantDocumentSelectPage": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentPreview": "Document text preview",
+  "@assistantDocumentPreview": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUseSelection": "Use highlighted text",
+  "@assistantDocumentUseSelection": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUsePreview": "Use this whole text",
+  "@assistantDocumentUsePreview": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentSelected": "Text that will be attached",
+  "@assistantDocumentSelected": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentExcerptTooLong": "The selection is too long. Choose a smaller excerpt.",
+  "@assistantDocumentExcerptTooLong": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentAttachSelection": "Attach selected text",
+  "@assistantDocumentAttachSelection": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentRemove": "Remove document excerpt",
+  "@assistantDocumentRemove": {"description": "Assistant document preview or attachment control."},
   "assistantEmpty": "Ask the assistant a question to start.",
   "@assistantEmpty": {},
   "assistantStarterEvents": "What's happening on campus today?",
@@ -3732,6 +3846,14 @@
   "@assistantBookmarkSaved": {},
   "assistantBookmarksEarlier": "Earlier bookmarks",
   "@assistantBookmarksEarlier": {},
+  "assistantBranch": "Branch from this message",
+  "@assistantBranch": {},
+  "assistantBranchHelp": "The new private chat copies available text up to this message, without photos or actions. Nothing is sent to the AI.",
+  "@assistantBranchHelp": {},
+  "assistantBranchTitle": "New chat name (optional)",
+  "@assistantBranchTitle": {},
+  "assistantBranchCreate": "Create branch",
+  "@assistantBranchCreate": {},
   "assistantSavedPhotos": "Photos in this conversation",
   "@assistantSavedPhotos": {},
   "assistantAttachmentsEmpty": "There are no saved photos in this conversation.",
@@ -4310,6 +4432,7 @@
   "@telegramSignInUnavailable": {
     "description": "Error when Telegram sign-in is disabled."
   },
+  "foodReplacementLifetime": "New food availability (minutes)",
   "foodLifetime": "Food availability (minutes)",
   "foodLifetimeLimit": "Default and maximum: {minutes} min",
   "@foodLifetimeLimit": {"placeholders": {"minutes": {"type": "int"}}},
@@ -4428,6 +4551,15 @@
   "communityCover": "Choose cover",
   "communityReplaceCover": "Replace cover",
   "communityPosts": "Posts",
+  "personalPageTitle": "Personal page",
+  "pageCommentPolicy": "Who can comment",
+  "pageMorePosts": "Load more posts",
+  "pageEveryone": "Everyone",
+  "pageSubscribers": "Subscribers",
+  "pageNobody": "Nobody",
+  "pageCloseComments": "Close comments",
+  "pageOpenComments": "Reopen comments",
+  "pageUnavailable": "This page is unavailable.",
   "communityNoPosts": "No posts yet",
   "communityListings": "Club listings",
   "communityNoListings": "No active club listings",

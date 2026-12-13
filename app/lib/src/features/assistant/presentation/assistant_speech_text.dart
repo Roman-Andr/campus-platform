@@ -133,12 +133,12 @@ final _htmlBlock = RegExp(
 );
 final _htmlTag = RegExp(r'</?[a-z][^<>]*>', caseSensitive: false);
 final _address = RegExp(
-  r'''(?:(?:https?|ftp|file|content|s3)://|(?:data|blob|mailto):|\bwww\.|(?://|%2f%2f)(?=[a-z\d\[]))[^\s<>"'`]+''',
+  r'''(?:(?:https?|ftp|file|content|s3)://|\b(?:data|blob|mailto):|\bwww\.|(?://|%2f%2f)(?=[a-z\d\[]))[^\s<>"`]+''',
   caseSensitive: false,
 );
 // Scan each token once instead of retrying a greedy URL pattern at every
 // slash in a long model-generated line.
-final _addressToken = RegExp(r'''[^\s<>"'`]+''');
+final _addressToken = RegExp(r'''[^\s<>"`]+''');
 final _relativePathStart = RegExp(r'/|%2f', caseSensitive: false);
 final _queryStart = RegExp(r'\?|%3f', caseSensitive: false);
 final _signedQuery = RegExp(

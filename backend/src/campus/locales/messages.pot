@@ -213,6 +213,9 @@ msgstr ""
 msgid "Ask again to propose more actions."
 msgstr ""
 
+msgid "Ask for a new gallery preview before applying changes."
+msgstr ""
+
 msgid "Ask for a new proposal or open the listing to see current options."
 msgstr ""
 
@@ -323,6 +326,9 @@ msgstr ""
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr ""
 
+msgid "Choose a PDF, DOCX or UTF-8 TXT file."
+msgstr ""
+
 msgid "Choose a campus city."
 msgstr ""
 
@@ -339,6 +345,9 @@ msgid "Choose a future deadline within the configured food lifetime."
 msgstr ""
 
 msgid "Choose a listing category."
+msgstr ""
+
+msgid "Choose a new order using only the photos shown in this preview."
 msgstr ""
 
 msgid "Choose a published version of the community rules."
@@ -358,6 +367,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
+msgstr ""
+
+msgid "Choose photos yourself, then confirm the displayed gallery."
 msgstr ""
 
 msgid "Client version missing"
@@ -470,6 +482,9 @@ msgstr ""
 msgid "Document photos are forbidden"
 msgstr ""
 
+msgid "Document preview is temporarily unavailable."
+msgstr ""
+
 msgid "Document storage is temporarily unavailable."
 msgstr ""
 
@@ -480,6 +495,9 @@ msgid "E-mail address not found"
 msgstr ""
 
 msgid "E-mail domain does not match address kind"
+msgstr ""
+
+msgid "Edit my listing photos"
 msgstr ""
 
 msgid "Edit my listing"
@@ -610,7 +628,16 @@ msgstr ""
 msgid "The official Campus sources disagree. Check the excerpts before relying on them."
 msgstr ""
 
+msgid "The gallery has changed"
+msgstr ""
+
+msgid "The gallery selection is already locked."
+msgstr ""
+
 msgid "The upload is missing, expired or has changed."
+msgstr ""
+
+msgid "There are no editable photos in this listing."
 msgstr ""
 
 msgid "This listing cannot be edited here."
@@ -644,6 +671,11 @@ msgid "Interaction already confirmed"
 msgstr ""
 
 msgid "Internal error"
+msgstr ""
+
+msgid ""
+"In official reference mode, the selected excerpt was not sent to the "
+"model."
 msgstr ""
 
 msgid "Invalid Telegram launch data"
@@ -877,6 +909,9 @@ msgid "No-show marking is closed"
 msgstr ""
 
 msgid "Not enough units left."
+msgstr ""
+
+msgid "No readable text could be extracted within the document preview limits."
 msgstr ""
 
 msgid "Not found"
@@ -1387,6 +1422,9 @@ msgid "The event time or location has changed."
 msgstr ""
 
 msgid "The evidence photo could not be retrieved. Try again later."
+msgstr ""
+
+msgid "The file is too large to preview."
 msgstr ""
 
 msgid "The food offer expired and the reservation was cancelled."
@@ -2235,8 +2273,34 @@ msgstr ""
 msgid "Help in exchange for points: {minutes} min"
 msgstr ""
 
+msgid "Attach this photo"
+msgstr ""
+
+msgid "People who can see this listing will be able to see this photo."
+msgstr ""
+
+msgid "The photo could not be attached"
+msgstr ""
+
+msgid "Reopen the listing before trying again."
+msgstr ""
+
+msgid "Choose a photo to attach"
+msgstr ""
+
+msgid "Send just the photo you want to attach and name its listing."
+
 msgid "This conversation has reached the pinned message limit."
 msgstr ""
 
 msgid "Unpin a message before pinning another one."
+msgstr ""
+
+msgid "Create a private giveaway draft with this photo"
+msgstr ""
+
+msgid "Create a private help request draft with this photo"
+msgstr ""
+
+msgid "Only you can see this draft. Edit and publish it separately."
 msgstr ""

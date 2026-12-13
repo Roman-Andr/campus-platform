@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'assistant_share_document.dart';
 import 'assistant_share_image.dart';
 
 const _maxShareCodeUnits = 8000;
@@ -8,12 +9,20 @@ const _maxShareCodeUnits = 8000;
 /// or a saved user draft. A token refresh preserves the generation; signing
 /// out and signing back in (even to the same account) starts a different one.
 class AssistantSharedDraft {
-  const AssistantSharedDraft(this.owner, this.text) : image = null;
-  const AssistantSharedDraft.photo(this.owner, this.image) : text = '';
+  const AssistantSharedDraft(this.owner, this.text)
+    : image = null,
+      document = null;
+  const AssistantSharedDraft.photo(this.owner, this.image)
+    : text = '',
+      document = null;
+  const AssistantSharedDraft.document(this.owner, this.document)
+    : text = '',
+      image = null;
 
   final Object owner;
   final String text;
   final AssistantSharedImage? image;
+  final AssistantSharedDocumentOffer? document;
 }
 
 final assistantSharedDraftProvider =
@@ -42,6 +51,23 @@ class AssistantSharedInbox extends Notifier<AssistantSharedDraft?> {
     if (state != null) return false;
     state = AssistantSharedDraft.photo(owner, image);
     return true;
+  }
+
+  bool offerDocument(Object owner, AssistantSharedDocumentOffer document) {
+    discardOther(owner);
+    if (state != null) return false;
+    state = AssistantSharedDraft.document(owner, document);
+    return true;
+  }
+
+  void discardDocument(Object? owner, {String? id}) {
+    final current = state;
+    final document = current?.document;
+    if (document != null &&
+        identical(current?.owner, owner) &&
+        (id == null || document.id == id)) {
+      state = null;
+    }
   }
 
   void discardOther(Object? owner) {

@@ -5,14 +5,21 @@ from uuid import UUID
 
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
+from sqlalchemy.orm import raiseload
 
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.web import DbSession, ProblemError
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.identity import ProfiledUser, lock_affiliation_user
+from campus.modules.identity import (
+    ProfiledUser,
+    User,
+    contact_block_exists,
+    lock_affiliation_user,
+    serialize_contact_pair,
+)
 from campus.modules.listings.api import (
     InteractionOutput,
     ItemInput,
@@ -25,7 +32,6 @@ from campus.modules.listings.api import (
     expiry_deadline,
     publication_quota,
     router,
-    user_for,
 )
 from campus.modules.listings.models import (
     RIDE_KIND,
@@ -41,17 +47,20 @@ from campus.modules.listings.models import (
     WaitlistStatus,
 )
 from campus.modules.listings.service import (
+    AREA_KINDS,
     CONFLICT,
     EVENT_CAPACITY_CONFLICT,
     EVENT_CONDITIONS_CHANGED,
     FORBIDDEN,
     STALE,
+    ListingAccess,
     active_waitlist,
+    append_waitlist_entry,
     claim_offer,
-    ensure_can_respond,
     event_offers,
     expire_offer,
     join_waitlist,
+    listing_access,
     locked,
     mark_conditions_changed,
     offer_next,
@@ -205,42 +214,69 @@ async def publish_scheduled_listing(
     return ListingOutput.model_validate(listing)
 
 
-@router.post("/{listing_id}/signup")
-async def signup_event(
-    listing_id: UUID,
-    data: SignupInput,
-    request: Request,
-    session: DbSession,
-    principal: ProfiledUser,
-) -> SignupOutput:
-    # Every writer of places locks this aggregate before checking its counter.
-    listing = await locked(session, listing_id)
-    user = await user_for(session, principal)
-    check_participant(listing, user)
-    await ensure_can_respond(session, user.id, listing.author_id)
-    if not await visible(session, listing, user, read_only=False):
-        raise ProblemError(NOT_FOUND)
-    require_live(listing)
-    if (
-        listing.kind not in SIGNUP_KINDS
-        or listing.event_starts_at is None
-        or listing.event_starts_at <= clock.now()
-    ):
-        raise ProblemError(CONFLICT)
-    existing = await session.scalar(
-        select(Interaction).where(
-            Interaction.listing_id == listing.id,
-            Interaction.participant_id == user.id,
-            Interaction.status == InteractionStatus.ACCEPTED,
-        )
+async def _lock_signup(
+    session: DbSession, listing_id: UUID, user_id: UUID
+) -> tuple[Listing, User, bool]:
+    """Read signup state *after* locking the listing and the contact pair.
+
+    A SELECT FOR UPDATE can wait for a winner and still use the snapshot
+    from before that winner committed in its subqueries. Keep the checks
+    in a separate statement, with one fresh snapshot for all of them.
+    """
+    listing = await session.scalar(
+        select(Listing)
+        .options(raiseload("*"))
+        .where(Listing.id == listing_id)
+        .with_for_update(of=Listing)
     )
-    if existing is not None:
-        return SignupOutput(
-            result="registered",
-            interaction=InteractionOutput.model_validate(existing),
-            remaining_places=listing.remaining_places or 0,
+    if listing is None:
+        raise ProblemError(NOT_FOUND)
+    await serialize_contact_pair(session, user_id, listing.author_id)
+    interaction = select(Interaction.id).where(
+        Interaction.listing_id == listing.id,
+        Interaction.participant_id == user_id,
+        Interaction.status.in_((InteractionStatus.PENDING, InteractionStatus.ACCEPTED)),
+    )
+    queue = select(WaitlistEntry.id).where(
+        WaitlistEntry.listing_id == listing.id,
+        WaitlistEntry.status.in_((WaitlistStatus.WAITING, WaitlistStatus.OFFERED)),
+    )
+    # With no free seats, other users' waiting entries cannot be promoted.
+    # Outstanding offers must still be reconciled, including expired ones.
+    if not listing.remaining_places:
+        queue = queue.where(
+            or_(
+                WaitlistEntry.participant_id == user_id,
+                WaitlistEntry.status == WaitlistStatus.OFFERED,
+            )
         )
-    settings: Settings = request.app.state.settings
+    user, blocked, reconcile = (
+        await session.execute(
+            select(
+                User,
+                contact_block_exists(user_id, listing.author_id),
+                or_(interaction.exists(), queue.exists()),
+            ).where(User.id == user_id)
+        )
+    ).one()
+    check_participant(listing, user)
+    if blocked:
+        raise ProblemError(NOT_FOUND)
+    access = (
+        await listing_access(session, user, member_only=True)
+        if listing.visibility in AREA_KINDS
+        else ListingAccess({}, False)
+    )
+    if not await visible(session, listing, user, access, read_only=False):
+        raise ProblemError(NOT_FOUND)
+    return listing, user, reconcile
+
+
+async def _refresh_event_offers(
+    session: DbSession, listing: Listing, settings: Settings
+) -> list[WaitlistEntry]:
+    if listing.event_starts_at is None:
+        raise ProblemError(CONFLICT)
     # Catch up under the same aggregate lock if the scheduler has not yet
     # processed an expired offer. Signup still returns one of its three results.
     for offered in await event_offers(session, listing):
@@ -266,8 +302,47 @@ async def signup_event(
             offer_timeout=settings.listing_offer_timeout,
             open_all_before=settings.listing_open_to_all_before,
         )
-    entry = await active_waitlist(session, listing.id, user.id)
-    offers = await event_offers(session, listing)
+    return await event_offers(session, listing)
+
+
+@router.post("/{listing_id}/signup")
+async def signup_event(
+    listing_id: UUID,
+    data: SignupInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> SignupOutput:
+    listing, user, reconcile = await _lock_signup(
+        session, listing_id, principal.user_id
+    )
+    require_live(listing)
+    if (
+        listing.kind not in SIGNUP_KINDS
+        or listing.event_starts_at is None
+        or listing.event_starts_at <= clock.now()
+    ):
+        raise ProblemError(CONFLICT)
+    settings: Settings = request.app.state.settings
+    if reconcile:
+        existing = await session.scalar(
+            select(Interaction).where(
+                Interaction.listing_id == listing.id,
+                Interaction.participant_id == user.id,
+                Interaction.status == InteractionStatus.ACCEPTED,
+            )
+        )
+        if existing is not None:
+            return SignupOutput(
+                result="registered",
+                interaction=InteractionOutput.model_validate(existing),
+                remaining_places=listing.remaining_places or 0,
+            )
+        offers = await _refresh_event_offers(session, listing, settings)
+        entry = await active_waitlist(session, listing.id, user.id)
+    else:
+        offers = []
+        entry = None
     if entry is not None and entry.status == WaitlistStatus.OFFERED:
         interaction = await claim_offer(session, listing, user, settings, entry=entry)
     elif (listing.remaining_places or 0) > len(offers):
@@ -281,7 +356,14 @@ async def signup_event(
     else:
         await require_trust_threshold(session, listing, user.id)
         if data.join_queue and entry is None:
-            entry = await join_waitlist(session, listing, user)
+            if reconcile:
+                entry = await join_waitlist(session, listing, user)
+            else:
+                # Participation, queue and capacity were checked together
+                # under the listing lock. Only the clock can have advanced.
+                if listing.event_starts_at <= clock.now():
+                    raise ProblemError(CONFLICT)
+                entry = await append_waitlist_entry(session, listing, user)
         return SignupOutput(
             result="queued" if entry else "full",
             remaining_places=listing.remaining_places or 0,
