@@ -5993,6 +5993,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantContextRemove => 'Remove attached card';
 
   @override
+  String get assistantDocumentChoose => 'Choose a document';
+
+  @override
+  String get assistantDocumentTypes => 'Documents (PDF, DOCX, TXT)';
+
+  @override
+  String get assistantDocumentTooLarge =>
+      'The document is too large to preview.';
+
+  @override
+  String get assistantDocumentNoText =>
+      'No readable text. Some scanned PDFs have no text layer.';
+
+  @override
+  String get assistantDocumentUploadDisclosure =>
+      'Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.';
+
+  @override
+  String get assistantDocumentPrivacy =>
+      'The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.';
+
+  @override
+  String assistantDocumentPage(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String get assistantDocumentSelectPage => 'Include this page';
+
+  @override
+  String get assistantDocumentPreview => 'Document text preview';
+
+  @override
+  String get assistantDocumentUseSelection => 'Use highlighted text';
+
+  @override
+  String get assistantDocumentUsePreview => 'Use this whole text';
+
+  @override
+  String get assistantDocumentSelected => 'Text that will be attached';
+
+  @override
+  String get assistantDocumentExcerptTooLong =>
+      'The selection is too long. Choose a smaller excerpt.';
+
+  @override
+  String get assistantDocumentAttachSelection => 'Attach selected text';
+
+  @override
+  String get assistantDocumentRemove => 'Remove document excerpt';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override

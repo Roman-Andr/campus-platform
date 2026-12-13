@@ -527,6 +527,7 @@ class _AssistantFixture implements AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
   }) {
     if (prompts.isNotEmpty) {
       unawaited(_updates.close());
