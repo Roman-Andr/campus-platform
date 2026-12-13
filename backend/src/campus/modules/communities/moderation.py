@@ -10,7 +10,7 @@ from campus.core.audit import AuditRecord
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.communities.service import get_page
+from campus.modules.communities.service import moderation_page, reader_page
 from campus.modules.identity import User
 from campus.modules.listings import ModerationObligation
 from campus.modules.moderation import (
@@ -65,7 +65,7 @@ class PublicationTarget(ComplaintTarget):
             )
         if post.status != PostStatus.PUBLISHED or post.page_id is None:
             raise ProblemError(NOT_FOUND)
-        return target_info(post, await get_page(session, post.page_id))
+        return target_info(post, await reader_page(session, post.page_id, reporter.id))
 
     async def moderation_target(
         self, session: AsyncSession, target_id: UUID
@@ -74,7 +74,7 @@ class PublicationTarget(ComplaintTarget):
         if post.forum_section_id is not None:
             return target_info(post, await get_section(session, post.forum_section_id))
         assert post.page_id is not None  # noqa: S101 - post placement constraint
-        return target_info(post, await get_page(session, post.page_id))
+        return target_info(post, await moderation_page(session, post.page_id))
 
     async def hide(
         self, session: AsyncSession, target_id: UUID, actor_id: UUID | None, reason: str

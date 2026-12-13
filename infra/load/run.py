@@ -19,6 +19,7 @@ import gevent
 import psutil
 from gevent.event import Event
 from gevent.pool import Pool
+from geventhttpclient.client import HTTPClientPool
 from locust.contrib.fasthttp import FastHttpSession
 from locust.env import Environment
 from monitor import (
@@ -32,6 +33,7 @@ from plan import (
     BURST_THRESHOLD,
     DELIVERY_THRESHOLD,
     GAP_SECONDS,
+    MAX_SCHEDULER_LAG,
     READS,
     RESULTS,
     Load,
@@ -40,6 +42,8 @@ from plan import (
 from realtime import OnlinePeers
 
 HTTP_TIMEOUT = 8
+READ_CONCURRENCY = 256
+WRITE_CONCURRENCY = 64
 MAX_BURST_START_SPREAD = 0.25
 API = "/api/v1"
 
@@ -66,6 +70,15 @@ class Trial:
         self.prometheus = os.environ["LOAD_PROMETHEUS_URL"]
         self.actors = list(self.manifest["reads"])
         self.clients = {}
+        # Reuse the HTTP connections opened during socket setup. A separate
+        # pool per student churns connections when select() cannot poll high
+        # file descriptors alongside 1,500 WebSockets. Auth stays per session.
+        self.transport = HTTPClientPool(
+            concurrency=READ_CONCURRENCY + WRITE_CONCURRENCY,
+            insecure=False,
+            connection_timeout=HTTP_TIMEOUT,
+            network_timeout=HTTP_TIMEOUT,
+        )
         self.stats = Environment()
         self.stats.events.request.add_listener(self.on_request)
         self.phase = "setup"
@@ -104,6 +117,7 @@ class Trial:
                 self.api + API,
                 self.stats.events.request,
                 None,
+                client_pool=self.transport,
                 insecure=False,
                 connection_timeout=HTTP_TIMEOUT,
                 network_timeout=HTTP_TIMEOUT,
@@ -127,6 +141,15 @@ class Trial:
             catch_response=True,
             **kwargs,
         )
+
+    def close_http(self):
+        if self.transport is not None:
+            self.transport.close()
+            self.transport = None
+        else:
+            for client in self.clients.values():
+                client.client.close()
+        self.clients.clear()
 
     def read(self, index):
         operation = READS[index % len(READS)]
@@ -194,10 +217,11 @@ class Trial:
         for index in range(duration * rate):
             due = start + index / rate
             gevent.sleep(max(0, due - monotonic()))
-            pool.spawn(self.dispatch, operation, offset + index)
-            self.lag = max(self.lag, monotonic() - due)
+            pool.spawn(self.dispatch, operation, offset + index, due)
 
-    def dispatch(self, operation, index):
+    def dispatch(self, operation, index, due):
+        # Include the time waiting for the new greenlet to actually run.
+        self.lag = max(self.lag, monotonic() - due)
         try:
             operation(index)
         except Exception as error:  # noqa: BLE001 - retain sanitized trial evidence
@@ -219,7 +243,7 @@ class Trial:
         first_sample = len(self.generator)
         self.lag = 0
         monitor = gevent.spawn(self.collect)
-        pools = [Pool(256), Pool(64)]
+        pools = [Pool(READ_CONCURRENCY), Pool(WRITE_CONCURRENCY)]
         start = monotonic()
         start_wall = time()
         try:
@@ -398,7 +422,7 @@ class Trial:
             and timing["search-ru"]
             and timing["search-en"]
         )
-        if not check_rates or window["scheduler_lag_max_seconds"] > 0.25:
+        if not check_rates or window["scheduler_lag_max_seconds"] > MAX_SCHEDULER_LAG:
             self.errors.append(
                 "the generator did not sustain the configured request schedule"
             )
@@ -453,6 +477,9 @@ class Trial:
         after = snapshot(self.exporters, self.output, "after")
         self.summarize(window, before, after)
         self.online.close()
+        # Each contender must warm and retain its own connection before
+        # the burst barrier, even if it also took part in steady traffic.
+        self.close_http()
         self.burst()
         metrics = prom_range(self.prometheus, window["start"], window["end"])
         save(self.output / "prometheus.json", metrics)
@@ -536,6 +563,7 @@ def main():
             trial.errors.append(f"trial aborted: {type(error).__name__}")
         finally:
             trial.online.close()
+            trial.close_http()
     trial.summary["errors"] = sorted(set(trial.errors))
     trial.summary["threshold_misses"] = sorted(set(trial.threshold_misses))
     save(args.output / "generator.json", trial.summary)

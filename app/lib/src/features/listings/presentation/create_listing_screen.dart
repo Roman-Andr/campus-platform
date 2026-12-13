@@ -167,6 +167,10 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     final String value => Audience.fromJson(value),
     _ => widget.initial?.audience ?? Audience.students,
   };
+  late DateTime? _foodExpiresAt = switch (_restored['foodExpiresAt']) {
+    final String value => DateTime.parse(value),
+    _ => null,
+  };
   late final _foodLifetime = TextEditingController(
     text: _restored['foodLifetime'] as String?,
   );
@@ -218,6 +222,8 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     'audience': _audience.toJson(),
     'categoryId': _categoryId,
     'foodLifetime': _foodLifetime.text,
+    if (_foodExpiresAt != null)
+      'foodExpiresAt': _foodExpiresAt!.toIso8601String(),
     'trustMinimum': _trust.minimum.text,
     'trustNoShows': _trust.noUncontestedNoShows,
     'listingId': _submission.listingId,
@@ -456,7 +462,11 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
             audience: _effectiveAudience(profile),
             categoryId: _categoryId,
             foodExpiresAt: !draft && maxFoodMinutes != null
-                ? foodDeadline(_foodLifetime.text, maxFoodMinutes)
+                ? foodDeadline(
+                    _foodLifetime.text,
+                    maxFoodMinutes,
+                    original: _foodExpiresAt,
+                  )
                 : null,
             draft: draft,
           );
@@ -850,7 +860,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                       if (kind != _kind &&
                           _foodLifetimeLimit(categories.value) != null) {
                         _categoryId = null;
-                        _foodLifetime.clear();
+                        _resetFoodLifetime();
                       }
                       _kind = kind;
                     }),
@@ -904,6 +914,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                     const SizedBox(height: CampusSpace.md),
                     FoodPublicationFields(
                       lifetime: _foodLifetime,
+                      original: _foodExpiresAt,
                       maxMinutes: maxMinutes,
                       publishing: () => !_validatingDraft,
                       enabled: !_locked,
@@ -1014,6 +1025,11 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       ? context.l10n.signInNameRequired
       : null;
 
+  void _resetFoodLifetime() {
+    _foodExpiresAt = null;
+    _foodLifetime.clear();
+  }
+
   int? _foodLifetimeLimit(List<CategoryOutput>? categories) =>
       _kind == 'giveaway'
       ? categories
@@ -1065,7 +1081,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       onChanged: _locked
           ? null
           : (value) => setState(() {
-              if (value != _categoryId) _foodLifetime.clear();
+              if (value != _categoryId) _resetFoodLifetime();
               _categoryId = value;
             }),
     );

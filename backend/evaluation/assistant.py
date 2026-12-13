@@ -14,6 +14,7 @@ from pathlib import Path
 from statistics import median, quantiles
 from time import monotonic
 from typing import Any
+from uuid import UUID
 
 import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict, Field
@@ -66,6 +67,7 @@ from campus.modules.ai.read_tools import (
 from campus.modules.ai.reference_grounding import (
     REFERENCE_READ,
     ReferenceEvidence,
+    ReferenceTargets,
     uses_official_reference,
 )
 
@@ -255,7 +257,11 @@ class FixtureTools:
             case "search_official_reference":
                 return {
                     "items": [
-                        row
+                        {
+                            key: value
+                            for key, value in row.items()
+                            if key != "document_id"
+                        }
                         for row in self.suite.official_reference
                         if search_terms(args["q"]) & search_terms(row["title"])
                     ]
@@ -388,6 +394,17 @@ class FixtureTools:
                 ):
                     return args
         return None
+
+    def reference_evidence(self, retained: dict[str, Any]) -> ReferenceEvidence:
+        targets = ReferenceTargets.from_retained(retained)
+        ids = set(targets.ids)
+        return targets.resolve(
+            {
+                key: (UUID(row["document_id"]), row["text"])
+                for row in self.suite.official_reference
+                if (key := UUID(row["id"])) in ids
+            }
+        )
 
     def tool_function(
         self, name: str, trace: Trace, *, read: bool
@@ -616,7 +633,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
             and [call.tool for call in trace.calls] == [REFERENCE_READ]
             else None
         )
-        evidence = ReferenceEvidence.from_retained(result or {})
+        evidence = fixture.reference_evidence(result or {})
         answer, _ = evidence.answer(trace.text, settings.default_locale)
         trace.fragments[:] = [answer]
         trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)

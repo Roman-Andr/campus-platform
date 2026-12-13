@@ -5999,6 +5999,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantContextRemove => 'Remove attached card';
 
   @override
+  String get assistantQuotePick => 'Quote from this reply';
+
+  @override
+  String get assistantQuoteHelp =>
+      'Select up to 400 characters from one fragment. Attaching only adds it to your draft.';
+
+  @override
+  String get assistantQuoteAttach => 'Attach quote';
+
+  @override
+  String get assistantQuoteRemove => 'Remove quote';
+
+  @override
+  String get assistantQuoteUnavailable =>
+      'This reply has no available quote fragments.';
+
+  @override
   String get assistantDocumentChoose => 'Choose a document';
 
   @override
@@ -6947,6 +6964,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Telegram sign-in is unavailable. Use your email code.';
 
   @override
+  String get foodReplacementLifetime => 'New food availability (minutes)';
+
+  @override
   String get foodLifetime => 'Food availability (minutes)';
 
   @override
@@ -7151,6 +7171,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPosts => 'Posts';
+
+  @override
+  String get personalPageTitle => 'Personal page';
+
+  @override
+  String get pageCommentPolicy => 'Who can comment';
+
+  @override
+  String get pageMorePosts => 'Load more posts';
+
+  @override
+  String get pageEveryone => 'Everyone';
+
+  @override
+  String get pageSubscribers => 'Subscribers';
+
+  @override
+  String get pageNobody => 'Nobody';
+
+  @override
+  String get pageCloseComments => 'Close comments';
+
+  @override
+  String get pageOpenComments => 'Reopen comments';
+
+  @override
+  String get pageUnavailable => 'This page is unavailable.';
 
   @override
   String get communityNoPosts => 'No posts yet';
