@@ -1,4 +1,4 @@
-"""Bounded read-only Media/Links projection for retained ordinary chats.
+"""Bounded read-only Media/Links/Files projection for retained ordinary chats.
 
 Mounted below the existing authenticated ordinary-chat prefix.
 """
@@ -7,25 +7,27 @@ import hashlib
 import hmac
 from collections import defaultdict
 from typing import Annotated, Literal
+from unicodedata import normalize
 from uuid import UUID
 
 from fastapi import Query, Request, Response
-from pydantic import BaseModel
-from sqlalchemy import Exists, select
+from pydantic import BaseModel, Field
+from sqlalchemy import ColumnElement, Exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.config import Settings
 from campus.core.web import CurrentUser, DbSession, Page, PageQuery, api_router
 from campus.core.web.pagination import INVALID_CURSOR, PageParams, cursor_key
 from campus.core.web.problems import ProblemError
+from campus.modules.chat.documents import ChatDocumentOutput
 from campus.modules.chat.models import Chat, ChatMember, ChatMessageHistory
 from campus.modules.chat.service import CHAT_SEARCH_INVALID, require_membership
 from campus.modules.chat.shared_links import display_chat_links
-from campus.modules.files import File
+from campus.modules.files import CHAT_DOCUMENT, File
 
 router = api_router(tags=["Chats"])
 
-type SharedSection = Literal["media", "links"]
+type SharedSection = Literal["media", "links", "files"]
 _MAX_SCAN = 100
 _MAX_SEQUENCE = (1 << 63) - 1
 _MAX_SEQUENCE_DIGITS = len(str(_MAX_SEQUENCE))
@@ -38,6 +40,7 @@ class ChatSharedMessage(BaseModel):
     sequence: int
     photo_ids: list[UUID]
     link_labels: list[str]
+    documents: list[ChatDocumentOutput] = Field(default_factory=list)
 
 
 def _window_token(key: bytes, context: str, upper: int) -> str:
@@ -75,6 +78,60 @@ def _member(chat_id: UUID, user_id: UUID) -> Exists:
     )
 
 
+async def _shared_documents(
+    session: AsyncSession,
+    chat_id: UUID,
+    filters: tuple[ColumnElement[bool], ...],
+    needle: str,
+) -> list[ChatSharedMessage]:
+    history = ChatMessageHistory
+    rows = await session.execute(
+        select(
+            history.id,
+            history.sequence,
+            File.id,
+            File.document_name,
+            File.document_media_type,
+            File.size,
+        )
+        .select_from(history)
+        .join(File, (File.message_id == history.id) & (File.chat_id == chat_id))
+        .where(
+            *filters,
+            File.purpose == CHAT_DOCUMENT,
+            File.status == "ready",
+            File.message_position.is_not(None),
+        )
+        .order_by(
+            history.sequence.desc(), history.id.desc(), File.message_position, File.id
+        )
+    )
+    documents: dict[tuple[UUID, int], list[ChatDocumentOutput]] = defaultdict(list)
+    for message_id, sequence, document_id, name, media_type, size in rows:
+        if (
+            name is None
+            or media_type is None
+            or needle not in normalize("NFC", name.casefold())
+        ):
+            continue
+        documents[message_id, sequence].append(
+            ChatDocumentOutput(
+                id=document_id, name=name, media_type=media_type, size_bytes=size
+            )
+        )
+    return [
+        ChatSharedMessage(
+            chat_id=chat_id,
+            message_id=message_id,
+            sequence=sequence,
+            photo_ids=[],
+            link_labels=[],
+            documents=entries,
+        )
+        for (message_id, sequence), entries in documents.items()
+    ]
+
+
 async def shared_page(  # noqa: PLR0913 - scope, section, and paging
     session: AsyncSession,
     settings: Settings,
@@ -92,6 +149,8 @@ async def shared_page(  # noqa: PLR0913 - scope, section, and paging
             max_length=settings.chat_search_query_max_length,
         )
     needle = q.strip().casefold()
+    if section == "files":
+        needle = normalize("NFC", needle)
     query_digest = hashlib.sha256(needle.encode()).hexdigest()
     key = cursor_key(settings)
     context = f"chat-shared-v1:{user_id}:{chat_id}:{section}:{query_digest}"
@@ -132,7 +191,7 @@ async def shared_page(  # noqa: PLR0913 - scope, section, and paging
                         link_labels=list(labels),
                     )
                 )
-    else:
+    elif section == "media":
         media = await session.execute(
             select(history.id, history.sequence, history.text, File.id)
             .select_from(history)
@@ -166,6 +225,8 @@ async def shared_page(  # noqa: PLR0913 - scope, section, and paging
             )
             for (message_id, sequence), ids in photos.items()
         )
+    else:
+        items = await _shared_documents(session, chat_id, filters, needle)
     if not items:
         # If a leave wins between the initial gate and reading the bounded
         # range, the data predicate suppresses rows; report the same 404.
@@ -187,13 +248,16 @@ async def list_chat_shared(  # noqa: PLR0913, PLR0917 - paging and authenticated
     *,
     page: PageQuery,
     q: Annotated[
-        str, Query(description="Search media captions or displayed links.")
+        str,
+        Query(
+            description="Search media captions, displayed links or attached filenames."
+        ),
     ] = "",
 ) -> Page[ChatSharedMessage]:
-    """List current chat media or inert URL text by source message.
+    """List current chat media, inert URL text or file metadata by source message.
 
     Items may be empty despite a continuation when no row in that scan
-    window matched. Files and external previews are not included.
+    window matched. File bytes and external previews are not included.
     """
     response.headers["Cache-Control"] = "private, no-store"
     return await shared_page(

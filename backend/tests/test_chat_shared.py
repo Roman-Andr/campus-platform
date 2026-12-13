@@ -211,6 +211,7 @@ async def test_mounted_shared_route_access_headers_and_response(chat_auth: Any) 
                 "sequence": sent.json()["sequence"],
                 "photo_ids": [],
                 "link_labels": ["https://links.invalid/one"],
+                "documents": [],
             }
         ],
         "next_page": None,
@@ -219,6 +220,6 @@ async def test_mounted_shared_route_access_headers_and_response(chat_auth: Any) 
     assert denied.status_code == 404, denied.text
     assert denied.json()["code"] == "chat_not_found"
     hidden_section = await alice.auth.client.get(
-        f"{ROOT}/{chat_id}/shared/files", headers=bearer(alice)
+        f"{ROOT}/{chat_id}/shared/unknown", headers=bearer(alice)
     )
     assert hidden_section.status_code == 422, hidden_section.text
