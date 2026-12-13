@@ -57,7 +57,7 @@ final class ChatQueueProvider
   ChatQueue create() => ChatQueue();
 }
 
-String _$chatQueueHash() => r'9414bbd921bb52e112865bea3358f6c939b0bbdf';
+String _$chatQueueHash() => r'de372277f3584cc8bc2b4d2f739fcfd82f09f263';
 
 /// Sends queued messages one at a time, in local send order per chat.
 ///
