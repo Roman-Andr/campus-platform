@@ -91,8 +91,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _prompt;
   AssistantGeneration? _generation;
   CancelToken? _uploadCancel;
-  ({String prompt, String answer, bool canEdit, String? previousId})?
-  _interrupted;
+  ({String prompt, String answer, bool canEdit})? _interrupted;
   bool _generationAllowsEdit = false;
   int? _limit;
   bool _busy = false;
@@ -187,21 +186,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       setState(() {
         _historyOwner = owner;
         if (cursor == null) {
-          final stopped = _interrupted;
-          // History is newest first and omits request keys. Only consider
-          // turns ahead of the last one visible when the user stopped.
-          if (anchor == null &&
-              stopped != null &&
-              page.items
-                  .takeWhile((item) => item.id != stopped.previousId)
-                  .any(
-                    (item) =>
-                        item.prompt == stopped.prompt &&
-                        item.answer.startsWith(stopped.answer),
-                  )) {
-            _interrupted = null;
-            _sendKeys = MutationKeys();
-          }
+          // History does not identify the request that produced each turn.
+          // Keep the interrupted draft and its retry key until a send receipt
+          // identifies the completed exchange, or the user clears the draft.
           _anchor = anchor;
           _exchanges.clear();
           _resolvedActions.clear();
@@ -799,7 +786,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           prompt: prompt,
           answer: _reply.toString(),
           canEdit: _generationAllowsEdit,
-          previousId: _exchanges.firstOrNull?.id,
         );
         _prompt = null;
       });

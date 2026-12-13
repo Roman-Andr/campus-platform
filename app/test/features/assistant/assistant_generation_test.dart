@@ -198,51 +198,60 @@ void main() {
     expect(_draft(tester), 'New prompt');
   });
 
-  testWidgets('refresh reconciles only a new saved turn before done', (
-    tester,
-  ) async {
-    final app = _Harness()
-      ..history = {
+  for (final partial in ['', 'Completed']) {
+    testWidgets('refresh retains a stopped request despite a matching turn '
+        '(${partial.isEmpty ? 'no delta' : 'same prefix'})', (tester) async {
+      final app = _Harness()
+        ..history = {
+          ..._history,
+          'items': [_saved('old')],
+        };
+      await app.mount(tester);
+      await _enter(tester, 'Question');
+      await _submit(tester, app);
+      final key = app.sends.single.headers['Idempotency-Key'];
+      if (partial.isNotEmpty) {
+        app.attempts.single.delta(partial);
+        await tester.pump();
+        await tester.pump();
+      }
+      await tester.tap(_stop);
+      await tester.pumpAndSettle();
+
+      // A newer turn with the same prompt and answer prefix can belong to a
+      // different request (for example from a second tab). Nor is the saved
+      // response for our own request proof until its actual receipt.
+      app.history = {
         ..._history,
-        'items': [_saved('old')],
+        'items': [
+          {..._saved('other-tab'), 'answer': 'Completed in another tab'},
+          {..._saved('saved'), 'answer': 'Completed answer saved'},
+          _saved('old'),
+        ],
       };
-    await app.mount(tester);
-    await _enter(tester, 'Question');
-    await _submit(tester, app);
-    app.attempts.single.delta('Completed');
-    await tester.pump();
-    await tester.pump();
-    await tester.tap(_stop);
-    await tester.pumpAndSettle();
-    Future<void> refresh() async {
       unawaited(
         tester
             .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
             .show(),
       );
       await tester.pumpAndSettle();
-    }
+      expect(find.textContaining('Response stopped'), findsOneWidget);
+      expect(find.text('Completed in another tab'), findsOneWidget);
+      expect(find.text('Completed answer saved'), findsOneWidget);
 
-    await refresh();
-    expect(find.textContaining('Response stopped'), findsOneWidget);
-    app.history = {
-      ..._history,
-      'items': [_saved('new'), _saved('old')],
-    };
-    await refresh();
-    expect(find.textContaining('Response stopped'), findsNothing);
-    expect(find.text('Completed answer'), findsNWidgets(2));
-    expect(find.text('Question'), findsNWidgets(2));
-    await tester.tap(_edit);
-    await tester.pump();
-    await _submit(tester, app);
-    expect(
-      app.sends.last.headers['Idempotency-Key'],
-      isNot(app.sends.first.headers['Idempotency-Key']),
-    );
-    app.attempts.last.finish('another', 'Question');
-    await tester.pumpAndSettle();
-  });
+      await tester.ensureVisible(_edit);
+      await tester.tap(_edit);
+      await tester.pump();
+      expect(_draft(tester), 'Question');
+      await _submit(tester, app);
+      expect(app.sends.last.headers['Idempotency-Key'], key);
+      app.attempts.last.finish('saved', 'Question');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Response stopped'), findsNothing);
+      expect(find.text('Completed answer saved'), findsOneWidget);
+      expect(find.text('Completed in another tab'), findsOneWidget);
+    });
+  }
 
   testWidgets(
     'pin jump bypasses a long stopped reply and restores it on return',
