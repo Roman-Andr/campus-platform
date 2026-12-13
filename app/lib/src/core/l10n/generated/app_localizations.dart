@@ -4874,6 +4874,78 @@ abstract class AppLocalizations {
   /// **'Сообщение не отправлено. Попробуйте ещё раз.'**
   String get chatFailureUnexpected;
 
+  /// Заголовок окна медиа, файлов и ссылок текущего чата.
+  ///
+  /// In ru, this message translates to:
+  /// **'Общие вложения'**
+  String get chatSharedTitle;
+
+  /// Вкладка общих фотографий.
+  ///
+  /// In ru, this message translates to:
+  /// **'Медиа'**
+  String get chatSharedMedia;
+
+  /// Вкладка ссылок из сообщений.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ссылки'**
+  String get chatSharedLinks;
+
+  /// Подсказка поля поиска.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по общим вложениям'**
+  String get chatSharedSearch;
+
+  /// Нет совпадений в текущем диапазоне сообщений, но можно продолжить.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этих сообщениях совпадений нет. Можно проверить более ранние.'**
+  String get chatSharedEmptyWindow;
+
+  /// Нет совпадений и больше нечего проверять.
+  ///
+  /// In ru, this message translates to:
+  /// **'Общие вложения не найдены.'**
+  String get chatSharedEmpty;
+
+  /// Диалог или сообщение больше недоступны.
+  ///
+  /// In ru, this message translates to:
+  /// **'Общие вложения больше недоступны.'**
+  String get chatSharedUnavailable;
+
+  /// Подсказка после ошибки загрузки списка.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновите список или выполните поиск.'**
+  String get chatSharedRefreshHint;
+
+  /// Открыть точное исходное сообщение.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть исходное сообщение'**
+  String get chatSharedOpenSource;
+
+  /// Посмотреть более ранние сообщения.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё'**
+  String get chatSharedMore;
+
+  /// Закрыть окно общих вложений.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get chatSharedClose;
+
+  /// Число доступных фотографий в исходном сообщении.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото: {count}'**
+  String chatSharedPhotos(int count);
+
   /// Заголовок экрана поиска по сообщениям.
   ///
   /// In ru, this message translates to:
@@ -4885,6 +4957,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Слово или фраза'**
   String get chatSearchHint;
+
+  /// Вкладка файлов из сообщений текущего чата.
+  ///
+  /// In ru, this message translates to:
+  /// **'Файлы'**
+  String get chatSharedFiles;
+
+  /// Подсказка поиска по имени файла в текущем чате.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по имени файла'**
+  String get chatSharedFileSearch;
 
   /// Очищает запрос и результаты поиска по диалогам.
   ///

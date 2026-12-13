@@ -258,6 +258,7 @@ class ConversationHeader extends StatelessWidget
     this.onOpenContext,
     this.onMembers,
     this.onNotifications,
+    this.onSharedContent,
     this.privacyAction,
     this.summarySettings,
     super.key,
@@ -271,6 +272,7 @@ class ConversationHeader extends StatelessWidget
   final VoidCallback? onOpenContext;
   final VoidCallback? onMembers;
   final VoidCallback? onNotifications;
+  final VoidCallback? onSharedContent;
   final Widget? privacyAction;
   final Widget? summarySettings;
 
@@ -281,35 +283,48 @@ class ConversationHeader extends StatelessWidget
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final heading = Row(
-      children: [
-        ExcludeSemantics(
-          child: group
-              ? const CircleAvatar(child: Icon(Icons.groups_outlined))
-              : CampusAvatar(label: title),
-        ),
-        const SizedBox(width: CampusSpace.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                maxLines: subtitle == null ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
+    final heading = LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep the action targets and the readable title before decoration.
+        final minTextWidth = MediaQuery.textScalerOf(context)
+            .scale(CampusGeometry.target);
+        final showAvatar =
+            onSharedContent == null ||
+            constraints.maxWidth >=
+                CampusGeometry.target + CampusSpace.sm + minTextWidth;
+        return Row(
+          children: [
+            if (showAvatar) ...[
+              ExcludeSemantics(
+                child: group
+                    ? const CircleAvatar(child: Icon(Icons.groups_outlined))
+                    : CampusAvatar(label: title),
               ),
-              if (subtitle case final label?)
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
-                ),
+              const SizedBox(width: CampusSpace.sm),
             ],
-          ),
-        ),
-      ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: subtitle == null ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle case final label?)
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
     return AppBar(
       leading: leading,
@@ -341,6 +356,13 @@ class ConversationHeader extends StatelessWidget
             tooltip: l10n.notificationSettingsChatTitle,
             onPressed: onNotifications,
             icon: const Icon(Icons.notifications_outlined),
+          ),
+        if (onSharedContent != null)
+          IconButton(
+            key: const Key('chat-shared-open'),
+            tooltip: l10n.chatSharedTitle,
+            icon: const Icon(Icons.perm_media_outlined),
+            onPressed: onSharedContent,
           ),
         ?summarySettings,
         ?privacyAction,
