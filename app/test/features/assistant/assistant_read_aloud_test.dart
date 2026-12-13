@@ -167,6 +167,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(() => _messenger.setMockMethodCallHandler(_channel, null));
 
+  for (final locale in ['en', 'ru']) {
+    test('speech keeps metadata and omits data URIs ($locale)', () {
+      final label = locale == 'ru' ? 'Данные' : 'Data';
+      final spoken = assistantSpeechChunks(
+        '$label metadata:42 data:text/plain,private',
+        lookupAppLocalizations(Locale(locale)),
+      );
+      expect(spoken, ['$label metadata:42']);
+    });
+  }
+
   test('local speech projection drops URLs, HTML and raw TeX or code', () {
     final en = lookupAppLocalizations(const Locale('en'));
     final spoken = assistantSpeechChunks(_visibleAnswer, en)!.join(' ');
