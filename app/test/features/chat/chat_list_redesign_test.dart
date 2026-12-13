@@ -15,6 +15,7 @@ import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/domain/chat.dart';
 import 'package:campus/src/features/chat/presentation/chat_row.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
+import 'package:campus/src/features/chat/presentation/conversation_view.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:file_selector/file_selector.dart' show XFile;
 import 'package:flutter/rendering.dart';
@@ -452,6 +453,54 @@ void main() {
     );
   }
 
+  testWidgets('shared media leaves the organiser title room at 200%', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    var opened = 0;
+    const title = 'Workshop';
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          appBar: ConversationHeader(
+            leading: const BackButton(),
+            title: title,
+            subtitle: 'Event',
+            height: 112,
+            group: true,
+            onMembers: () {},
+            onNotifications: () {},
+            onSharedContent: () => opened++,
+            summarySettings: IconButton(
+              tooltip: 'Summary settings',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final shared = find.byKey(const Key('chat-shared-open'));
+    expect(tester.getSize(find.text(title)).width, greaterThanOrEqualTo(48));
+    expect(find.byType(CircleAvatar), findsNothing);
+    expect(
+      find.byKey(const Key('chat-group-members')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Summary settings').hitTestable(), findsOneWidget);
+    expect(shared.hitTestable(), findsOneWidget);
+    await tester.tap(shared);
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (id, kind, theme) in [
     (testChatId, 'personal', ThemeMode.dark),
     (groupId, 'group', ThemeMode.light),
@@ -603,13 +652,14 @@ void main() {
       final input = find.byKey(const Key('chat-input'));
       final send = find.byKey(const Key('chat-send'));
       final attach = find.byKey(const Key('chat-attach'));
+      final shared = find.byKey(const Key('chat-shared-open'));
       final inputHint = id == testChatId
           ? l10n.chatInputHint
           : l10n.chatGroupInputHint;
 
       void expectUsable(double visibleBottom) {
         expect(tester.takeException(), isNull);
-        for (final control in [messages, input, send, attach]) {
+        for (final control in [messages, input, send, attach, shared]) {
           expect(control.hitTestable(), findsOneWidget);
           expect(
             tester.getBottomLeft(control).dy,

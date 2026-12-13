@@ -283,35 +283,48 @@ class ConversationHeader extends StatelessWidget
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final heading = Row(
-      children: [
-        ExcludeSemantics(
-          child: group
-              ? const CircleAvatar(child: Icon(Icons.groups_outlined))
-              : CampusAvatar(label: title),
-        ),
-        const SizedBox(width: CampusSpace.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                maxLines: subtitle == null ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
+    final heading = LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep the action targets and the readable title before decoration.
+        final minTextWidth = MediaQuery.textScalerOf(context)
+            .scale(CampusGeometry.target);
+        final showAvatar =
+            onSharedContent == null ||
+            constraints.maxWidth >=
+                CampusGeometry.target + CampusSpace.sm + minTextWidth;
+        return Row(
+          children: [
+            if (showAvatar) ...[
+              ExcludeSemantics(
+                child: group
+                    ? const CircleAvatar(child: Icon(Icons.groups_outlined))
+                    : CampusAvatar(label: title),
               ),
-              if (subtitle case final label?)
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
-                ),
+              const SizedBox(width: CampusSpace.sm),
             ],
-          ),
-        ),
-      ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: subtitle == null ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle case final label?)
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
     return AppBar(
       leading: leading,

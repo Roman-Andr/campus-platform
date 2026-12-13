@@ -10,12 +10,12 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core import clock
-from campus.core.web.pagination import PageParams
+from campus.core.web.pagination import Page, PageParams
 from campus.core.web.problems import ProblemError
 from campus.modules.chat import shared
 from campus.modules.chat.models import Chat, ChatMember, ChatMessage
 from campus.modules.chat.retention import archive_messages
-from campus.modules.chat.service import post_message
+from campus.modules.chat.service import post_message, require_membership
 from campus.modules.files import File
 from tests.test_chat import ROOT, account, bearer, chat_auth, create_chat, send_message
 from tests.test_chat_retention import sessions
@@ -59,7 +59,7 @@ async def test_links_windows_scope_edits_and_archive(
         source: UUID = chat_id,
         q: str = "links.invalid",
         section: shared.SharedSection = "links",
-    ) -> shared.Page[shared.ChatSharedMessage]:
+    ) -> Page[shared.ChatSharedMessage]:
         return await shared.shared_page(
             chat_auth.db,
             chat_auth.settings,
@@ -126,7 +126,7 @@ async def test_media_filters_purpose_scope_readiness_and_position(
         (0, "pending", "chat_photo"),
         (3, "ready", "listing_photo"),
     ):
-        item = File(
+        file = File(
             id=uuid4(),
             owner_id=alice_id,
             purpose=purpose,
@@ -138,7 +138,7 @@ async def test_media_filters_purpose_scope_readiness_and_position(
             message_id=message_id,
             message_position=position,
         )
-        files.append(item)
+        files.append(file)
     chat_auth.db.add_all(files)
     await chat_auth.db.commit()
 
@@ -167,10 +167,9 @@ async def test_leave_between_gate_and_data_select_omits_rows(
     user_id = UUID(bob.tokens["user"]["id"])
     sent = await send_message(alice, str(chat_id), "https://links.invalid/private")
     assert sent.status_code == 201, sent.text
-    real_gate = shared.require_membership
 
     async def leave_after_gate(session: Any, chat: UUID, user: UUID) -> Chat:
-        row = await real_gate(session, chat, user)
+        row = await require_membership(session, chat, user)
         await session.execute(
             update(ChatMember)
             .where(ChatMember.chat_id == chat, ChatMember.user_id == user)
