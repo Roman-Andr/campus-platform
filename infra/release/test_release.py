@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import demo
+import load_local
 import resources
 import stand
 
@@ -40,6 +41,10 @@ class StandTest(unittest.TestCase):
         self.assertEqual(self.private.stat().st_mode & 0o777, 0o700)
         self.assertEqual(values["CADDY_HTTPS_PORT"], "127.0.0.1:18411")
         self.assertEqual(values["COMPOSE_PROJECT_NAME"], "campus-release-test")
+        self.assertEqual(values["CAMPUS_RELEASE"], "v0.2.0")
+        self.assertEqual(
+            values["CAMPUS_BACKEND_IMAGE"], "localhost/campus-release-test:v0.2.0"
+        )
         self.assertNotEqual(values["POSTGRES_PASSWORD"], values["REDIS_PASSWORD"])
         self.assertTrue((self.private / "web/student").is_dir())
         with self.assertRaises(FileExistsError):
@@ -53,6 +58,161 @@ class StandTest(unittest.TestCase):
         for ports in ((18410, 18410, 18412), (80, 18411, 18412), (18410, 18411, 65536)):
             with self.subTest(ports=ports), self.assertRaises(ValueError):
                 stand.initialize("campus-release-test", *ports)
+
+    def test_load_configuration_requires_commit_and_has_long_lived_local_tokens(self):
+        with self.assertRaisesRegex(ValueError, "full source commit"):
+            stand.initialize("campus-release-test", 18410, 18411, 18412, load=True)
+        stand.initialize(
+            "campus-release-test", 18410, 18411, 18412, "a" * 40, load=True
+        )
+        values = self.environment.read_text().splitlines()
+        self.assertIn("CAMPUS_ACCESS_TOKEN_TTL=PT1H", values)
+        self.assertIn("CAMPUS_CENTRIFUGO_CONNECTION_TOKEN_TTL=PT20M", values)
+        self.assertIn("CAMPUS_CENTRIFUGO_SUBSCRIPTION_TOKEN_TTL=PT20M", values)
+        self.assertIn("CAMPUS_SMTP_HOST=", values)
+        self.assertIn("RELEASE_LOAD_STAND=true", values)
+        with patch.object(stand.subprocess, "call", return_value=0) as call:
+            stand.compose(["config", "--quiet"])
+        self.assertIn(
+            str(stand.ROOT / "infra/compose.metrics.yaml"), call.call_args.args[0]
+        )
+        self.assertIn(
+            str(stand.ROOT / "infra/release/compose.load.yaml"), call.call_args.args[0]
+        )
+
+    def test_running_backend_uses_scoped_compose_service_ids(self):
+        states = {
+            name: {
+                "id": f"{name}-id",
+                "image_id": "shared-image",
+                "started_at": "2026-12-12T10:00:00Z",
+                "running": True,
+            }
+            for name in stand.BACKEND_SERVICES
+        }
+        with (
+            patch.object(
+                stand,
+                "compose_output",
+                side_effect=[f"{state['id']}\n" for state in states.values()],
+            ) as compose,
+            patch.object(
+                stand.subprocess,
+                "check_output",
+                side_effect=[
+                    json.dumps(
+                        {key: value for key, value in state.items() if key != "id"}
+                    )
+                    for state in states.values()
+                ],
+            ) as inspect,
+        ):
+            self.assertEqual(stand.running_backend(), states)
+        self.assertEqual(
+            [call.args[0] for call in compose.call_args_list],
+            [
+                ["ps", "--status", "running", "--quiet", name]
+                for name in stand.BACKEND_SERVICES
+            ],
+        )
+        self.assertEqual(
+            [call.args[0][-1] for call in inspect.call_args_list],
+            [state["id"] for state in states.values()],
+        )
+        for identifiers in ("", "api-first\napi-second\n"):
+            with (
+                self.subTest(identifiers=identifiers),
+                patch.object(stand, "compose_output", return_value=identifiers),
+                patch.object(stand.subprocess, "check_output") as inspect,
+            ):
+                with self.assertRaisesRegex(ValueError, "one running api"):
+                    stand.running_backend()
+                inspect.assert_not_called()
+
+    def test_local_load_rejects_stale_and_mixed_images_before_seeding(self):
+        sha = "a" * 40
+        stand.initialize("campus-release-110-test", 18410, 18411, 18412, sha, load=True)
+        source = {"backend/src/current.py": "current"}
+        for worker_image, actual in (("stale", source), ("shared", {})):
+            states = {
+                name: {
+                    "id": name,
+                    "image_id": worker_image if name == "worker" else "shared",
+                }
+                for name in stand.BACKEND_SERVICES
+            }
+            output = self.private / "evidence"
+            with (
+                self.subTest(worker_image=worker_image),
+                patch.object(stand, "running_backend", return_value=states),
+                patch.object(stand, "backend_source_hashes", return_value=source),
+                patch.object(
+                    stand.subprocess,
+                    "check_output",
+                    side_effect=[sha, "", json.dumps(actual)],
+                ),
+                patch.object(stand.subprocess, "run") as seed,
+                patch.object(stand.subprocess, "Popen") as sampler,
+                patch.object(stand.subprocess, "call") as generator,
+                self.assertRaisesRegex(ValueError, "current source image"),
+            ):
+                load_local.run(output)
+            self.assertFalse(output.exists())
+            seed.assert_not_called()
+            sampler.assert_not_called()
+            generator.assert_not_called()
+
+    def test_local_load_saves_evidence_only_for_unchanged_backend(self):
+        sha = "a" * 40
+        stand.initialize("campus-release-110-test", 18410, 18411, 18412, sha, load=True)
+        source = {"backend/src/current.py": "current"}
+        before = {
+            name: {"id": name, "image_id": "shared", "started_at": "initial"}
+            for name in stand.BACKEND_SERVICES
+        }
+        for restarted in (False, True):
+            after = (
+                before | {"worker": before["worker"] | {"started_at": "now"}}
+                if restarted
+                else before
+            )
+            output = self.private / f"evidence-{restarted}"
+            with (
+                self.subTest(restarted=restarted),
+                patch.object(stand, "running_backend", side_effect=[before, after]),
+                patch.object(stand, "backend_source_hashes", return_value=source),
+                patch.object(
+                    stand.subprocess,
+                    "check_output",
+                    side_effect=[sha, "", json.dumps(source), json.dumps(source)],
+                ),
+                patch.object(stand.subprocess, "run"),
+                patch.object(stand.subprocess, "Popen") as sampler,
+                patch.object(stand.subprocess, "call", return_value=0) as call,
+            ):
+                sampler.return_value.poll.return_value = None
+                sampler.return_value.returncode = -15
+                if restarted:
+                    with self.assertRaisesRegex(ValueError, "container changed"):
+                        load_local.run(output)
+                else:
+                    self.assertEqual(load_local.run(output), 0)
+            evidence = output / "backend-source.json"
+            if restarted:
+                self.assertFalse(evidence.exists())
+                self.assertEqual(call.call_count, 3)
+            else:
+                self.assertEqual(
+                    json.loads(evidence.read_text()),
+                    {"commit": sha, "containers": before, "source_sha256": source},
+                )
+                self.assertEqual(call.call_count, 4)
+
+    def test_release_rejects_invalid_image_tags(self):
+        for release in ("latest", "../tag", "a" * 39, "v0.2.0;false"):
+            with self.subTest(release=release), self.assertRaises(ValueError):
+                stand.initialize("campus-release-test", 18410, 18411, 18412, release)
+        self.assertFalse(self.environment.exists())
 
     def test_compose_has_explicit_project_and_no_inherited_secret(self):
         self.initialize()
@@ -376,6 +536,17 @@ class DemoTest(unittest.TestCase):
 
 
 class ResourceTest(unittest.TestCase):
+    def test_default_origin_matches_release_stand(self):
+        with (
+            patch(
+                "sys.argv",
+                ["resources.py", "--output", "out", "--sessions", "sessions"],
+            ),
+            patch.object(resources, "capture") as capture,
+        ):
+            resources.main()
+        self.assertEqual(capture.call_args.args[0].origin, "https://localhost:18511")
+
     @staticmethod
     def rows():
         return [
@@ -449,7 +620,12 @@ class ResourceTest(unittest.TestCase):
             patch.object(resources, "Engine") as engine,
             patch.object(stand, "project_name", return_value="campus-release-test"),
             patch.object(
-                resources, "container_state", return_value={"image_id": "image"}
+                resources,
+                "container_state",
+                side_effect=lambda _, identifier: {
+                    "id": identifier,
+                    "image_id": "image",
+                },
             ),
             patch.object(resources.subprocess, "check_output") as command,
             patch.object(resources, "host_state", return_value={}),

@@ -1,0 +1,7 @@
+# Dedicated v0.2.0 load stand only. Apply last to replace fixed local ports.
+services:
+  api:
+    scale: 4
+    ports: !override
+      - "127.0.0.1::8000"
+      - "127.0.0.1::9001"

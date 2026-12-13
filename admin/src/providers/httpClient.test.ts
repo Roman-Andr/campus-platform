@@ -24,6 +24,11 @@ afterEach(() => {
 });
 
 describe('createHttpClient', () => {
+  it('uses the version defined by Vite instead of the runtime fallback', () => {
+    expect(import.meta.env.VITE_CLIENT_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(config.clientVersion).toBe(import.meta.env.VITE_CLIENT_VERSION);
+  });
+
   it('sends Accept-Language and no Idempotency-Key on reads', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
 

@@ -10358,6 +10358,18 @@ abstract class AppLocalizations {
   /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
   String get assistantPhotoFailed;
 
+  /// No description provided for @assistantPhotoAttaching.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепляем фото…'**
+  String get assistantPhotoAttaching;
+
+  /// No description provided for @assistantPhotoCheckStatus.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить статус'**
+  String get assistantPhotoCheckStatus;
+
   /// No description provided for @assistantPrompt.
   ///
   /// In ru, this message translates to:

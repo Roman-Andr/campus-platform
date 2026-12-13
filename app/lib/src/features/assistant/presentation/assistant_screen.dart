@@ -1731,6 +1731,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       galleryOwner: historyOwner,
                                       galleryConversation: galleryConversation,
                                     ),
+                              onRefresh: online && !_busy ? _load : null,
                               onEdit: canCompose
                                   ? () => _editAction(card)
                                   : null,
