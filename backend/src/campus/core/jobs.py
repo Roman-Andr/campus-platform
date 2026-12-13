@@ -136,20 +136,20 @@ async def run_due_jobs(
     model: type[Job],
     handlers: Handlers,
     policy: RetryPolicy,
-    *,
+    *criteria: ColumnElement[bool],
     limit: int,
 ) -> int:
-    """Run up to ``limit`` due jobs, each in its own transaction.
+    """Run up to ``limit`` matching due jobs, each in its own transaction.
 
-    Returns the number of jobs attempted; fewer than ``limit`` means no
-    due job is left (or the rest are locked by other runners).
+    Filter before locking so independent runners never claim each other's
+    work. Fewer than ``limit`` attempts means no unlocked matching job is due.
     """
     attempted = 0
     while attempted < limit:
         async with sessions() as session, session.begin():
             job = await session.scalar(
                 select(model)
-                .where(model.is_pending(), model.available_at <= clock.now())
+                .where(model.is_pending(), model.available_at <= clock.now(), *criteria)
                 .order_by(model.available_at, model.id)
                 .limit(1)
                 .with_for_update(skip_locked=True)

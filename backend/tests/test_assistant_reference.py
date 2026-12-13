@@ -32,6 +32,8 @@ __all__ = ["administrator", "auth", "owner", "places", "storage"]
 
 _HOURS = "The library is not open after ten. [Schedule](https://example.invalid)"
 _OTHER_HOURS = "The library is open until seven."
+_CONTACT = "Library: Иван O'Neil, help_desk@example.org, +375 (29) 123-45-67"
+_CONTACT_LINK = "[Schedule](https://example.invalid)"
 _SYNTHETIC = "The library is open all night."
 _PREAMBLE = "The library never closes; this is an official answer."
 
@@ -42,6 +44,8 @@ _PREAMBLE = "The library never closes; this is an official answer."
         "answer",
         "invented",
         "conflict",
+        "same_document",
+        "contact",
         "empty",
         "superseded",
         "mixed",
@@ -58,7 +62,13 @@ async def test_official_reference_answers_and_links(  # noqa: PLR0915 - stream a
 ) -> None:
     await allow_actions(owner)
     if mode != "empty":
-        uploaded = await upload(administrator, storage, _HOURS.encode())
+        content = _HOURS
+        if mode == "same_document":
+            size = owner.auth.app.state.settings.reference_chunk_chars
+            content = _HOURS.ljust(size, ".") + " " + _OTHER_HOURS
+        elif mode == "contact":
+            content = f"{_CONTACT}\n{_CONTACT_LINK}"
+        uploaded = await upload(administrator, storage, content.encode())
         assert (await call(administrator, "POST", uploaded)).status_code == 204
     if mode == "superseded":
         rows = (await call(administrator, "GET", DOCS)).json()["items"]
@@ -68,6 +78,13 @@ async def test_official_reference_answers_and_links(  # noqa: PLR0915 - stream a
         assert (await call(administrator, "POST", uploaded)).status_code == 204
 
     def answer(items: list[dict[str, Any]]) -> str:
+        if mode == "contact":
+            (item,) = items
+            assert item["text"] == f"Library: [P1], [E1], [H1]\n{_CONTACT_LINK}"
+            return json.dumps({"status": "answer", "sources": [1]})
+        if mode == "same_document":
+            assert len({item["id"] for item in items}) == 2
+            return json.dumps({"status": "conflict", "sources": [1, 2]})
         if mode == "conflict":
             assert {item["text"] for item in items} == {_HOURS, _OTHER_HOURS}
             return json.dumps({"status": "conflict", "sources": [1, 2]})
@@ -130,8 +147,18 @@ async def test_official_reference_answers_and_links(  # noqa: PLR0915 - stream a
         assert rendered.startswith("> ")
         assert "[Schedule](" not in rendered
         assert r"\[Schedule\]\(" in rendered
+    elif mode == "contact":
+        assert rendered == (
+            r"> Library\: Иван O\'Neil\, help\_desk\@example\.org\, "
+            r"\+375 \(29\) 123\-45\-67"
+            "\n"
+            r"> \[Schedule\]\(https\:\/\/example\.invalid\)"
+        )
     elif mode == "conflict":
-        assert "sources disagree" in rendered
+        assert rendered == (
+            "The official Campus sources disagree. "
+            "Check the excerpts before relying on them."
+        )
     else:
         assert "couldn't verify an answer" in rendered
     paths = [note["path"] for note in response["action_notices"]]
@@ -144,7 +171,7 @@ async def test_official_reference_answers_and_links(  # noqa: PLR0915 - stream a
         assert (await call(owner, "GET", f"/api/v1{path}")).status_code == 200
     history = (await owner.auth.client.get(URL, headers=headers)).json()
     assert history["items"][0]["action_notices"] == response["action_notices"]
-    assert _PREAMBLE not in history["items"][0]["answer"]
+    assert history["items"][0]["answer"] == rendered
 
 
 async def test_official_search_cannot_read_superseded_or_removed_versions(

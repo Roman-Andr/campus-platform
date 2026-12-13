@@ -149,6 +149,24 @@ def prometheus_errors(metrics, started, finished):
         "campus-scheduler",
     } or any(float(value) != 1 for row in health for _, value in row["values"]):
         errors.append("Prometheus has missing or down process targets")
+    # Both range queries use the same evaluation grid. A task missing even
+    # one point while its worker was up is not a measured zero.
+    workers = {
+        row["metric"].get("instance"): [at for at, _ in row["values"]]
+        for row in health
+        if row["metric"]["job"] == "campus-worker"
+    }
+    tasks = metrics.get("task_executions", [])
+    if {
+        row.get("metric", {}).get("instance") for row in tasks
+    } != workers.keys() or any(
+        workers.get(row.get("metric", {}).get("instance"))
+        != [at for at, _ in row.get("values", [])]
+        for row in tasks
+    ):
+        errors.append(
+            "Prometheus series task_executions does not cover all worker samples"
+        )
     if any(
         not math.isfinite(float(value)) or not 0 <= float(value) <= 60
         for row in metrics.get("deadline_overdue", [])

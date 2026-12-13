@@ -195,10 +195,11 @@ async def test_official_mode_excludes_both_attachments_and_replays_document_noti
     calls = _capture_provider(monkeypatch)
     params = {"conversation_id": conversation}
     key = headers_for(borrower.headers | {"Accept-Language": "en"})
+    document_excerpt = "Synthetic excluded document excerpt."
     body = {
         "text": "Справка: где деканат?",
         "quote": quote,
-        "document_excerpt": "Synthetic excluded document excerpt.",
+        "document_excerpt": document_excerpt,
     }
     sent = await borrower.auth.client.post(URL, headers=key, params=params, json=body)
     assert sent.status_code == 200
@@ -222,7 +223,7 @@ async def test_official_mode_excludes_both_attachments_and_replays_document_noti
             "options": [],
         }
     ]
-    assert body["document_excerpt"] not in sent.text
+    assert document_excerpt not in sent.text
     assert "🧪 visible text." not in sent.text
     denied = await borrower.auth.client.post(
         URL,

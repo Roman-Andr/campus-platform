@@ -17,6 +17,7 @@ def current_upload() -> Subquery:
     return (
         select(
             ReferenceUpload.id,
+            ReferenceUpload.document_id,
             ReferenceUpload.title,
             ReferenceUpload.uploader_id,
             ReferenceUpload.version,
