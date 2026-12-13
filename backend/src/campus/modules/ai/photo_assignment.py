@@ -111,16 +111,16 @@ async def _retained(
 
 
 def validate_listing(listing: Listing, owner_id: UUID) -> None:
-    from campus.modules.listings import FORBIDDEN, ListingStatus  # noqa: PLC0415
+    from campus.modules.listings import FORBIDDEN, require_live  # noqa: PLC0415
 
     if listing.author_id != owner_id:
         raise ProblemError(FORBIDDEN)
-    if (
-        listing.purged_at is not None
-        or listing.is_document_notice
-        or listing.status not in (ListingStatus.ACTIVE, ListingStatus.BUSY)
-    ):
+    if listing.purged_at is not None or listing.is_document_notice:
         raise ProblemError(ATTACH_FAILED)
+    try:
+        require_live(listing)
+    except ProblemError as exc:
+        raise ProblemError(ATTACH_FAILED) from exc
 
 
 def validate_photo_target(
@@ -285,6 +285,9 @@ async def _apply_attachment(
         or destination.expires_at <= clock.now()
     ):
         raise ProblemError(ATTACH_FAILED)
+    # File locks and checks may have outlasted the listing lifetime.
+    if row.operation == ATTACH_PHOTO:
+        validate_listing(listing, owner_id)
     await _write_variants(Storage(settings), source, destination)
     destination.status = "ready"
     destination.size = source.size

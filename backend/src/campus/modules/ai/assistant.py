@@ -75,6 +75,7 @@ from campus.modules.ai.attachments import (
     request_upload,
     retain_photos,
 )
+from campus.modules.ai.bookmarks import router as bookmarks_router
 from campus.modules.ai.context import (
     AssistantContextKind,
     AssistantContextPreview,
@@ -406,6 +407,7 @@ router = api_router(tags=["Assistant"])
 router.include_router(conversations_router)
 router.include_router(pins_router)
 router.include_router(document_preview_router)
+router.include_router(bookmarks_router)
 router.include_router(quotes_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 temporary_router = APIRouter(route_class=AssistantTemporaryRoute)

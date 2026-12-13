@@ -13,6 +13,7 @@ import '../../features/affiliations/presentation/affiliation_screen.dart';
 import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
 import '../../features/appeals/presentation/appeals_screen.dart';
+import '../../features/assistant/presentation/assistant_bookmarks.dart';
 import '../../features/assistant/presentation/assistant_context.dart';
 import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/assistant/presentation/assistant_temporary.dart';
@@ -82,6 +83,8 @@ import '../api/api_client.dart'
         AnnualStatusConfirmation,
         AppealTarget,
         AreaKind,
+        AssistantBookmarkPart,
+        AssistantMessagePart,
         DisputeDetailOut,
         Visibility;
 import '../api/client_update.dart';
@@ -198,12 +201,23 @@ abstract final class AppRoutes {
   static const chatSearch = '/chats/search';
   static const assistant = assistantContextPath;
   static const temporaryAssistant = '/chats/assistant-temporary';
+  static const assistantSaved = '/chats/assistant-saved';
 
-  static String assistantFor(String? conversationId) => conversationId == null
+  static String assistantFor(
+    String? conversationId, {
+    String? turnId,
+    AssistantBookmarkPart? part,
+  }) => conversationId == null
       ? assistant
       : Uri(
           path: assistant,
-          queryParameters: {'conversation': conversationId},
+          queryParameters: {
+            'conversation': conversationId,
+            if (turnId != null && part != null) ...{
+              'origin': turnId,
+              'part': part.toJson(),
+            },
+          },
         ).toString();
   static const chatPath = '/chats/:chatId';
 
@@ -1003,11 +1017,22 @@ GoRoute _branchRoute(
         parentNavigatorKey: rootNavigator,
         path: 'assistant',
         builder: (context, state) {
-          final conversation = state.uri.queryParameters['conversation'];
+          final query = state.uri.queryParameters;
+          final conversation = query['conversation'];
+          final turnId = query['origin'];
+          final part = switch (query['part']) {
+            'prompt' => AssistantMessagePart.prompt,
+            'answer' => AssistantMessagePart.answer,
+            _ => null,
+          };
+          final origin = conversation != null && turnId != null && part != null
+              ? (turnId: turnId, part: part)
+              : null;
           return AssistantScreen(
-            key: ValueKey(conversation),
+            key: ValueKey((conversation, origin)),
             conversationId: conversation,
             initialContext: readAssistantContext(state.uri),
+            initialOrigin: origin,
           );
         },
       ),
@@ -1016,6 +1041,20 @@ GoRoute _branchRoute(
         path: 'assistant-temporary',
         builder: (context, state) =>
             TemporaryAssistantScreen(observer: temporaryAssistantObserver),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigator,
+        path: 'assistant-saved',
+        builder: (context, state) => AssistantBookmarksScreen(
+          openingOwner: state.extra,
+          onOpen: (bookmark) => context.push<void>(
+            AppRoutes.assistantFor(
+              bookmark.conversationId,
+              turnId: bookmark.turnId,
+              part: bookmark.part,
+            ),
+          ),
+        ),
       ),
       ShellRoute(
         parentNavigatorKey: rootNavigator,
