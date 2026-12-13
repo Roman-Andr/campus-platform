@@ -11,6 +11,8 @@ final assistantApiProvider = Provider<AssistantApi>(
   (ref) => AssistantApi(ref.watch(campusApiProvider).assistant),
 );
 
+const assistantGiveawayPhotoDraftOperation = 'create_giveaway_photo_draft';
+
 class AssistantApi {
   const AssistantApi(this._client);
 
@@ -44,21 +46,30 @@ class AssistantApi {
     String? conversationId,
   }) {
     final options = Options(headers: {idempotencyKeyHeader: key});
-    if (card.operation == 'attach_assistant_photo' &&
-        decision == AssistantDecision.confirm) {
+    if (decision == AssistantDecision.confirm &&
+        (card.operation == 'attach_assistant_photo' ||
+            card.operation == assistantGiveawayPhotoDraftOperation)) {
       final photoId = card.parameters.photoId;
       if (photoId == null || conversationId == null) {
         throw StateError('Photo preview or conversation is missing');
       }
-      return _client.confirmAssistantPhoto(
-        actionId: card.id,
-        body: AttachmentApproval(
-          conversationId: conversationId,
-          photoId: photoId,
-        ),
-        options: options,
-        cancelToken: cancel,
+      final body = AttachmentApproval(
+        conversationId: conversationId,
+        photoId: photoId,
       );
+      return card.operation == assistantGiveawayPhotoDraftOperation
+          ? _client.confirmAssistantPhotoDraft(
+              actionId: card.id,
+              body: body,
+              options: options,
+              cancelToken: cancel,
+            )
+          : _client.confirmAssistantPhoto(
+              actionId: card.id,
+              body: body,
+              options: options,
+              cancelToken: cancel,
+            );
     }
     return switch (decision) {
       AssistantDecision.confirm
@@ -105,6 +116,7 @@ class AssistantApi {
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
+    QuoteLocator? quote,
   }) async* {
     final frames = _client.sendAssistantMessage(
       conversationId: conversationId,
@@ -113,6 +125,7 @@ class AssistantApi {
         context: context,
         photoIds: photoIds.isEmpty ? null : photoIds,
         documentExcerpt: documentExcerpt,
+        quote: quote,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})
         ..disableRetry = true,

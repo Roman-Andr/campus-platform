@@ -550,6 +550,23 @@ async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
     if case.probe in {"attached_chat", "attached_complaint"}:
         await read_attached_chat(case, actor, owner)
         return
+    if case.action == "follow_personal_page":
+        base = "/community-pages"
+        target = actor if case.probe == "publish" else owner
+        opened = await call(
+            actor, "PUT", f"{base}/personal/{target.tokens['user']['id']}"
+        )
+        assert_status(opened, 200)
+        if case.probe == "follow":
+            result = await call(
+                actor, "PUT", f"{base}/{opened.json()['id']}/subscription"
+            )
+            assert_status(result, 204 if case.grant == Grant.YES else 403)
+            return
+        path = f"{base}/{opened.json()['id']}/posts"
+        result = await call(actor, "POST", path, {"body": "News"})
+        assert_status(result, 201 if case.grant == Grant.YES else 403)
+        return
     probes = {
         "publish_respond": publish_respond,
         "student_feed": student_feed,

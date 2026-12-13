@@ -181,3 +181,30 @@ may be retained in private chat history until cleared or expired.
 
 Official-reference requests still bind the selection for replay, but do not
 pass it to the model or use it as official evidence.
+
+### Quote a retained answer
+
+The no-store fragment reader accepts the UUID of an existing selected
+conversation, including the concrete UUID of the default conversation. It
+does not create conversations or call a provider. Its canonical v1 fragments
+exclude formula, hidden, and ambiguous Markdown spans. A locator identifies
+a bounded half-open Unicode scalar span in an authenticated fragment.
+
+Ordinary Send resolves the source again before replay or provider processing.
+It retains only a keyed locator digest alongside any card or document
+binding. The explicitly selected text is a separate pseudonymized, escaped,
+untrusted provider data field in ordinary mode. The official-reference path
+binds the selection but excludes it from attached provider input and evidence.
+Temporary chats cannot read or submit retained quote fragments.
+
+## Private Giveaway draft with a selected chat photo
+
+A separate proposal can select one existing assistant photo for a fresh
+private Giveaway draft. It does not write a draft before confirmation and
+never publishes. The dedicated confirmation binds the exact retained owned
+conversation and displayed photo to the stored proposal. It creates the
+ordinary private draft and stages the copy in one transaction; a failed
+stage leaves no draft or queued attachment. Replay addresses the action,
+not a second listing. The worker rechecks the private draft's exact version,
+owner, kind and empty gallery, then copies only the sanitized variants. It
+does not attach to an edited, published, or already-populated draft.

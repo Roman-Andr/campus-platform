@@ -426,7 +426,7 @@ wheels = [
 
 [[package]]
 name = "campus"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiosmtplib" },
@@ -452,6 +452,7 @@ dependencies = [
     { name = "pyjwt" },
     { name = "pyotp" },
     { name = "pypdf" },
+    { name = "markdown-it-py" },
     { name = "python-docx" },
     { name = "python-multipart" },
     { name = "pywebpush" },
@@ -508,6 +509,7 @@ requires-dist = [
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "pyotp", specifier = ">=2.12.2" },
     { name = "pypdf", specifier = ">=6" },
+    { name = "markdown-it-py", specifier = ">=4.3,<5" },
     { name = "python-docx", specifier = ">=1.2" },
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "pywebpush", specifier = ">=2.2,<3" },

@@ -36,7 +36,7 @@ class Client:
     def request(self, method, path, data=None, *, status=200, key=None):
         headers = {
             "X-Client-Platform": "android",
-            "X-Client-Version": "0.1.0",
+            "X-Client-Version": "0.2.0",
             "Accept-Language": "ru",
         }
         if self.token:
@@ -229,7 +229,7 @@ def scenario(origin, mailpit, ca):
         )
         result = {
             "at": datetime.now(timezone.utc).isoformat(),
-            "release_candidate": "v0.1.0",
+            "release_candidate": "v0.2.0",
             "scope": "HTTP API through Caddy; not an Android UI or physical-device test",
             "listing_id": listing_id,
             "interaction_id": interaction["id"],
@@ -313,8 +313,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="Exercise the slice-0 demo over the real HTTP API"
     )
-    parser.add_argument("--origin", default="https://localhost:18411")
-    parser.add_argument("--mailpit", default="http://127.0.0.1:18412")
+    parser.add_argument("--origin", default="https://localhost:18511")
+    parser.add_argument("--mailpit", default="http://127.0.0.1:18512")
     parser.add_argument(
         "--ca", default=str(Path(__file__).resolve().parent / "tmp/root.crt")
     )

@@ -5945,6 +5945,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantPhotoAttaching => 'Прикрепляем фото…';
 
   @override
+  String get assistantPhotoCreatePrivateDraft => 'Создать приватный черновик';
+
+  @override
+  String get assistantPhotoOpenPrivateDraft => 'Открыть приватный черновик';
+
+  @override
+  String get assistantPhotoDraftUnavailable =>
+      'Этот приватный черновик больше недоступен.';
+
+  @override
   String get assistantPhotoCheckStatus => 'Проверить статус';
 
   @override
@@ -5993,6 +6003,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantContextRemove => 'Убрать карточку';
+
+  @override
+  String get assistantQuotePick => 'Цитировать ответ';
+
+  @override
+  String get assistantQuoteHelp =>
+      'Выделите до 400 символов в одном фрагменте. Цитата добавится только в черновик.';
+
+  @override
+  String get assistantQuoteAttach => 'Добавить цитату';
+
+  @override
+  String get assistantQuoteRemove => 'Убрать цитату';
+
+  @override
+  String get assistantQuoteUnavailable =>
+      'В этом ответе нет доступных фрагментов для цитирования.';
 
   @override
   String get assistantDocumentChoose => 'Выбрать документ';
@@ -6952,6 +6979,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вход через Telegram недоступен. Используйте код из письма.';
 
   @override
+  String get foodReplacementLifetime => 'Новый срок актуальности еды (минуты)';
+
+  @override
   String get foodLifetime => 'Срок актуальности еды (минуты)';
 
   @override
@@ -7159,6 +7189,33 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get communityPosts => 'Публикации';
+
+  @override
+  String get personalPageTitle => 'Личная страница';
+
+  @override
+  String get pageCommentPolicy => 'Кто может комментировать';
+
+  @override
+  String get pageMorePosts => 'Показать ещё публикации';
+
+  @override
+  String get pageEveryone => 'Все';
+
+  @override
+  String get pageSubscribers => 'Подписчики';
+
+  @override
+  String get pageNobody => 'Никто';
+
+  @override
+  String get pageCloseComments => 'Закрыть комментарии';
+
+  @override
+  String get pageOpenComments => 'Открыть комментарии';
+
+  @override
+  String get pageUnavailable => 'Страница недоступна.';
 
   @override
   String get communityNoPosts => 'Публикаций пока нет';

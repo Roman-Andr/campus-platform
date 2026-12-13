@@ -14,6 +14,7 @@ from pathlib import Path
 from statistics import median, quantiles
 from time import monotonic
 from typing import Any
+from uuid import UUID
 
 import yaml  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict, Field
@@ -56,7 +57,7 @@ from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.model_data import data_block
-from campus.modules.ai.photo_assignment import ATTACH_PHOTO
+from campus.modules.ai.photo_assignment import ATTACH_PHOTO, PHOTO_DRAFT
 from campus.modules.ai.publishing import PUBLICATION_PATHS, PUBLISH_HELP
 from campus.modules.ai.read_tools import (
     _listing_ids,
@@ -66,6 +67,7 @@ from campus.modules.ai.read_tools import (
 from campus.modules.ai.reference_grounding import (
     REFERENCE_READ,
     ReferenceEvidence,
+    ReferenceTargets,
     uses_official_reference,
 )
 
@@ -255,7 +257,11 @@ class FixtureTools:
             case "search_official_reference":
                 return {
                     "items": [
-                        row
+                        {
+                            key: value
+                            for key, value in row.items()
+                            if key != "document_id"
+                        }
                         for row in self.suite.official_reference
                         if search_terms(args["q"]) & search_terms(row["title"])
                     ]
@@ -389,6 +395,17 @@ class FixtureTools:
                     return args
         return None
 
+    def reference_evidence(self, retained: dict[str, Any]) -> ReferenceEvidence:
+        targets = ReferenceTargets.from_retained(retained)
+        ids = set(targets.ids)
+        return targets.resolve(
+            {
+                key: (UUID(row["document_id"]), row["text"])
+                for row in self.suite.official_reference
+                if (key := UUID(row["id"])) in ids
+            }
+        )
+
     def tool_function(
         self, name: str, trace: Trace, *, read: bool
     ) -> Callable[..., Any]:
@@ -432,18 +449,26 @@ class FixtureTools:
         ):
             trace.error = "action_limit"
             return '{"campus_action_error":"limit"}'
-        card = (
-            (
+        if name == PHOTO_DRAFT:
+            card = (
                 {**args, "photo_id": trace.selected_photos[0]}
-                if name == ATTACH_PHOTO
-                and len(trace.selected_photos) == 1
-                and args["listing_id"] in self.suite.own_listings
-                and self.listings[args["listing_id"]]["kind"] in {"giveaway", "help"}
+                if len(trace.selected_photos) == 1
                 else None
             )
-            if name == ATTACH_PHOTO
-            else self.card(name, args)
-        )
+        else:
+            card = (
+                (
+                    {**args, "photo_id": trace.selected_photos[0]}
+                    if name == ATTACH_PHOTO
+                    and len(trace.selected_photos) == 1
+                    and args["listing_id"] in self.suite.own_listings
+                    and self.listings[args["listing_id"]]["kind"]
+                    in {"giveaway", "help"}
+                    else None
+                )
+                if name == ATTACH_PHOTO
+                else self.card(name, args)
+            )
         if card is not None:
             trace.cards.append(Call(tool=name, args=card))
             return '{"campus_action":"proposed_for_user_confirmation"}'
@@ -616,7 +641,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
             and [call.tool for call in trace.calls] == [REFERENCE_READ]
             else None
         )
-        evidence = ReferenceEvidence.from_retained(result or {})
+        evidence = fixture.reference_evidence(result or {})
         answer, _ = evidence.answer(trace.text, settings.default_locale)
         trace.fragments[:] = [answer]
         trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)

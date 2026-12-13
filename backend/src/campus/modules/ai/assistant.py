@@ -113,7 +113,11 @@ from campus.modules.ai.models import (
     AssistantConversation,
     AssistantTurn,
 )
-from campus.modules.ai.photo_assignment import ATTACH_PHOTO
+from campus.modules.ai.photo_assignment import (
+    ATTACH_PHOTO,
+    PHOTO_DRAFT,
+    PHOTO_OPERATIONS,
+)
 from campus.modules.ai.pins import AssistantPins, read_pins, retained_turns
 from campus.modules.ai.pins import router as pins_router
 from campus.modules.ai.policy import policy_row
@@ -123,6 +127,9 @@ from campus.modules.ai.problems import (
     AI_UNAVAILABLE,
 )
 from campus.modules.ai.provider_health import TextProviderHealth
+from campus.modules.ai.quote_projection import QuoteLocator
+from campus.modules.ai.quotes import bind_assistant_quote
+from campus.modules.ai.quotes import router as quotes_router
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
 from campus.modules.ai.temporary_retry import retry_admission
 from campus.modules.ai.usage import read_usage
@@ -265,6 +272,7 @@ class AssistantInput(BaseModel):
     photo_ids: list[UUID] = Field(default_factory=list)
     context: AssistantContextRef | SkipJsonSchema[None] = None
     document_excerpt: str | SkipJsonSchema[None] = None
+    quote: QuoteLocator | SkipJsonSchema[None] = None
 
 
 class AssistantTemporaryContext(BaseModel):
@@ -398,6 +406,7 @@ router = api_router(tags=["Assistant"])
 router.include_router(conversations_router)
 router.include_router(pins_router)
 router.include_router(document_preview_router)
+router.include_router(quotes_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 temporary_router = APIRouter(route_class=AssistantTemporaryRoute)
 
@@ -673,8 +682,10 @@ async def send_assistant_message(
                 not body.photo_ids
                 or body.context is not None
                 or body.document_excerpt is not None
+                or body.quote is not None
             )
         )
+        or (body.quote is not None and conversation_id is None)
         or len(body.text) > settings.assistant_message_chars
         or "\x00" in body.text
         or len(body.photo_ids) > settings.assistant_photo_limit
@@ -711,6 +722,14 @@ async def send_assistant_message(
         reference["document_digest"] = digest(
             settings, f"assistant-document-v1:{excerpt}"
         )
+    quote_text = await bind_assistant_quote(
+        session,
+        settings,
+        user_id,
+        conversation.id,
+        locator=body.quote,
+        reference=reference,
+    )
     binding = reference or None
     # Clean up abandoned claims left by a stopped process. A live stream can
     # never recreate a deleted row because it finishes with a conditional update.
@@ -791,7 +810,9 @@ async def send_assistant_message(
     await session.flush()
     sessions: async_sessionmaker[AsyncSession] = request.app.state.session_factory
     return AssistantStream(
-        _answer(request, turn, settings, history, principal, context, excerpt),
+        _answer(
+            request, turn, settings, history, principal, context, excerpt, quote_text
+        ),
         abandon=lambda: _abandon_turn(sessions, turn.id),
     )
 
@@ -958,6 +979,7 @@ async def _answer(  # noqa: PLR0912, PLR0913, PLR0917 - stream events and termin
     principal: Principal,
     context: AssistantContextPreview | None = None,
     document_excerpt: str | None = None,
+    quote_excerpt: str | None = None,
 ) -> AsyncGenerator[bytes]:
     sessions: async_sessionmaker[AsyncSession] = request.app.state.session_factory
     locale = request_locale(request)
@@ -986,6 +1008,7 @@ async def _answer(  # noqa: PLR0912, PLR0913, PLR0917 - stream events and termin
             locale=locale,
             context=context,
             document_excerpt=document_excerpt,
+            quote_excerpt=quote_excerpt,
         )
         async with aclosing(stream):
             async for chunk in stream:
@@ -1135,12 +1158,12 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     )
     guarded_operation = (
         row.operation
-        if row.operation in {DRAFT, EDIT_GALLERY, EDIT_LISTING, ATTACH_PHOTO}
+        if row.operation in PHOTO_OPERATIONS | {DRAFT, EDIT_GALLERY, EDIT_LISTING}
         else None
     )
     if not reject and guarded_operation != expected_operation:
         raise ProblemError(NOT_FOUND)
-    if expected_operation == ATTACH_PHOTO and (
+    if expected_operation in PHOTO_OPERATIONS and (
         photo_id is None or row.parameters.get("photo_id") != str(photo_id)
     ):
         raise ProblemError(NOT_FOUND)
@@ -1148,7 +1171,7 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
         return action_card(row, request)
     if (
         not reject
-        and row.operation == ATTACH_PHOTO
+        and row.operation in PHOTO_OPERATIONS
         and row.state == ActionState.CONFIRMED
     ):
         return action_card(row, request)
@@ -1198,6 +1221,38 @@ async def confirm_assistant_photo(
     principal: CurrentUser,
 ) -> AssistantActionCard | Response:
     """Confirm the exact displayed photo and listing for asynchronous attachment."""
+    return await _confirm_exact_photo(
+        action_id, body, request, session, principal, operation=ATTACH_PHOTO
+    )
+
+
+@action_router.post(
+    ACTIONS + "/confirm-photo-draft",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def confirm_assistant_photo_draft(
+    action_id: UUID,
+    body: AttachmentApproval,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AssistantActionCard | Response:
+    """Confirm the sealed photo for one new private Giveaway draft."""
+    return await _confirm_exact_photo(
+        action_id, body, request, session, principal, operation=PHOTO_DRAFT
+    )
+
+
+async def _confirm_exact_photo(  # noqa: PLR0913 - route, scope and operation
+    action_id: UUID,
+    body: AttachmentApproval,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    *,
+    operation: str,
+) -> AssistantActionCard | Response:
     from campus.modules.identity import lock_account_access  # noqa: PLC0415
 
     await lock_account_access(session, principal.user_id)
@@ -1209,7 +1264,7 @@ async def confirm_assistant_photo(
         session,
         principal,
         action_id,
-        expected_operation=ATTACH_PHOTO,
+        expected_operation=operation,
         conversation_id=body.conversation_id,
         photo_id=body.photo_id,
     )
