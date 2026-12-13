@@ -2,8 +2,10 @@
 # Assert the static serving contract on the isolated HTTPS CI stand.
 set -euo pipefail
 
-student=https://localhost
-admin=https://admin.localhost
+student=${CAMPUS_WEB_ORIGIN:-https://localhost}
+admin=${CAMPUS_ADMIN_WEB_ORIGIN:-https://admin.localhost}
+realtime=${CAMPUS_REALTIME_ORIGIN:-wss://localhost}
+storage=${CAMPUS_S3_ENDPOINT_URL:-https://storage.localhost}
 
 headers() {
   curl --silent --show-error --insecure --fail --head "$@"
@@ -45,7 +47,7 @@ admin_csp=$(headers "$admin/" | awk 'tolower($1) == "content-security-policy:"')
 [[ "$student_csp" == *"'wasm-unsafe-eval'"* ]]
 [[ "$student_csp" == *"https://telegram.org/js/telegram-web-app.js"* ]]
 [[ "$admin_csp" != *"telegram.org"* ]]
-[[ "$student_csp" == *"wss://localhost https://storage.localhost"* ]]
+[[ "$student_csp" == *"$realtime $storage"* ]]
 [[ "$student_csp" != *"'unsafe-eval'"* ]]
 [[ "$admin_csp" != *"unsafe-eval"* ]]
 
