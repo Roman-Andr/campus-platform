@@ -249,6 +249,9 @@ async def _apply_attachment(
         or destination.expires_at <= clock.now()
     ):
         raise ProblemError(ATTACH_FAILED)
+    # File locks and checks may have outlasted the listing lifetime.
+    if row.operation == ATTACH_PHOTO:
+        validate_listing(listing, owner_id)
     await _write_variants(Storage(settings), source, destination)
     destination.status = "ready"
     destination.size = source.size
