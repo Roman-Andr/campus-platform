@@ -9,6 +9,7 @@ import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/data/assistant_conversation_api.dart';
+import 'package:campus/src/features/assistant/data/assistant_pins_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_answer_export.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_conversations.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_read_aloud.dart';
@@ -75,6 +76,7 @@ class _Stream {
 }
 
 class _Harness {
+  Map<String, Object?> history = _history;
   final adapter = FakeHttpAdapter();
   final attempts = <_Stream>[];
 
@@ -84,7 +86,7 @@ class _Harness {
   Future<void> mount(WidgetTester tester, {String? conversationId}) async {
     adapter.route((request) {
       if (request.method == 'GET' && request.path == _url) {
-        return jsonBody(200, _history);
+        return jsonBody(200, history);
       }
       if (request.method == 'GET' &&
           request.path == '/api/v1/me/assistant/conversations') {
@@ -105,6 +107,9 @@ class _Harness {
           networkStatusProvider.overrideWithValue(true),
           assistantApiProvider.overrideWithValue(
             AssistantApi(CampusApi(dio).assistant),
+          ),
+          assistantPinsApiProvider.overrideWithValue(
+            AssistantPinsApi(CampusApi(dio).assistant),
           ),
           assistantConversationApiProvider.overrideWithValue(
             AssistantConversationApi(CampusApi(dio).assistant),
@@ -154,7 +159,132 @@ Future<void> _submit(WidgetTester tester, _Harness app) async {
   );
 }
 
+Map<String, Object?> _saved(String id) => {
+  'id': id,
+  'created_at': '2026-12-12T10:00:00Z',
+  'prompt': 'Question',
+  'answer': 'Completed answer',
+  'tokens': 32,
+  'read_calls': <String>[],
+  'listing_ids': <String>[],
+};
+
 void main() {
+  testWidgets('export preserves a retry between streamed fragments', (
+    tester,
+  ) async {
+    final app = _Harness()
+      ..history = {
+        ..._history,
+        'items': [_saved('old')],
+      };
+    await app.mount(tester);
+    await _enter(tester, 'New prompt');
+    await _submit(tester, app);
+    final stream = app.attempts.single;
+    stream.delta('First fragment');
+    await tester.pump();
+    await tester.pump();
+    await tester.ensureVisible(find.text('Export answer'));
+    await tester.tap(find.text('Export answer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    stream.delta(' second fragment');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('First fragment'), findsOneWidget);
+    await tester.tap(_edit);
+    await tester.pump();
+    expect(_draft(tester), 'New prompt');
+  });
+
+  testWidgets('refresh reconciles only a new saved turn before done', (
+    tester,
+  ) async {
+    final app = _Harness()
+      ..history = {
+        ..._history,
+        'items': [_saved('old')],
+      };
+    await app.mount(tester);
+    await _enter(tester, 'Question');
+    await _submit(tester, app);
+    app.attempts.single.delta('Completed');
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(_stop);
+    await tester.pumpAndSettle();
+    Future<void> refresh() async {
+      unawaited(
+        tester
+            .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+            .show(),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await refresh();
+    expect(find.textContaining('Response stopped'), findsOneWidget);
+    app.history = {
+      ..._history,
+      'items': [_saved('new'), _saved('old')],
+    };
+    await refresh();
+    expect(find.textContaining('Response stopped'), findsNothing);
+    expect(find.text('Completed answer'), findsNWidgets(2));
+    expect(find.text('Question'), findsNWidgets(2));
+    await tester.tap(_edit);
+    await tester.pump();
+    await _submit(tester, app);
+    expect(
+      app.sends.last.headers['Idempotency-Key'],
+      isNot(app.sends.first.headers['Idempotency-Key']),
+    );
+    app.attempts.last.finish('another', 'Question');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+    'pin jump bypasses a long stopped reply and restores it on return',
+    (tester) async {
+      const pins = {
+        'limit': 5,
+        'items': [
+          {
+            'turn_id': 'old',
+            'part': 'answer',
+            'pinned_at': '2026-12-12T11:00:00Z',
+            'preview': 'Old pin',
+          },
+        ],
+      };
+      final app = _Harness()..history = {..._history, 'pins': pins};
+      await app.mount(tester);
+      await _enter(tester, 'New question');
+      await _submit(tester, app);
+      app.attempts.single.delta('Long reply\n' * 200);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(_stop);
+      await tester.pumpAndSettle();
+      app.history = {
+        ..._history,
+        'pins': pins,
+        'items': [_saved('old')],
+      };
+      await tester.tap(find.text('Pinned messages (1/5)'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(PopupMenuItem<AssistantPin>, 'Old pin'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Completed answer').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Back to latest messages'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Response stopped'), findsOneWidget);
+    },
+  );
+
   testWidgets('Stop cancels the wire stream and keeps a local partial answer', (
     tester,
   ) async {

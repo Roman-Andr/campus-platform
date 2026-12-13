@@ -5798,6 +5798,8 @@
   "@assistantTemporaryTitle": {},
   "assistantTemporaryEnd": "Завершить временный чат",
   "@assistantTemporaryEnd": {},
+  "assistantTemporaryRetryWarning": "При повторной отправке квота может списаться ещё раз. Это будет новый запрос.",
+  "@assistantTemporaryRetryWarning": {},
   "assistantTemporaryNotice": "Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.",
   "@assistantTemporaryNotice": {},
   "assistantReadCall": "Функция чтения: {name}",

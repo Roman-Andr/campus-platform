@@ -261,7 +261,9 @@ class _TemporaryAssistantState extends ConsumerState<TemporaryAssistantScreen>
                 ),
               if (_error case final error?)
                 InlineNotice(
-                  message: apiFailureMessage(l10n, error),
+                  message: options == null
+                      ? apiFailureMessage(l10n, error)
+                      : '${apiFailureMessage(l10n, error)} ${l10n.assistantTemporaryRetryWarning}',
                   tone: NoticeTone.error,
                   action: options == null
                       ? TextButton(

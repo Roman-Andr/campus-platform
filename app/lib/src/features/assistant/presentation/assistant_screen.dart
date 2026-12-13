@@ -25,6 +25,7 @@ import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/assistant_share.dart';
 import '../data/assistant_api.dart';
+import '../data/assistant_conversation_api.dart';
 import '../data/assistant_generation.dart';
 import '../data/assistant_photo_raster.dart';
 import '../data/assistant_photos.dart';
@@ -90,7 +91,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _prompt;
   AssistantGeneration? _generation;
   CancelToken? _uploadCancel;
-  ({String prompt, String answer, bool canEdit})? _interrupted;
+  ({String prompt, String answer, bool canEdit, String? previousId})?
+  _interrupted;
   bool _generationAllowsEdit = false;
   int? _limit;
   bool _busy = false;
@@ -110,9 +112,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (ModalRoute.isCurrentOf(context) == false) {
       _speech.stop();
       _uploadCancel?.cancel();
-      if (_generation case final generation? when !generation.stopped) {
-        generation.stop().ignore();
-      }
+      _stop();
     }
   }
 
@@ -187,6 +187,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       setState(() {
         _historyOwner = owner;
         if (cursor == null) {
+          final stopped = _interrupted;
+          // History is newest first and omits request keys. Only consider
+          // turns ahead of the last one visible when the user stopped.
+          if (anchor == null &&
+              stopped != null &&
+              page.items
+                  .takeWhile((item) => item.id != stopped.previousId)
+                  .any(
+                    (item) =>
+                        item.prompt == stopped.prompt &&
+                        item.answer.startsWith(stopped.answer),
+                  )) {
+            _interrupted = null;
+            _sendKeys = MutationKeys();
+          }
           _anchor = anchor;
           _exchanges.clear();
           _resolvedActions.clear();
@@ -219,6 +234,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     } on Object catch (error) {
       if (!mounted || session.isCancelled) return;
       final failure = ApiFailure.from(error);
+      if (anchor == null &&
+          widget.conversationId != null &&
+          failure is ProblemFailure &&
+          failure.status == 404) {
+        _resetAfterClear(consumeLink: false);
+        context.replace(AppRoutes.assistant);
+        return;
+      }
       setState(() {
         _error = error;
         if (anchor != null &&
@@ -768,20 +791,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _stop() {
     final generation = _generation;
     final prompt = _prompt;
-    if (generation == null ||
-        generation.stopped ||
-        prompt == null ||
-        prompt.isEmpty) {
-      return;
+    if (generation == null || generation.stopped) return;
+    // Photo-only sends already retain the attachment in the composer.
+    if (prompt != null && prompt.isNotEmpty) {
+      setState(() {
+        _interrupted = (
+          prompt: prompt,
+          answer: _reply.toString(),
+          canEdit: _generationAllowsEdit,
+          previousId: _exchanges.firstOrNull?.id,
+        );
+        _prompt = null;
+      });
     }
-    setState(() {
-      _interrupted = (
-        prompt: prompt,
-        answer: _reply.toString(),
-        canEdit: _generationAllowsEdit,
-      );
-      _prompt = null;
-    });
     generation.stop().ignore();
   }
 
@@ -1303,16 +1325,37 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _chooseConversation() async {
+    final session = _cancel;
+    Future<void>? deleting;
     final selection = await showCampusDialog<AssistantConversationChoice>(
       context: context,
-      builder: (_) => AssistantConversations(currentId: _activeConversation),
+      builder: (_) => AssistantConversations(
+        currentId: _activeConversation,
+        deleteCurrent: (id, key) => deleting = ref
+            .read(assistantConversationApiProvider)
+            .delete(id, key, session),
+      ),
     );
     if (!mounted ||
+        session.isCancelled ||
         _busy ||
         _pickingPhotos ||
         _editingPhoto ||
         _previewingDocument) {
       return;
+    }
+    if (selection == null && deleting != null) {
+      // The picker can close before DELETE completes. Serialize the refresh
+      // behind it even if the response was lost after the server committed.
+      _start();
+      try {
+        await deleting;
+      } on Object {
+        // Reconcile against history below.
+      } finally {
+        if (mounted && !session.isCancelled) setState(() => _busy = false);
+      }
+      if (!mounted || session.isCancelled) return;
     }
     if (selection?.deleted == true) {
       _resetAfterClear(consumeLink: selection!.id == widget.conversationId);
@@ -1398,7 +1441,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         canCompose &&
         !_previewingDocument &&
         (target == null || preview?.asData?.value != null);
-    final interrupted = _interrupted;
+    // A pin page starts at its anchor. Keep the local draft on the latest
+    // page so even a multi-screen reply cannot displace the pinned row.
+    final interrupted = _anchor == null ? _interrupted : null;
     final latest = _exchanges.firstOrNull;
     // A completed exchange has no draft bytes to restore. Never present a
     // text-only retry as a retry of a prompt that included photos.

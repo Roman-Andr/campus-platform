@@ -10934,6 +10934,12 @@ abstract class AppLocalizations {
   /// **'Завершить временный чат'**
   String get assistantTemporaryEnd;
 
+  /// No description provided for @assistantTemporaryRetryWarning.
+  ///
+  /// In ru, this message translates to:
+  /// **'При повторной отправке квота может списаться ещё раз. Это будет новый запрос.'**
+  String get assistantTemporaryRetryWarning;
+
   /// No description provided for @assistantTemporaryNotice.
   ///
   /// In ru, this message translates to:
