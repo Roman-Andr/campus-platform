@@ -116,6 +116,7 @@ from campus.modules.ai.models import (
 )
 from campus.modules.ai.photo_assignment import (
     ATTACH_PHOTO,
+    HELP_PHOTO_DRAFT,
     PHOTO_DRAFT,
     PHOTO_OPERATIONS,
 )
@@ -1243,6 +1244,24 @@ async def confirm_assistant_photo_draft(
     """Confirm the sealed photo for one new private Giveaway draft."""
     return await _confirm_exact_photo(
         action_id, body, request, session, principal, operation=PHOTO_DRAFT
+    )
+
+
+@action_router.post(
+    ACTIONS + "/confirm-help-photo-draft",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def confirm_assistant_help_photo_draft(
+    action_id: UUID,
+    body: AttachmentApproval,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AssistantActionCard | Response:
+    """Confirm the sealed photo for one new private Help draft."""
+    return await _confirm_exact_photo(
+        action_id, body, request, session, principal, operation=HELP_PHOTO_DRAFT
     )
 
 
