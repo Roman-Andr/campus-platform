@@ -15,11 +15,11 @@ class AssistantPinsApi {
   final AssistantClient _client;
 
   Future<AssistantHistory> jump(
-    AssistantPin pin,
+    String turnId,
     CancelToken cancel, {
     String? conversationId,
   }) => _client.listAssistantMessages(
-    anchor: pin.turnId,
+    anchor: turnId,
     conversationId: conversationId,
     cancelToken: cancel,
   );

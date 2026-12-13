@@ -7,6 +7,15 @@ import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
 import 'models/assistant_action_card.dart' as models show AssistantActionCard;
+import 'models/assistant_bookmark_label.dart'
+    as models
+    show AssistantBookmarkLabel;
+import 'models/assistant_bookmark_output.dart'
+    as models
+    show AssistantBookmarkOutput;
+import 'models/assistant_bookmark_part.dart'
+    as models
+    show AssistantBookmarkPart;
 import 'models/assistant_context_kind.dart' as models show AssistantContextKind;
 import 'models/assistant_context_preview.dart'
     as models
@@ -41,6 +50,9 @@ import 'models/assistant_temporary_options.dart'
 import 'models/attachment_approval.dart' as models show AttachmentApproval;
 import 'models/campus_day.dart' as models show CampusDay;
 import 'models/gallery_selection.dart' as models show GallerySelection;
+import 'models/page_assistant_bookmark_output.dart'
+    as models
+    show PageAssistantBookmarkOutput;
 import 'models/page_assistant_conversation_output.dart'
     as models
     show PageAssistantConversationOutput;
@@ -401,6 +413,147 @@ class AssistantClient {
     );
     return models.AssistantDocumentPreview.fromJson(
       response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Assistant Bookmarks
+  ///
+  /// List saved pointers across the owner's ordinary conversations.
+  Future<models.PageAssistantBookmarkOutput> listAssistantBookmarks({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/bookmarks",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageAssistantBookmarkOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Save Assistant Bookmark
+  ///
+  /// Save a completed message part once, or set its private bookmark label.
+  Future<models.AssistantBookmarkOutput> saveAssistantBookmark({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String turnId,
+    required models.AssistantBookmarkPart part,
+    required models.AssistantBookmarkLabel body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(turnId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((part.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/bookmarks/" +
+          Uri.encodeComponent(turnId) +
+          "/" +
+          Uri.encodeComponent((part.toJson()).toString()),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AssistantBookmarkOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Delete Assistant Bookmark
+  ///
+  /// Remove the owner's pointer without altering the original message.
+  Future<void> deleteAssistantBookmark({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String turnId,
+    required models.AssistantBookmarkPart part,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(turnId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((part.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/assistant/bookmarks/" +
+          Uri.encodeComponent(turnId) +
+          "/" +
+          Uri.encodeComponent((part.toJson()).toString()),
+      options: _options,
+      cancelToken: cancelToken,
     );
   }
 
@@ -840,6 +993,52 @@ class AssistantClient {
       "/api/v1/me/assistant/actions/" +
           Uri.encodeComponent(actionId) +
           "/confirm-photo",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Confirm Assistant Photo Draft
+  ///
+  /// Confirm the sealed photo for one new private Giveaway draft.
+  Future<models.AssistantActionCard> confirmAssistantPhotoDraft({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+    required models.AttachmentApproval body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/confirm-photo-draft",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

@@ -9,6 +9,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../listings/presentation/components/food_time_left.dart';
+import '../data/assistant_api.dart';
 import 'assistant_gallery_view.dart';
 import 'assistant_photo_view.dart';
 import 'assistant_publication_view.dart';
@@ -19,6 +20,7 @@ class AssistantActionView extends StatefulWidget {
     this.error,
     this.onConfirm,
     this.onEdit,
+    this.onOpenDraft,
     this.onReject,
     this.onRefresh,
     this.onSelectGallery,
@@ -30,6 +32,7 @@ class AssistantActionView extends StatefulWidget {
   final String? error;
   final VoidCallback? onConfirm;
   final VoidCallback? onEdit;
+  final VoidCallback? onOpenDraft;
   final VoidCallback? onReject;
   final VoidCallback? onRefresh;
   final ValueChanged<List<String>>? onSelectGallery;
@@ -78,7 +81,10 @@ class _AssistantActionViewState extends State<AssistantActionView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final card = widget.card;
-    final attachment = card.operation == 'attach_assistant_photo';
+    final giveawayDraft =
+        card.operation == assistantGiveawayPhotoDraftOperation;
+    final attachment =
+        giveawayDraft || card.operation == 'attach_assistant_photo';
     final listingEdit = card.operation == 'edit_own_listing_text';
     final state = _elapsed && card.state == ActionState.proposed
         ? ActionState.expired
@@ -116,7 +122,14 @@ class _AssistantActionViewState extends State<AssistantActionView> {
             Text(card.label, style: Theme.of(context).textTheme.titleMedium),
             if (listingPreview != null)
               AssistantPublicationView(listingPreview),
-            if (listingPreview == null || state == ActionState.executed)
+            if (giveawayDraft) Text(card.targetLabel),
+            if (giveawayDraft && state == ActionState.executed)
+              TextButton(
+                onPressed: widget.onOpenDraft,
+                child: Text(l10n.assistantPhotoOpenPrivateDraft),
+              ),
+            if (!giveawayDraft &&
+                (listingPreview == null || state == ActionState.executed))
               TextButton(
                 onPressed: () => context.push(path),
                 child: Text(
@@ -190,6 +203,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                           ? null
                           : widget.onConfirm,
                       child: Text(switch (card.operation) {
+                        assistantGiveawayPhotoDraftOperation =>
+                          l10n.assistantPhotoCreatePrivateDraft,
                         'draft_message' => l10n.assistantActionSendDraft,
                         'edit_own_listing_text' =>
                           l10n.assistantListingEditApply,
@@ -198,7 +213,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                         _ => l10n.assistantActionConfirm,
                       }),
                     ),
-                  if (!galleryAction)
+                  if (!galleryAction && !giveawayDraft)
                     TextButton(
                       onPressed: widget.onEdit,
                       child: Text(l10n.assistantActionEdit),

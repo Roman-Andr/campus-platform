@@ -33,7 +33,7 @@ from campus.modules.chat.models import (
     ChatMember,
 )
 from campus.modules.listings import Interaction, InteractionStatus, Listing
-from campus.modules.realtime import grant_chat_access
+from campus.modules.realtime import grant_chat_access_bulk
 
 SUMMARY_TOPIC = "chat.summary_settings"
 SUMMARY_UNAVAILABLE = ProblemType(
@@ -150,9 +150,9 @@ async def sync_group_chat(session: AsyncSession, listing: Listing) -> Chat | Non
         elif member.left_at is not None:
             member.left_at = None
             member.joined_at = now
-        # A grant can be missing after an older deployment or a lost
-        # projection; the live domain state repairs it here.
-        await grant_chat_access(session, chat.id, user_id)
+    # Repair even a missing grant for an existing member, without issuing
+    # a separate upsert per member under the listing lock on every signup.
+    await grant_chat_access_bulk(session, chat.id, desired)
     for user_id, member in members.items():
         if user_id in desired or member.left_at is not None:
             continue

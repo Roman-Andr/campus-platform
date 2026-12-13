@@ -22,6 +22,7 @@ import '../../../core/router/app_router.dart';
 import '../../booking/application/booking.dart';
 import '../../listings/application/assistant_listing_seed.dart';
 import '../../listings/application/listings.dart';
+import '../../listings/presentation/create_listing_screen.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/assistant_share.dart';
 import '../application/assistant_share_document.dart';
@@ -33,6 +34,7 @@ import '../data/assistant_pins_api.dart';
 import '../data/assistant_quotes_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
+import 'assistant_bookmarks.dart';
 import 'assistant_consent.dart';
 import 'assistant_context.dart';
 import 'assistant_conversations.dart';
@@ -45,10 +47,18 @@ import 'assistant_photo_view.dart';
 import 'assistant_quote.dart';
 import 'assistant_read_aloud.dart';
 
+typedef AssistantHistoryOrigin = ({String turnId, AssistantMessagePart part});
+
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({this.conversationId, this.initialContext, super.key});
+  const AssistantScreen({
+    this.conversationId,
+    this.initialContext,
+    this.initialOrigin,
+    super.key,
+  });
 
   final String? conversationId;
+  final AssistantHistoryOrigin? initialOrigin;
 
   final AssistantContextTarget? initialContext;
 
@@ -89,7 +99,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   CancelToken? _sharedDocumentPreviewCancel;
   String? _cursor;
   AssistantPins? _pins;
-  AssistantPin? _anchor;
+  AssistantHistoryOrigin? _anchor;
   String? _activeConversation;
   String? _conversationTitle;
   String? _prompt;
@@ -99,6 +109,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   bool _generationAllowsEdit = false;
   int? _limit;
   bool _busy = false;
+  bool _savedOriginUnavailable = false;
   bool _consentRequired = false;
   Object? _error;
 
@@ -106,7 +117,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void initState() {
     super.initState();
     _selectedContext = widget.initialContext;
-    unawaited(_load());
+    unawaited(_load(anchor: widget.initialOrigin));
   }
 
   @override
@@ -168,9 +179,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _start() => setState(() {
     _busy = true;
     _error = null;
+    _savedOriginUnavailable = false;
   });
 
-  Future<void> _load({String? cursor, AssistantPin? anchor}) async {
+  Future<void> _load({String? cursor, AssistantHistoryOrigin? anchor}) async {
     if (_busy) return;
     final session = _cancel;
     final owner = ref.read(authStorageProvider).current?.sessionIdentity;
@@ -179,7 +191,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final page = anchor != null
           ? await ref
                 .read(assistantPinsApiProvider)
-                .jump(anchor, session, conversationId: widget.conversationId)
+                .jump(
+                  anchor.turnId,
+                  session,
+                  conversationId: widget.conversationId,
+                )
           : await ref
                 .read(assistantApiProvider)
                 .history(
@@ -234,6 +250,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final failure = ApiFailure.from(error);
       setState(() {
         _error = error;
+        _savedOriginUnavailable =
+            anchor != null &&
+            anchor == widget.initialOrigin &&
+            failure is ProblemFailure &&
+            failure.status == 404;
         if (anchor != null &&
             failure is ProblemFailure &&
             failure.status == 404) {
@@ -647,7 +668,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return PopupMenuButton<AssistantPin>(
       enabled: enabled,
       tooltip: l10n.assistantPinnedMessages,
-      onSelected: (pin) => _load(anchor: pin),
+      onSelected: (pin) => _load(anchor: (turnId: pin.turnId, part: pin.part)),
       itemBuilder: (context) => [
         for (final pin in pins.items)
           PopupMenuItem(
@@ -1029,6 +1050,90 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  bool _ownsDraftAction(
+    Object owner,
+    CancelToken session,
+    String conversationId,
+    AssistantActionCard card,
+  ) =>
+      mounted &&
+      !session.isCancelled &&
+      identical(session, _cancel) &&
+      identical(owner, _historyOwner) &&
+      identical(
+        owner,
+        ref.read(authStorageProvider).current?.sessionIdentity,
+      ) &&
+      (_activeConversation ?? widget.conversationId) == conversationId &&
+      _exchanges.any(
+        (exchange) => (exchange.actions ?? const <AssistantActionCard>[]).any(
+          (candidate) =>
+              candidate.id == card.id &&
+              candidate.operation == assistantGiveawayPhotoDraftOperation &&
+              candidate.parameters.photoId == card.parameters.photoId,
+        ),
+      );
+
+  Future<void> _openPhotoDraft(AssistantActionCard original) async {
+    final owner = _historyOwner;
+    final session = _cancel;
+    final conversationId = _activeConversation ?? widget.conversationId;
+    final card = _resolvedActions[original.id] ?? original;
+    if (owner == null ||
+        conversationId == null ||
+        _busy ||
+        !ref.read(networkStatusProvider) ||
+        card.operation != assistantGiveawayPhotoDraftOperation ||
+        card.state != ActionState.executed) {
+      return;
+    }
+    bool owns() => _ownsDraftAction(owner, session, conversationId, card);
+    bool visible() => owns() && ModalRoute.isCurrentOf(context) == true;
+    if (!visible()) return;
+    final l10n = context.l10n;
+    final navigator = Navigator.of(context);
+    _start();
+    try {
+      final api = ref.read(campusApiProvider);
+      final viewer = await api.profile.getMe(cancelToken: session);
+      if (!visible()) return;
+      final listing = await api.listings.getListing(
+        listingId: card.targetId,
+        cancelToken: session,
+      );
+      if (!visible()) return;
+      if (listing.id != card.targetId ||
+          listing.authorId != viewer.id ||
+          listing.kind != 'giveaway' ||
+          listing.status != ListingStatus.draft) {
+        setState(
+          () => _actionErrors[card.id] = l10n.assistantPhotoDraftUnavailable,
+        );
+        return;
+      }
+      setState(() => _actionErrors.remove(card.id));
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            allowSnapshotting: false,
+            builder: (_) => FutureBuilder<DioException>(
+              future: session.whenCancel,
+              builder: (context, _) => owns()
+                  ? CreateListingScreen(initial: listing)
+                  : Scaffold(appBar: AppBar(leading: const BackButton())),
+            ),
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (visible()) {
+        setState(() => _actionErrors[card.id] = _failureMessage(l10n, error));
+      }
+    } finally {
+      if (owns()) setState(() => _busy = false);
+    }
+  }
+
   Future<bool> _resolve(
     AssistantActionCard card,
     AssistantDecision decision, {
@@ -1038,20 +1143,35 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     String? galleryConversation,
   }) async {
     final session = gallerySession ?? _cancel;
+    final privateDraft = card.operation == assistantGiveawayPhotoDraftOperation;
+    final route = privateDraft ? ModalRoute.of(context) : null;
     bool active() =>
         mounted &&
         !session.isCancelled &&
-        (gallerySession == null ||
-            (galleryConversation ==
-                    (_activeConversation ?? widget.conversationId) &&
-                identical(
-                  galleryOwner,
-                  ref.read(authStorageProvider).current?.sessionIdentity,
-                )));
-    if (!active() || _busy || !ref.read(networkStatusProvider)) return false;
+        (privateDraft
+            ? galleryOwner != null &&
+                  galleryConversation != null &&
+                  card.parameters.photoId != null &&
+                  _ownsDraftAction(
+                    galleryOwner,
+                    session,
+                    galleryConversation,
+                    card,
+                  )
+            : gallerySession == null ||
+                  (galleryConversation ==
+                          (_activeConversation ?? widget.conversationId) &&
+                      identical(
+                        galleryOwner,
+                        ref.read(authStorageProvider).current?.sessionIdentity,
+                      )));
+    bool canApply() => active() && (!privateDraft || route?.isCurrent == true);
+    if (!canApply() || _busy || !ref.read(networkStatusProvider)) return false;
     final l10n = context.l10n;
     _start();
-    final key = galleryOrder == null
+    final key = privateDraft
+        ? '${card.id}/${decision.name}/$galleryConversation/${card.parameters.photoId}'
+        : galleryOrder == null
         ? '${card.id}/${decision.name}'
         : '${card.id}/gallery/${galleryOrder.join(",")}';
     try {
@@ -1078,7 +1198,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                   cancelToken: session,
                 );
-      if (!active()) return false;
+      if (!canApply()) return false;
+      if (privateDraft &&
+          (result.id != card.id ||
+              result.operation != card.operation ||
+              result.parameters.photoId != card.parameters.photoId)) {
+        setState(
+          () => _actionErrors[card.id] = l10n.assistantPhotoDraftUnavailable,
+        );
+        return false;
+      }
       _actionKeys.done(key);
       setState(() {
         _actionErrors.remove(card.id);
@@ -1093,6 +1222,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           case 'edit_own_listing_gallery':
             refreshListings(ref);
           case 'draft_message':
+          case assistantGiveawayPhotoDraftOperation:
             break;
           case 'publish_giveaway':
           case 'publish_help_request':
@@ -1103,7 +1233,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       return true;
     } on Object catch (error) {
-      if (!active()) return false;
+      if (!canApply()) return false;
       final failure = ApiFailure.from(error);
       final message = failure is ProblemFailure
           ? failure.problem.detail ?? failure.problem.title
@@ -1112,7 +1242,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (failure is ProblemFailure) {
         setState(() => _busy = false);
         await _load();
-        if (active()) {
+        if (canApply()) {
           setState(() => _actionErrors[card.id] = message);
         }
       }
@@ -1638,6 +1768,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final l10n = context.l10n;
     final error = _error;
     final online = ref.watch(networkStatusProvider);
+    final bookmarkOwner = assistantBookmarkOwner(ref);
     final shared = ref.watch(assistantSharedDraftProvider);
     final documentOwner = _shareOwner(
       ref.watch(authStatusProvider).asData?.value,
@@ -1717,6 +1848,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     _busy ||
                     _pickingPhotos ||
                     _editingPhoto ||
+                    _choosingDraftAttachment ||
+                    bookmarkOwner == null
+                ? null
+                : () => context.push(
+                    AppRoutes.assistantSaved,
+                    extra: bookmarkOwner,
+                  ),
+            icon: const Icon(Icons.bookmarks_outlined),
+            tooltip: l10n.assistantBookmarks,
+          ),
+          IconButton(
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
                     _choosingDraftAttachment
                 ? null
                 : _chooseConversation,
@@ -1764,10 +1911,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
             if (error != null)
               InlineNotice(
-                message: _failureMessage(l10n, error),
+                message: _savedOriginUnavailable
+                    ? l10n.assistantBookmarkUnavailable
+                    : _failureMessage(l10n, error),
                 tone: NoticeTone.error,
                 action: online && _limit == null
-                    ? TextButton(onPressed: _load, child: Text(l10n.errorRetry))
+                    ? TextButton(
+                        onPressed: _savedOriginUnavailable
+                            ? _load
+                            : () => _load(anchor: widget.initialOrigin),
+                        child: Text(
+                          _savedOriginUnavailable
+                              ? l10n.assistantBookmarkLatest
+                              : l10n.errorRetry,
+                        ),
+                      )
                     : null,
               ),
             Expanded(
@@ -1809,6 +1967,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 exchange.id,
                                 AssistantMessagePart.answer,
                                 online && !_busy,
+                              ),
+                        promptBookmark:
+                            exchange.prompt.trim().isEmpty &&
+                                (exchange.photoIds?.isEmpty ?? true)
+                            ? null
+                            : AssistantBookmarkButton(
+                                turnId: exchange.id,
+                                part: AssistantBookmarkPart.prompt,
+                                enabled: online && !_busy,
+                              ),
+                        answerBookmark:
+                            exchange.prompt.trim().isEmpty ||
+                                exchange.answer.trim().isEmpty
+                            ? null
+                            : AssistantBookmarkButton(
+                                turnId: exchange.id,
+                                part: AssistantBookmarkPart.answer,
+                                enabled: online && !_busy,
                               ),
                         selectedPart: _anchor?.turnId == exchange.id
                             ? _anchor?.part
@@ -1866,7 +2042,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                           ? AssistantDecision.sendDraft
                                           : AssistantDecision.confirm,
                                       gallerySession:
-                                          card.parameters.gallery == null
+                                          card.parameters.gallery == null &&
+                                              card.operation !=
+                                                  assistantGiveawayPhotoDraftOperation
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
@@ -1878,7 +2056,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       card,
                                       AssistantDecision.reject,
                                       gallerySession:
-                                          card.parameters.gallery == null
+                                          card.parameters.gallery == null &&
+                                              card.operation !=
+                                                  assistantGiveawayPhotoDraftOperation
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
@@ -1895,6 +2075,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       galleryConversation: galleryConversation,
                                     ),
                               onRefresh: online && !_busy ? _load : null,
+                              onOpenDraft: online && !_busy
+                                  ? () => _openPhotoDraft(card)
+                                  : null,
                               onEdit: canCompose
                                   ? () => _editAction(card)
                                   : null,
@@ -2149,6 +2332,8 @@ class _ExchangeView extends StatelessWidget {
     this.details = const [],
     this.promptPin,
     this.answerPin,
+    this.promptBookmark,
+    this.answerBookmark,
     this.selectedPart,
     this.selectedPartKey,
   });
@@ -2164,6 +2349,8 @@ class _ExchangeView extends StatelessWidget {
   final List<Widget> details;
   final Widget? promptPin;
   final Widget? answerPin;
+  final Widget? promptBookmark;
+  final Widget? answerBookmark;
   final AssistantMessagePart? selectedPart;
   final Key? selectedPartKey;
 
@@ -2172,6 +2359,7 @@ class _ExchangeView extends StatelessWidget {
     String title,
     AssistantMessagePart part,
     Widget? pin,
+    Widget? bookmark,
   ) {
     final theme = Theme.of(context);
     return ColoredBox(
@@ -2186,6 +2374,7 @@ class _ExchangeView extends StatelessWidget {
         children: [
           Text(title, style: theme.textTheme.labelLarge),
           ?pin,
+          ?bookmark,
         ],
       ),
     );
@@ -2204,6 +2393,7 @@ class _ExchangeView extends StatelessWidget {
             l10n.assistantYou,
             AssistantMessagePart.prompt,
             promptPin,
+            promptBookmark,
           ),
           if (prompt.isNotEmpty)
             SelectableText(prompt, textAlign: TextAlign.end),
@@ -2223,13 +2413,15 @@ class _ExchangeView extends StatelessWidget {
               readCalls.isNotEmpty ||
               listingIds.isNotEmpty ||
               details.isNotEmpty ||
-              answerPin != null) ...[
+              answerPin != null ||
+              answerBookmark != null) ...[
             const SizedBox(height: CampusSpace.md),
             _label(
               context,
               l10n.assistantTitle,
               AssistantMessagePart.answer,
               answerPin,
+              answerBookmark,
             ),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) ...[
