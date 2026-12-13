@@ -37,6 +37,7 @@ from campus.core.tasks import (
 )
 from campus.scheduler import __main__ as scheduler_main
 from campus.worker import __main__ as worker_main
+from tests.test_realtime import FakeCentrifugo
 
 TOPIC = "test.process"
 # A schedule that never fires during a test: only the start-up run counts.
@@ -194,6 +195,75 @@ async def test_worker_relays_the_outbox(
         await handled.wait("outbox")
     finally:
         await finish(stop, tasks)
+
+
+@pytest.mark.usefixtures("services")
+async def test_worker_relays_chat_and_revocations_while_notifications_are_busy(
+    sessions: async_sessionmaker[AsyncSession],
+    handled: Handled,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CAMPUS_JOB_BATCH_SIZE", "2")
+    centrifugo = FakeCentrifugo()
+    monkeypatch.setattr(
+        "campus.modules.realtime.consumers.centrifugo_client", lambda _s: centrifugo
+    )
+    chat_id, user_id = str(uuid.uuid4()), str(uuid.uuid4())
+    channel = f"chat:{chat_id}"
+    published: list[tuple[str, int, bool]] = []
+    publishing = asyncio.Event()
+    resume = asyncio.Event()
+
+    async def publish(
+        target: str, data: dict[str, Any], _delivery_id: uuid.UUID
+    ) -> None:
+        revoked = (channel, user_id) in centrifugo.unsubscribed
+        published.append((target, data["sequence"], revoked))
+        if data["sequence"] == 2:
+            publishing.set()
+            await resume.wait()
+
+    monkeypatch.setattr("campus.modules.chat.consumers.publish_channel", publish)
+    topic = "notifications.test_backlog"
+    outbox_handlers.register(topic)(handled)
+    stop, tasks = run(worker_main.serve)
+    try:
+        async with sessions() as session, session.begin():
+            for i in range(5):
+                add_message(session, topic, {"kind": str(i), "hold": i == 0})
+        await handled.wait("0")
+        async with sessions() as session, session.begin():
+            add_message(
+                session,
+                "realtime.unsubscribe",
+                {"channel": channel, "user_id": user_id},
+            )
+            for sequence in (1, 2):
+                add_message(
+                    session, "chat.message", {"chat_id": chat_id, "sequence": sequence}
+                )
+
+        # The first notification is still in progress. New publications
+        # must stay behind the earlier unsubscribe, not the notification.
+        await asyncio.wait_for(publishing.wait(), timeout=5)
+        assert centrifugo.unsubscribed == [(channel, user_id)]
+        assert published == [(channel, 1, True), (channel, 2, True)]
+        assert handled.kinds == ["0"]
+
+        # Conversely, an ongoing publication must let notifications drain.
+        handled.release()
+        await handled.wait("4")
+        assert handled.kinds == ["0", "1", "2", "3", "4"]
+    finally:
+        handled.release()
+        resume.set()
+        await finish(stop, tasks)
+        outbox_handlers.remove(topic)
+
+    async with sessions() as session:
+        rows = (await session.scalars(select(OutboxMessage))).all()
+        assert len(rows) == 8
+        assert all(row.processed_at and row.attempts == 1 for row in rows)
 
 
 @pytest.mark.usefixtures("services")
