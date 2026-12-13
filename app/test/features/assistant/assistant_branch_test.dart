@@ -110,6 +110,26 @@ Future<void> _openBranch(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('branch stays unavailable during document disclosure', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..reply(200, _history(_source, source: true));
+    await _mount(tester, adapter);
+    final branch = find.byTooltip('Branch from this message', skipOffstage: false);
+    expect(branch, findsOneWidget);
+    await tester.tap(find.byTooltip('Choose a document'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('goes to the Campus server'), findsOneWidget);
+    expect(branch, findsNothing);
+    expect(adapter.sent.map((request) => request.method), ['GET']);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(branch, findsOneWidget);
+    expect(adapter.sent.map((request) => request.method), ['GET']);
+  });
+
+
   testWidgets('branch is explicit, stable on retry, and leaves source draft', (
     tester,
   ) async {

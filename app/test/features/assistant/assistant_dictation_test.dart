@@ -43,6 +43,8 @@ class _AssistantApi implements AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
+    QuoteLocator? quote,
   }) {
     prompts.add(text);
     return const Stream.empty();

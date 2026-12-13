@@ -252,6 +252,9 @@ msgstr "Откликнуться на просьбу о помощи"
 msgid "Ask again to propose more actions."
 msgstr "Чтобы предложить ещё действия, отправьте новый запрос."
 
+msgid "Ask for a new gallery preview before applying changes."
+msgstr "Перед изменениями запросите новый предпросмотр галереи."
+
 msgid "Ask for a new proposal or open the listing to see current options."
 msgstr ""
 "Попросите составить новое предложение или откройте объявление, чтобы "
@@ -368,6 +371,9 @@ msgstr "Уточните время в объявлении или выбери�
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr "Выберите файл CSV размером не более {max_bytes} байт."
 
+msgid "Choose a PDF, DOCX or UTF-8 TXT file."
+msgstr "Выберите файл PDF, DOCX или TXT в кодировке UTF-8."
+
 msgid "Choose a campus city."
 msgstr "Выберите город-кампус."
 
@@ -387,6 +393,9 @@ msgstr "Выберите будущий срок в пределах допус�
 
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."
+
+msgid "Choose a new order using only the photos shown in this preview."
+msgstr "Выберите новый порядок только для показанных фото."
 
 msgid "Choose a published version of the community rules."
 msgstr "Выберите опубликованную версию правил сообщества."
@@ -408,6 +417,9 @@ msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
 msgstr ""
 "Выберите до {max} разных загруженных вами фотографий, которые готовы и "
 "нигде не прикреплены."
+
+msgid "Choose photos yourself, then confirm the displayed gallery."
+msgstr "Выберите фото и подтвердите показанный порядок."
 
 msgid "Client version missing"
 msgstr "Не указана версия клиента"
@@ -528,6 +540,9 @@ msgstr "Вложения спора недоступны"
 msgid "Document photos are forbidden"
 msgstr "Фотографии документов запрещены"
 
+msgid "Document preview is temporarily unavailable."
+msgstr "Предпросмотр документа временно недоступен."
+
 msgid "Document storage is temporarily unavailable."
 msgstr "Хранилище документов временно недоступно."
 
@@ -539,6 +554,9 @@ msgstr "Адрес электронной почты не найден"
 
 msgid "E-mail domain does not match address kind"
 msgstr "Домен электронной почты не соответствует виду адреса"
+
+msgid "Edit my listing photos"
+msgstr "Изменить фото моего объявления"
 
 msgid "Edit my listing"
 msgstr "Изменить моё объявление"
@@ -670,8 +688,17 @@ msgstr "Документ превышает допустимый размер."
 msgid "The official Campus sources disagree. Check the excerpts before relying on them."
 msgstr "Официальные источники «Кампуса» расходятся. Сверьтесь с выдержками перед тем, как пользоваться ответом."
 
+msgid "The gallery has changed"
+msgstr "Галерея изменилась"
+
+msgid "The gallery selection is already locked."
+msgstr "Выбор фото уже зафиксирован."
+
 msgid "The upload is missing, expired or has changed."
 msgstr "Загрузка отсутствует, устарела или была изменена."
+
+msgid "There are no editable photos in this listing."
+msgstr "В этом объявлении нет фото, которые можно изменить."
 
 msgid "This listing cannot be edited here."
 msgstr "Это объявление нельзя изменить здесь."
@@ -938,6 +965,9 @@ msgstr "Отметка неявки закрыта."
 
 msgid "Not enough units left."
 msgstr "Не хватает свободных единиц."
+
+msgid "No readable text could be extracted within the document preview limits."
+msgstr "Не удалось извлечь читаемый текст в пределах ограничений предпросмотра."
 
 msgid "Not found"
 msgstr "Не найдено"
@@ -1467,6 +1497,9 @@ msgstr "Время или место мероприятия изменено."
 
 msgid "The evidence photo could not be retrieved. Try again later."
 msgstr "Не удалось получить приложенное фото. Повторите попытку позже."
+
+msgid "The file is too large to preview."
+msgstr "Файл слишком большой для предпросмотра."
 
 msgid "The food offer expired and the reservation was cancelled."
 msgstr "Срок актуальности еды истёк, бронь отменена."
@@ -2355,8 +2388,32 @@ msgstr "Помощь без баллов"
 msgid "Help in exchange for points: {minutes} min"
 msgstr "Помощь за баллы: {minutes} мин"
 
+msgid "Attach this photo"
+msgstr "Прикрепить это фото"
+
+msgid "People who can see this listing will be able to see this photo."
+msgstr "Фото увидят те, кому доступно объявление."
+
+msgid "The photo could not be attached"
+msgstr "Не удалось прикрепить фото"
+
+msgid "Reopen the listing before trying again."
+msgstr "Снова откройте объявление, прежде чем повторить попытку."
+
+msgid "Choose a photo to attach"
+msgstr "Выберите фото для прикрепления"
+
+msgid "Send just the photo you want to attach and name its listing."
+msgstr "Отправьте только нужное фото и укажите объявление."
+
 msgid "This conversation has reached the pinned message limit."
 msgstr "В этом диалоге достигнут лимит закреплённых сообщений."
 
 msgid "Unpin a message before pinning another one."
 msgstr "Открепите одно сообщение, чтобы закрепить другое."
+
+msgid "Create a private giveaway draft with this photo"
+msgstr "Создать приватный черновик выдачи с этим фото"
+
+msgid "Only you can see this draft. Edit and publish it separately."
+msgstr "Этот черновик виден только вам. Отредактируйте и опубликуйте его отдельно."

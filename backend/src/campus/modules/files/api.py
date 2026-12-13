@@ -23,6 +23,7 @@ from campus.modules.files.models import File
 from campus.modules.files.service import (
     expire_later,
     locked_file,
+    ordered_listing_photos,
     replace_listing_photos,
 )
 from campus.modules.identity import ProfiledUser
@@ -176,11 +177,7 @@ async def listing_photos(
     await readable(session, listing_id, await user_for(session, principal))
     storage = Storage(request.app.state.settings)
     expires_at: datetime = clock.now() + request.app.state.settings.photo_read_ttl
-    files = await session.scalars(
-        select(File)
-        .where(File.listing_id == listing_id, File.status == "ready")
-        .order_by(File.position)
-    )
+    files = await ordered_listing_photos(session, listing_id)
     return PhotosOutput(
         items=[
             PhotoOutput(

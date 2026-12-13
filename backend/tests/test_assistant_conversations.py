@@ -295,7 +295,8 @@ async def test_conversation_limit_does_not_break_replay_or_default(auth: Auth) -
 async def test_pending_turn_in_one_conversation_does_not_block_or_clear_another(
     auth: Auth, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    configure(auth)
+    # Both synthetic turns reserve tokens while the first stream is pending.
+    configure(auth, ai_daily_tokens=500_000)
     _, headers = await ready(auth)
     a = await create(auth, headers_for(headers))
     b = await create(auth, headers_for(headers))

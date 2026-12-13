@@ -1044,6 +1044,16 @@ async def join_waitlist(  # noqa: PLR0912 - capacity and purchase rules
         )
     if free:
         raise ProblemError(WAITLIST_FREE)
+    return await append_waitlist_entry(session, listing, user, units)
+
+
+async def append_waitlist_entry(
+    session: AsyncSession,
+    listing: Listing,
+    user: User,
+    units: int | None = None,
+) -> WaitlistEntry:
+    """Append after checking capacity, participation and queue under the row lock."""
     entry = WaitlistEntry(
         listing_id=listing.id,
         participant_id=user.id,
@@ -3749,6 +3759,16 @@ async def schedule_meeting_reminders(
     arranged less than 24 hours ahead gets only the reminders still ahead.
     """
     await cancel_meeting_reminders(session, interaction.id)
+    await _arm_meeting_reminders(session, settings, listing, interaction, meeting)
+
+
+async def _arm_meeting_reminders(
+    session: AsyncSession,
+    settings: Settings,
+    listing: Listing,
+    interaction: Interaction,
+    meeting: Meeting,
+) -> None:
     scheduled_at = meeting.scheduled_at
     if scheduled_at is None:
         return
@@ -4056,11 +4076,13 @@ async def register_event(
     )
     interaction.meeting = meeting
     session.add(meeting)
-    await session.flush()
     record(
         session, listing, user.id, "transition", InteractionStatus.PENDING, interaction
     )
-    await schedule_meeting_reminders(session, settings, listing, interaction, meeting)
+    # Flush both history entries and both notifications in batches.
+    await session.flush()
+    # A fresh interaction ID has no previous reminder keys to cancel.
+    await _arm_meeting_reminders(session, settings, listing, interaction, meeting)
     await sync_group_chat(session, listing)
     return interaction
 
