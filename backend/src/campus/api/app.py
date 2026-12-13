@@ -44,7 +44,7 @@ from campus.modules.campus_search import router as campus_search_router
 from campus.modules.communities import router as communities_router
 from campus.modules.forum import router as forum_router
 from campus.modules.reference import router as reference_router
-from campus.modules.subscription_feed.api import router as subscription_feed_router
+from campus.modules.subscription_feed import router as subscription_feed_router
 
 API_PREFIX = "/api/v1"
 

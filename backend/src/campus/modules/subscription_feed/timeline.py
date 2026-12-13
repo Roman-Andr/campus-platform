@@ -25,12 +25,15 @@ from campus.core import clock
 from campus.core.config import Settings
 from campus.core.web import Instant
 from campus.core.web.pagination import Page, PageParams
-from campus.modules.communities.subscriptions import page_content_visible
+from campus.modules.communities import page_content_visible
 from campus.modules.identity import User
-from campus.modules.listings.embedding_models import open_listing
-from campus.modules.listings.feed import unblocked_listing
-from campus.modules.listings.models import Listing
-from campus.modules.listings.service import ListingAccess, listing_access
+from campus.modules.listings import (
+    Listing,
+    ListingAccess,
+    listing_access,
+    open_listing,
+    unblocked_listing,
+)
 from campus.modules.publications import (
     Page as PublicationPage,
 )
