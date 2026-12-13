@@ -1508,7 +1508,7 @@ async def purge_assistant_history(
                 AssistantConversation.deleted_at.is_(None),
                 AssistantConversation.created_at <= replay_cutoff,
             )
-            .values(create_key=None)
+            .values(create_key=None, branch_key_digest=None)
         )
         await session.execute(
             update(AssistantAction)

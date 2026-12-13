@@ -29,6 +29,19 @@ class AssistantConversationApi {
         cancelToken: cancel,
       );
 
+  Future<AssistantConversationOutput> branch({
+    required String conversationId,
+    required String turnId,
+    required String key,
+    required CancelToken cancel,
+    String? title,
+  }) => _client.branchAssistantConversation(
+    conversationId: conversationId,
+    body: AssistantBranchRequest(turnId: turnId, title: title),
+    options: _mutation(key),
+    cancelToken: cancel,
+  );
+
   Future<void> rename(
     String id,
     String title,
