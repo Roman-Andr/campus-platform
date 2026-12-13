@@ -177,12 +177,49 @@ void main() {
       expect(find.text('Share: 2 units'), findsOneWidget);
       expect(find.text('Amount: ₽25.00'), findsOneWidget);
 
-      await scrollTo(find.byKey(const Key('purchase-share-units')));
-      await tester.enterText(
-        find.byKey(const Key('purchase-share-units')),
-        '3',
+      // The join and change forms reuse the quantity key. Wait for the
+      // live change form rather than editing a stale join field during refresh.
+      final changeShare = find.byWidgetPredicate(
+        (widget) =>
+            widget is FilledButton &&
+            widget.key == const Key('purchase-share-change') &&
+            widget.onPressed != null,
+        description: 'enabled Change Share after the saved two-unit share',
       );
-      await submitListing(tester, key('purchase-share-change'));
+      await until(changeShare);
+      final changeForm = find.ancestor(
+        of: changeShare,
+        matching: find.byType(Form),
+      );
+      final changeUnits = find.descendant(
+        of: changeForm,
+        matching: key('purchase-share-units'),
+      );
+      await scrollTo(changeUnits);
+      await tester.enterText(changeUnits, '3');
+      final newAmount = find.descendant(
+        of: changeForm,
+        matching: find.text('New amount: ₽37.50'),
+      );
+      await until(newAmount);
+      await dismissListingKeyboard(tester);
+      for (
+        var i = 0;
+        i < 200 && changeShare.hitTestable().evaluate().isEmpty;
+        i++
+      ) {
+        if (changeShare.evaluate().length == 1) {
+          await Scrollable.ensureVisible(
+            tester.element(changeShare),
+            alignment: 0.5,
+          );
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(changeShare.hitTestable(), findsOneWidget);
+      expect(tester.widget<TextFormField>(changeUnits).controller?.text, '3');
+      expect(newAmount, findsOneWidget);
+      await tester.tap(changeShare.hitTestable());
       await until(find.text('Share: 3 units'));
       expect(find.text('Amount: ₽37.50'), findsOneWidget);
       expect(find.text('New amount: ₽37.50'), findsOneWidget);
