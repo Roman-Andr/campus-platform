@@ -48,6 +48,7 @@ import 'exports.dart'
         SessionsClient,
         SkillMatchesClient,
         SkillsClient,
+        SubscriptionFeedClient,
         WeeklyDigestClient,
         AdministrationClient,
         AuditClient,
@@ -155,6 +156,8 @@ final class CampusApi {
   late final clients.SkillMatchesClient skillMatches =
       clients.SkillMatchesClient(_client);
   late final clients.SkillsClient skills = clients.SkillsClient(_client);
+  late final clients.SubscriptionFeedClient subscriptionFeed =
+      clients.SubscriptionFeedClient(_client);
   late final clients.WeeklyDigestClient weeklyDigest =
       clients.WeeklyDigestClient(_client);
   late final clients.AdministrationClient administration =

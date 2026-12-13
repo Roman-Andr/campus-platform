@@ -185,6 +185,7 @@ as complete family coverage.
 | COMM02 | `ClubCatalogScreen` | W: `features/communities/community_screen_test.dart` | Search/order/cursor/dedup, frozen status and similar-name hints; no dedicated golden. |
 | COMM03 | `MyPageSubscriptionsScreen` | W: `features/communities/community_screen_test.dart` | Private subscription pagination forward/Back; no dedicated golden. |
 | COMM04 | `CampusReferenceScreen`, `ReferenceFragmentScreen` | W: `features/campus_reference/reference_screen_test.dart` | Full-text fallback → versioned fragment; no answer → section chooser → editable forum draft. |
+| COMM05 | `SubscriptionFeedScreen` | W: `features/communities/community_screen_test.dart` | Explicit feed entry, exact card revalidation, session changes clear the feed. |
 | forum | `ForumScreen`, `ForumSectionScreen`, `ForumTopicScreen` | W/D: `features/forum/forum_test.dart` | PARTIAL: only the topic is mounted (closed topic, quote, no reply); root and section lists lack direct widget coverage. |
 | weekly-digest | `WeeklyDigestScreen` | W/D: `features/notifications/weekly_digest_test.dart` | RU three-section rendering, validated links and each item → Back; email delivery remains outside fixtures. |
 

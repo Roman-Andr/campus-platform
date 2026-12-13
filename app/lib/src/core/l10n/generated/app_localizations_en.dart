@@ -7417,6 +7417,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get subscriptionFeedTitle => 'Subscription feed';
+
+  @override
+  String get subscriptionFeedEmpty => 'No new posts or listings';
+
+  @override
+  String get subscriptionFeedReload => 'Refresh feed';
+
+  @override
+  String get subscriptionFeedMore => 'Show more';
+
+  @override
+  String get subscriptionFeedLoadFailed => 'Could not load the feed';
+
+  @override
+  String get subscriptionFeedOpenListing => 'Open listing';
+
+  @override
+  String get subscriptionFeedOpenPage => 'Open page';
+
+  @override
+  String get subscriptionFeedWindow =>
+      'Refresh to start a new view of the feed.';
+
+  @override
   String get pageSubscriptionsTitle => 'My subscriptions';
 
   @override

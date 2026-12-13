@@ -13,6 +13,7 @@ import '../../core/api/mutation_keys.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/photos/photo_image.dart';
 import '../../core/photos/photo_upload.dart';
+import '../../core/router/app_router.dart';
 import '../assistant/presentation/assistant_context.dart';
 import '../campus_reference/reference_screen.dart';
 import '../complaints/presentation/complaint_form.dart';
@@ -535,7 +536,16 @@ class _MyPageSubscriptionsScreenState
     final l = context.l10n;
     final request = _subscriptionsProvider(_cursors.last);
     return Scaffold(
-      appBar: AppBar(title: Text(l.pageSubscriptionsTitle)),
+      appBar: AppBar(
+        title: Text(l.pageSubscriptionsTitle),
+        actions: [
+          IconButton(
+            tooltip: l.subscriptionFeedTitle,
+            onPressed: () => context.push(AppRoutes.subscriptionFeed),
+            icon: const Icon(Icons.dynamic_feed_outlined),
+          ),
+        ],
+      ),
       body: ref
           .watch(request)
           .when(

@@ -16,8 +16,13 @@ from campus.modules.listings.api import (
     user_for,
 )
 from campus.modules.listings.calendar_api import calendar_router, subscription_router
+from campus.modules.listings.embedding_models import open_listing
 from campus.modules.listings.event_api import router
-from campus.modules.listings.feed import ListingFeedFilters, feed_scope
+from campus.modules.listings.feed import (
+    ListingFeedFilters,
+    feed_scope,
+    unblocked_listing,
+)
 from campus.modules.listings.indexing import register_listing_index_schedule
 from campus.modules.listings.models import (
     FOOD_CATEGORY_ID,
@@ -87,6 +92,7 @@ from campus.modules.listings.service import (
     RESERVATION_KINDS,
     TRANSITIONS,
     TYPE_POLICIES,
+    ListingAccess,
     ModerationObligation,
     ObligationKind,
     TypePolicy,
@@ -180,6 +186,7 @@ __all__ = [
     "LessonOption",
     "LessonOptionStatus",
     "Listing",
+    "ListingAccess",
     "ListingEvent",
     "ListingFeedFilters",
     "ListingStatus",
@@ -244,6 +251,7 @@ __all__ = [
     "no_showed_at",
     "offer_next",
     "offer_timing",
+    "open_listing",
     "payment_state",
     "propose_lesson_counter",
     "publication_admin_router",
@@ -271,6 +279,7 @@ __all__ = [
     "subscription_router",
     "suspend_payment_claim",
     "transition",
+    "unblocked_listing",
     "user_for",
     "validate_lesson_slot",
     "waitlist_position",

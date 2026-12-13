@@ -12961,6 +12961,54 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} подписчик} few{{count} подписчика} many{{count} подписчиков} other{{count} подписчика}}'**
   String pageSubscriberCount(int count);
 
+  /// Subscription timeline control or state: subscriptionFeedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Лента подписок'**
+  String get subscriptionFeedTitle;
+
+  /// Subscription timeline control or state: subscriptionFeedEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет новых записей или объявлений'**
+  String get subscriptionFeedEmpty;
+
+  /// Subscription timeline control or state: subscriptionFeedReload.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить ленту'**
+  String get subscriptionFeedReload;
+
+  /// Subscription timeline control or state: subscriptionFeedMore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать ещё'**
+  String get subscriptionFeedMore;
+
+  /// Subscription timeline control or state: subscriptionFeedLoadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить ленту'**
+  String get subscriptionFeedLoadFailed;
+
+  /// Subscription timeline control or state: subscriptionFeedOpenListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть объявление'**
+  String get subscriptionFeedOpenListing;
+
+  /// Subscription timeline control or state: subscriptionFeedOpenPage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть страницу'**
+  String get subscriptionFeedOpenPage;
+
+  /// Subscription timeline control or state: subscriptionFeedWindow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновите ленту, чтобы начать просмотр заново.'**
+  String get subscriptionFeedWindow;
+
   /// Title of the signed-in user's page subscription list
   ///
   /// In ru, this message translates to:

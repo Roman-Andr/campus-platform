@@ -7427,6 +7427,31 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get subscriptionFeedTitle => 'Лента подписок';
+
+  @override
+  String get subscriptionFeedEmpty => 'Нет новых записей или объявлений';
+
+  @override
+  String get subscriptionFeedReload => 'Обновить ленту';
+
+  @override
+  String get subscriptionFeedMore => 'Показать ещё';
+
+  @override
+  String get subscriptionFeedLoadFailed => 'Не удалось загрузить ленту';
+
+  @override
+  String get subscriptionFeedOpenListing => 'Открыть объявление';
+
+  @override
+  String get subscriptionFeedOpenPage => 'Открыть страницу';
+
+  @override
+  String get subscriptionFeedWindow =>
+      'Обновите ленту, чтобы начать просмотр заново.';
+
+  @override
   String get pageSubscriptionsTitle => 'Мои подписки';
 
   @override

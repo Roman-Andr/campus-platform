@@ -1,19 +1,27 @@
+import 'dart:async';
+
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/communities/club_catalog.dart';
 import 'package:campus/src/features/communities/community_screens.dart';
 import 'package:campus/src/features/communities/page_polls.dart';
+import 'package:campus/src/features/communities/subscription_feed_screen.dart';
 import 'package:campus/src/features/complaints/presentation/complaint_form.dart';
 import 'package:campus/src/features/complaints/presentation/complaint_labels.dart';
 import 'package:campus/src/features/notifications/presentation/notification_settings_labels.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
+import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart';
 
 class _Viewer extends MyProfile {
   @override
@@ -692,6 +700,96 @@ void main() {
     await tester.tap(find.text('Previous page'));
     await tester.pumpAndSettle();
     expect(find.text('Robotics'), findsOneWidget);
+  });
+
+  testWidgets('subscription feed opens by choice and rechecks an exact card', (
+    tester,
+  ) async {
+    const id = '24000000-1000-4000-8000-000000000001';
+    const page = '24000000-1000-4000-8000-000000000002';
+    const path = '/api/v1/subscription-feed';
+    const card = {
+      'id': id,
+      'page_id': page,
+      'kind': 'poll',
+      'title': 'Robotics',
+      'excerpt': 'Synthetic weekly question',
+      'created_at': '2026-12-13T13:00:00Z',
+    };
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        return switch (options.path) {
+          '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+          '/api/v1/community-pages/subscriptions' => jsonBody(200, {
+            'items': [
+              {'id': page, 'name': 'Robotics subscription'},
+            ],
+            'next_page': null,
+          }),
+          path => jsonBody(200, {
+            'items': [card],
+            'next_page': null,
+          }),
+          '$path/poll/$id' => jsonBody(404, {
+            'type': 'about:blank',
+            'status': 404,
+            'title': 'Not found',
+          }),
+          _ => jsonBody(200, {'items': <Object?>[], 'next_page': null}),
+        };
+      });
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: adapter,
+    );
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.pageSubscriptions);
+    await tester.pumpAndSettle();
+    expect(find.text('My subscriptions'), findsOneWidget);
+    expect(adapter.sent.where((request) => request.path == path), isEmpty);
+    await tester.tap(find.byTooltip('Subscription feed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic weekly question'), findsOneWidget);
+    expect(
+      adapter.sent
+          .where((request) => request.path == path)
+          .single
+          .query['size'],
+      20,
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Open page'));
+    await tester.pumpAndSettle();
+    expect(
+      adapter.sent.where((request) => request.path == '$path/poll/$id'),
+      hasLength(1),
+    );
+    expect(find.text('Synthetic weekly question'), findsNothing);
+    expect(find.byType(SubscriptionFeedScreen), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 320));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic weekly question'), findsOneWidget);
+    expect(
+      container.read(authStatusProvider).value,
+      AuthenticationStatus.authenticated,
+    );
+    final callsBeforeSwitch = adapter.sent.length;
+    unawaited(
+      container
+          .read(authStorageProvider)
+          .write(
+            const AuthToken(
+              accessToken: 'synthetic-other',
+              refreshToken: 'synthetic-other-refresh',
+            ),
+          ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic weekly question'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'Refresh feed'), findsOneWidget);
+    expect(adapter.sent.length, callsBeforeSwitch);
   });
 
   test(
