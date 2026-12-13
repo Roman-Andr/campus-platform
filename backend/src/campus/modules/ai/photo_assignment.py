@@ -32,7 +32,9 @@ if TYPE_CHECKING:
 
 ATTACH_PHOTO = "attach_assistant_photo"
 PHOTO_DRAFT = "create_giveaway_photo_draft"
-PHOTO_OPERATIONS = frozenset({ATTACH_PHOTO, PHOTO_DRAFT})
+HELP_PHOTO_DRAFT = "create_help_photo_draft"
+PHOTO_DRAFT_KINDS = {PHOTO_DRAFT: "giveaway", HELP_PHOTO_DRAFT: "help"}
+PHOTO_OPERATIONS = frozenset({ATTACH_PHOTO, *PHOTO_DRAFT_KINDS})
 ATTACH_JOB = "assistant.attach_photo"
 ATTACH_FAILED = ProblemType(
     "assistant-photo-not-attached",
@@ -128,12 +130,12 @@ def validate_photo_target(
 ) -> None:
     if row.operation == ATTACH_PHOTO:
         validate_listing(listing, owner_id)
-    elif row.operation == PHOTO_DRAFT:
+    elif row.operation in PHOTO_DRAFT_KINDS:
         from campus.modules.listings import ListingStatus  # noqa: PLC0415
 
         if (
             listing.author_id != owner_id
-            or listing.kind != "giveaway"
+            or listing.kind != PHOTO_DRAFT_KINDS[row.operation]
             or listing.status != ListingStatus.DRAFT
             or listing.purged_at is not None
             or listing.is_document_notice
@@ -180,7 +182,7 @@ async def queue_attachment(
     if not await _retained(session, settings, owner_id, row.turn_id, photo_id):
         raise ProblemError(NOT_FOUND)
     await _listing_files(
-        session, listing.id, settings, empty_only=row.operation == PHOTO_DRAFT
+        session, listing.id, settings, empty_only=row.operation in PHOTO_DRAFT_KINDS
     )
     await ready_photos(session, owner_id, [photo_id])
     now = clock.now()
@@ -255,7 +257,7 @@ async def _apply_attachment(
     ):
         raise ProblemError(ATTACH_FAILED)
     ordered = await _listing_files(
-        session, listing.id, settings, empty_only=row.operation == PHOTO_DRAFT
+        session, listing.id, settings, empty_only=row.operation in PHOTO_DRAFT_KINDS
     )
     source_id = UUID(row.parameters["photo_id"])
     if not await _retained(session, settings, owner_id, row.turn_id, source_id):
@@ -272,7 +274,7 @@ async def _apply_attachment(
         .with_for_update()
     )
     by_id = {file.id: file for file in files}
-    if row.operation == PHOTO_DRAFT and any(
+    if row.operation in PHOTO_DRAFT_KINDS and any(
         file.listing_id == listing.id for file in by_id.values()
     ):
         raise ProblemError(ATTACH_FAILED)
@@ -295,6 +297,8 @@ async def _apply_attachment(
         session, listing, owner_id, [*ordered, destination.id], settings
     )
     listing.version += 1
+    if row.operation == HELP_PHOTO_DRAFT:
+        row.target_version = listing.version
 
 
 def _record_failure(row: AssistantAction) -> None:

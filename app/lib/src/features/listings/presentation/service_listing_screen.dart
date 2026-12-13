@@ -287,6 +287,8 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
           ),
         if (owner) ...[
           IncomingList(key: _incomingKey, id: listing.id),
+          if (help && listing.status == ListingStatus.draft && fresh)
+            HelpDraftOwnerActions(key: ValueKey(listing.id), listing: listing),
           if (editable)
             Align(
               alignment: AlignmentDirectional.centerStart,
