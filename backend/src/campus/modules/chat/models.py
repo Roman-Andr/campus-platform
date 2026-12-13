@@ -226,7 +226,7 @@ def _message_table_args(
     return (
         PrimaryKeyConstraint("id", "created_at", name=f"pk_{table}"),
         CheckConstraint("sequence > 0", name="sequence_positive"),
-        CheckConstraint("length(text) > 0", name="text_not_empty"),
+        CheckConstraint("length(text) > 0 OR has_documents", name="text_not_empty"),
         Index(f"ix_{table}_chat_id_sequence", "chat_id", "sequence"),
         Index(
             f"ix_{table}_search",
@@ -248,6 +248,7 @@ class _PartitionedMessage:
     client_id: Mapped[UUID]
     sequence: Mapped[int] = mapped_column(BigInteger)
     via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
+    has_documents: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     # The message this one quotes; validated to be in the same chat and
     # visible when the reply is sent. No FK: messages are partitioned.
@@ -318,6 +319,7 @@ class ChatMessageHistory(Base):
     client_id: Mapped[UUID]
     sequence: Mapped[int] = mapped_column(BigInteger)
     via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
+    has_documents: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     reply_to_id: Mapped[UUID | None]
     version: Mapped[int]

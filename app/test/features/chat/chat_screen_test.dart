@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
@@ -8,13 +11,19 @@ import 'package:campus/src/core/realtime/realtime_failure.dart';
 import 'package:campus/src/core/realtime/realtime_models.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/application/chat_config.dart';
+import 'package:campus/src/features/chat/application/chat_document_draft.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
+import 'package:campus/src/features/chat/data/chat_document_transport.dart';
 import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
+import 'package:campus/src/features/chat/presentation/chat_message_documents.dart';
 import 'package:campus/src/features/privacy/data/privacy_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:dio/dio.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +37,53 @@ import '../complaints/fixtures.dart';
 import '../listings/fixtures.dart';
 import '../privacy/privacy_fixtures.dart';
 import 'chat_fixtures.dart';
+
+class _ChatUploadGate extends ChatDocumentTransport {
+  _ChatUploadGate(Dio dio) : super(dio, () => null);
+
+  final started = Completer<CancelToken>();
+  final reply = Completer<String>();
+
+  @override
+  Future<String> upload(
+    String chat,
+    Object owner,
+    ChatDocumentFile file,
+    CancelToken cancel,
+    void Function(int sent, int total) progress, {
+    void Function(String id)? onReserved,
+  }) {
+    started.complete(cancel);
+    return reply.future;
+  }
+}
+
+class _ChatDownloadGate extends ChatDocumentTransport {
+  _ChatDownloadGate(Dio dio) : super(dio, () => null);
+
+  final reply = Completer<Uint8List>();
+  final calls = <({String chat, String message, String document})>[];
+
+  @override
+  Future<Uint8List> download(
+    String chat,
+    String message,
+    String document,
+    Object owner,
+    CancelToken cancel, {
+    required int size,
+    required String mediaType,
+  }) {
+    calls.add((chat: chat, message: message, document: document));
+    return reply.future;
+  }
+}
+
+XFile _chatFile() => XFile.fromData(
+  Uint8List.fromList([65, 66, 67]),
+  name: 'agenda.txt',
+  path: 'agenda.txt',
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -1377,6 +1433,193 @@ void main() {
     expect(api.deleteCalls, hasLength(1));
     expect(find.text('Remove me'), findsNothing);
   });
+
+  Future<void> chooseDocument(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('chat-attach')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat-attach-document')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('access revoked during picker discards its late result', (
+    tester,
+  ) async {
+    final picker = Completer<XFile?>();
+    final api = FakeChatApi(chats: [chatJson(id: testChatId)]);
+    await pumpChats(
+      tester,
+      api: api,
+      extraOverrides: [
+        chatDocumentPickerProvider.overrideWithValue((_) => picker.future),
+      ],
+    );
+    await openChat(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('chat-input'))),
+      listen: false,
+    );
+    await chooseDocument(tester);
+    unawaited(container.read(chatAccessProvider.notifier).revoke(testChatId));
+    await tester.pumpAndSettle();
+    picker.complete(_chatFile());
+    await tester.pumpAndSettle();
+    expect(find.text('agenda.txt'), findsNothing);
+    expect(api.sendCalls, isEmpty);
+  });
+
+  testWidgets('old account document upload cannot enqueue after token swap', (
+    tester,
+  ) async {
+    final dio = Dio();
+    addTearDown(() => dio.close(force: true));
+    final transport = _ChatUploadGate(dio);
+    final api = FakeChatApi(chats: [chatJson(id: testChatId)]);
+    await pumpChats(
+      tester,
+      api: api,
+      extraOverrides: [
+        chatDocumentPickerProvider.overrideWithValue((_) async => _chatFile()),
+        chatDocumentTransportProvider.overrideWithValue(transport),
+      ],
+    );
+    await openChat(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('chat-input'))),
+      listen: false,
+    );
+    await chooseDocument(tester);
+    expect(find.text('agenda.txt'), findsOneWidget);
+    expect(transport.started.isCompleted, isFalse);
+    await tester.tap(find.byKey(const Key('chat-send')));
+    await tester.pump();
+    expect(transport.started.isCompleted, isTrue);
+    unawaited(
+      container
+          .read(authStorageProvider)
+          .write(
+            const AuthToken(
+              accessToken: 'different-synthetic-account',
+              refreshToken: 'synthetic-refresh-different-synthetic-account',
+            ),
+          ),
+    );
+    await tester.pump();
+    transport.reply.complete('old-account-document');
+    await tester.pumpAndSettle();
+    expect(api.sendCalls, isEmpty);
+    expect(find.text('agenda.txt'), findsNothing);
+  });
+
+  testWidgets('sends a selected document without requiring a caption', (
+    tester,
+  ) async {
+    final dio = Dio();
+    addTearDown(() => dio.close(force: true));
+    final transport = _ChatUploadGate(dio);
+    final api = FakeChatApi(chats: [chatJson(id: testChatId)]);
+    await pumpChats(
+      tester,
+      api: api,
+      extraOverrides: [
+        chatDocumentPickerProvider.overrideWithValue((_) async => _chatFile()),
+        chatDocumentTransportProvider.overrideWithValue(transport),
+      ],
+    );
+    await openChat(tester);
+    await chooseDocument(tester);
+    expect(find.text('agenda.txt'), findsOneWidget);
+    expect(transport.started.isCompleted, isFalse);
+    expect(api.sendCalls, isEmpty);
+
+    await tester.tap(find.byKey(const Key('chat-send')));
+    await tester.pump();
+    expect(transport.started.isCompleted, isTrue);
+    expect(api.sendCalls, isEmpty);
+    transport.reply.complete('only-document');
+    await tester.pumpAndSettle();
+
+    final sent = api.sendCalls.single;
+    expect(sent.text, isEmpty);
+    expect(sent.documentIds, ['only-document']);
+    expect(find.text('agenda.txt'), findsNothing);
+  });
+
+  for (final deleted in [false, true]) {
+    testWidgets(
+      deleted
+          ? 'deleted message cannot save a delayed document download'
+          : 'explicitly saves the exact visible document',
+      (tester) async {
+        final dio = Dio();
+        addTearDown(() => dio.close(force: true));
+        final transport = _ChatDownloadGate(dio);
+        var saves = 0;
+        final row = MessageOutput.fromJson({
+          ...messageJson(
+            chatId: testChatId,
+            sequence: 1,
+            senderId: otherId,
+          ).toJson(),
+          'documents': [
+            {
+              'id': 'received-document',
+              'name': 'agenda.txt',
+              'media_type': 'text/plain',
+              'size_bytes': 3,
+            },
+          ],
+        });
+        final api = FakeChatApi(
+          chats: [chatJson(id: testChatId)],
+          messages: {
+            testChatId: [row],
+          },
+        );
+        await pumpChats(
+          tester,
+          api: api,
+          extraOverrides: [
+            chatDocumentTransportProvider.overrideWithValue(transport),
+            chatDocumentSaverProvider.overrideWithValue((
+              name,
+              type,
+              bytes,
+            ) async {
+              expect(name, 'agenda.txt');
+              expect(type, 'text/plain');
+              expect(bytes, [65, 66, 67]);
+              saves++;
+            }),
+          ],
+        );
+        await openChat(tester);
+        final save = find.byTooltip('Save document');
+        expect(save, findsOneWidget);
+        expect(transport.calls, isEmpty);
+        await tester.tap(save);
+        await tester.pump();
+        expect(transport.calls.single, (
+          chat: testChatId,
+          message: row.id,
+          document: 'received-document',
+        ));
+
+        if (deleted) {
+          final history = ProviderScope.containerOf(
+            tester.element(find.byKey(const Key('chat-input'))),
+            listen: false,
+          ).read(chatHistoryProvider(testChatId).notifier);
+          api.messages[testChatId]?.clear();
+          await history.removeMessage(row.id, sequence: row.sequence);
+          await tester.pumpAndSettle();
+          expect(save, findsNothing);
+        }
+        transport.reply.complete(Uint8List.fromList([65, 66, 67]));
+        await tester.pumpAndSettle();
+        expect(saves, deleted ? 0 : 1);
+      },
+    );
+  }
 
   testWidgets('sends a ready photo and clears the attachment', (tester) async {
     final uploader = FakeChatPhotoUploader();

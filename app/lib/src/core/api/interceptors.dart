@@ -7,6 +7,7 @@ import '../auth/auth_token.dart';
 import 'api_failure.dart';
 import 'client_info.dart';
 import 'generated/campus_api.dart' show ProblemCode;
+import 'private_document_request.dart';
 
 const platformHeader = 'X-Client-Platform';
 const versionHeader = 'X-Client-Version';
@@ -69,12 +70,16 @@ class IdempotencyKeyInterceptor extends Interceptor {
 /// statuses of an overloaded or restarting server. A rate limit that asks
 /// to wait longer than the next delay is not repeated: the attempt would
 /// fail again and count against the limit.
-RetryInterceptor retryInterceptor(Dio dio, List<Duration> delays) =>
-    RetryInterceptor(
-      dio: dio,
-      retries: delays.length,
-      retryDelays: delays,
-      retryEvaluator: (error, attempt) => switch (error.type) {
+RetryInterceptor retryInterceptor(
+  Dio dio,
+  List<Duration> delays,
+) => RetryInterceptor(
+  dio: dio,
+  retries: delays.length,
+  retryDelays: delays,
+  retryEvaluator: (error, attempt) =>
+      !error.requestOptions.extra.containsKey(privateDocumentRequestExtra) &&
+      switch (error.type) {
         DioExceptionType.connectionError ||
         DioExceptionType.connectionTimeout ||
         DioExceptionType.sendTimeout ||
@@ -92,7 +97,7 @@ RetryInterceptor retryInterceptor(Dio dio, List<Duration> delays) =>
         },
         _ => false,
       },
-    );
+);
 
 bool _waitFits(Duration? retryAfter, Duration delay) =>
     retryAfter == null || retryAfter <= delay;
@@ -145,11 +150,41 @@ class SessionAccessInterceptor extends Interceptor {
   });
 
   static const _session = 'campus.session';
+
+  /// Preserve the captured login across queues, credentials refresh and retry.
+  static Map<String, Object> bindSession(Object identity) => {
+    _session: identity,
+  };
+
+  static bool permitsPrivateDocument(
+    RequestOptions options,
+    AuthToken? token, {
+    required bool requireBearer,
+  }) =>
+      options.extra.containsKey(securityExtra) &&
+      options.extra[_session] != null &&
+      token != null &&
+      identical(options.extra[_session], token.sessionIdentity) &&
+      (!requireBearer ||
+          options.headers['Authorization'] == 'Bearer ${token.accessToken}');
+
   final AuthToken? Function() currentToken;
   final Future<void> Function(AuthToken, ProblemFailure) onBlocked;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (options.extra.containsKey(privateDocumentRequestExtra)) {
+      if (!permitsPrivateDocument(
+        options,
+        currentToken(),
+        requireBearer: false,
+      )) {
+        _cancel(options, handler);
+      } else {
+        handler.next(options);
+      }
+      return;
+    }
     if (!options.extra.containsKey(securityExtra)) {
       handler.next(options);
       return;
@@ -169,6 +204,18 @@ class SessionAccessInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) {
+    if (options.extra.containsKey(privateDocumentRequestExtra)) {
+      if (!permitsPrivateDocument(
+        options,
+        currentToken(),
+        requireBearer: true,
+      )) {
+        _cancel(options, handler);
+      } else {
+        handler.next(options);
+      }
+      return;
+    }
     final authorization = options.headers['Authorization'];
     if (options.extra.containsKey(securityExtra) && authorization != null) {
       final token = currentToken();
@@ -224,10 +271,19 @@ const skipConsentGateExtra = 'campus.skipConsentGate';
 /// Holds authenticated operations until the current documents are accepted.
 /// Registration has no session yet and handles stale documents in its form.
 class ConsentInterceptor extends Interceptor {
-  ConsentInterceptor(this.dio, this.requireConsent);
+  ConsentInterceptor(this.dio, this.requireConsent, {this.currentToken});
 
   final Dio dio;
   final Future<bool> Function() requireConsent;
+  final AuthToken? Function()? currentToken;
+
+  bool _mayRequestConsent(RequestOptions options) =>
+      !options.extra.containsKey(privateDocumentRequestExtra) ||
+      SessionAccessInterceptor.permitsPrivateDocument(
+        options,
+        currentToken?.call(),
+        requireBearer: true,
+      );
 
   @override
   Future<void> onError(
@@ -239,11 +295,12 @@ class ConsentInterceptor extends Interceptor {
         failure is! ProblemFailure ||
         failure.code != ProblemCode.consentRequired ||
         !err.requestOptions.extra.containsKey(securityExtra) ||
-        err.requestOptions.extra[skipConsentGateExtra] == true) {
+        err.requestOptions.extra[skipConsentGateExtra] == true ||
+        !_mayRequestConsent(err.requestOptions)) {
       handler.next(err);
       return;
     }
-    if (!await requireConsent()) {
+    if (!await requireConsent() || !_mayRequestConsent(err.requestOptions)) {
       handler.next(err);
       return;
     }

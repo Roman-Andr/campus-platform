@@ -134,6 +134,7 @@ Dio apiDio(Ref ref) {
     ConsentInterceptor(
       dio,
       () => ref.read(consentGateProvider.notifier).require(),
+      currentToken: () => ref.read(authStorageProvider).current,
     ),
   );
   ref.onDispose(dio.close);

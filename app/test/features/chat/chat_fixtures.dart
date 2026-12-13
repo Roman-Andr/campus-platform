@@ -190,6 +190,7 @@ class FakeChatApi implements ChatApi {
           String text,
           String? replyToId,
           List<String> photoIds,
+          List<String> documentIds,
         })
       >[];
   final editCalls =
@@ -450,6 +451,8 @@ class FakeChatApi implements ChatApi {
     required String idempotencyKey,
     String? replyToId,
     List<String> photoIds = const [],
+    List<String> documentIds = const [],
+    Object? expectedSession,
   }) async {
     sendCalls.add((
       chatId: chatId,
@@ -458,6 +461,7 @@ class FakeChatApi implements ChatApi {
       text: text,
       replyToId: replyToId,
       photoIds: photoIds,
+      documentIds: documentIds,
     ));
     final gate = sendGate;
     if (gate != null) await gate.future;

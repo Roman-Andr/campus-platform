@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/photos.dart';
@@ -28,15 +31,19 @@ import '../../profile/application/my_profile.dart';
 import '../application/chat_access.dart';
 import '../application/chat_activity.dart';
 import '../application/chat_config.dart';
+import '../application/chat_document_draft.dart';
 import '../application/chat_history.dart';
 import '../application/chat_photo_draft.dart';
 import '../application/chat_queue.dart';
 import '../application/chats.dart';
 import '../data/chat_api.dart';
+import '../data/chat_document_transport.dart';
 import '../domain/chat.dart';
 import 'attachment_strip.dart';
+import 'chat_document_draft_tile.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
+import 'chat_message_documents.dart';
 import 'chat_summary_settings.dart';
 import 'conversation_composer.dart';
 import 'conversation_view.dart';
@@ -47,6 +54,15 @@ import 'message_photos.dart';
 import 'quote_preview.dart';
 
 enum _ChatPrivacyAction { block, unblock }
+
+class _ChatDocumentSlot {
+  _ChatDocumentSlot(this.chat, this.owner);
+
+  final String chat;
+  final Object owner;
+  final ChatDocumentDraft draft = ChatDocumentDraft();
+  String? reservedId;
+}
 
 /// A personal or group dialog: history ordered by the server, a durable composer
 /// and live wakeups that reconcile the history through the API.
@@ -79,6 +95,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _actionError;
   String? _photoNotice;
   ChatQuote? _replyTo;
+  final _documentSlots = <_ChatDocumentSlot>[];
+  Object? _documentBatch;
+  final _documentReads = <CancelToken>{};
+  Object? _documentReader;
   String? _blockKey;
   String? _unblockKey;
   bool _privacyBusy = false;
@@ -106,6 +126,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _scheduleActivity();
       },
     );
+    ref.listenManual(authStatusProvider, (_, next) {
+      if (!mounted) return;
+      final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+      if (next.value == AuthenticationStatus.unauthenticated ||
+          (_documentReader != null && !identical(_documentReader, owner)) ||
+          _documentSlots.any((slot) => !identical(slot.owner, owner))) {
+        _dropDocumentScope();
+        setState(() {});
+      }
+    });
+    ref.listenManual(chatAccessProvider, (_, denied) {
+      if (!mounted || !denied.containsKey(widget.id)) return;
+      _dropDocumentScope();
+      setState(() {});
+    });
     _scroll.addListener(_scheduleActivity);
     _input.addListener(_inputChanged);
     _historyListener = ref.listenManual(chatHistoryProvider(widget.id), (
@@ -137,7 +172,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   @override
+  void didUpdateWidget(ChatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) _dropDocumentScope();
+  }
+
+  @override
   void dispose() {
+    _dropDocumentScope();
     _lifecycle.dispose();
     _activity?.setVisible(false);
     _historyListener?.close();
@@ -260,9 +302,169 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return message == null ? null : chatQuoteOf(message);
   }
 
+  bool _documentScopeIsCurrent(String chat, Object owner) =>
+      mounted &&
+      widget.id == chat &&
+      identical(
+        ref.read(authStorageProvider).current?.sessionIdentity,
+        owner,
+      ) &&
+      !ref.read(chatAccessProvider).containsKey(chat);
+
+  void _dropDocumentScope() {
+    _documentBatch = null;
+    for (final request in _documentReads) {
+      request.cancel();
+    }
+    _documentReads.clear();
+    _documentReader = null;
+    for (final slot in _documentSlots) {
+      slot.draft.dispose();
+    }
+    // An in-flight enqueue can already own a receipt. Never delete from
+    // cleanup; unused reservations expire on the server.
+    _documentSlots.clear();
+  }
+
+  bool _allDocumentSlotsBelongTo(String chat, Object? owner) => _documentSlots
+      .every((slot) => slot.chat == chat && identical(slot.owner, owner));
+
+  Future<void> _pickDocument() async {
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final chat = widget.id;
+    final l = context.l10n;
+    if (!_allDocumentSlotsBelongTo(chat, owner)) {
+      _dropDocumentScope();
+      setState(() {});
+      return;
+    }
+    if (owner == null ||
+        !_documentScopeIsCurrent(chat, owner) ||
+        _documentBatch != null ||
+        _documentSlots.length >= chatDocumentMaxCount ||
+        _documentSlots.any((slot) => slot.draft.picking)) {
+      return;
+    }
+    final slot = _ChatDocumentSlot(chat, owner);
+    setState(() => _documentSlots.add(slot));
+    await slot.draft.pick(
+      picker: ref.read(chatDocumentPickerProvider),
+      types: chatDocumentPickerTypes(l.chatDocumentChoose),
+      mimeByExtension: chatDocumentMediaTypes,
+      maxBytes: chatDocumentMaxBytes,
+    );
+    if (!_documentScopeIsCurrent(chat, owner) ||
+        !_documentSlots.contains(slot)) {
+      return;
+    }
+    if (slot.draft.file == null) {
+      final problem = slot.draft.problem;
+      _removeDocument(slot);
+      if (problem != null) {
+        setState(() => _formError = _documentProblem(l, problem));
+      }
+    } else {
+      setState(() {});
+    }
+  }
+
+  String _documentProblem(AppLocalizations l, ChatDocumentProblem problem) =>
+      switch (problem) {
+        ChatDocumentProblem.tooLarge => l.chatDocumentTooLarge,
+        ChatDocumentProblem.unsupported => l.chatDocumentUnsupported,
+        ChatDocumentProblem.unreadable ||
+        ChatDocumentProblem.upload => l.chatDocumentFailed,
+      };
+
+  void _removeDocument(_ChatDocumentSlot slot) {
+    if (_documentBatch != null || !_documentSlots.contains(slot)) return;
+    if (!_documentScopeIsCurrent(slot.chat, slot.owner)) return;
+    final id = slot.reservedId;
+    setState(() {
+      _documentSlots.remove(slot);
+      _formError = null;
+    });
+    slot.draft.dispose();
+    if (id != null) {
+      ref
+          .read(chatDocumentTransportProvider)
+          .discard(slot.chat, id, slot.owner, CancelToken())
+          .ignore();
+    }
+  }
+
+  Future<void> _saveChatDocument(
+    String message,
+    ChatDocumentOutput document,
+  ) async {
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final chat = widget.id;
+    if (owner == null || !_documentScopeIsCurrent(chat, owner)) return;
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent != true || _documentReads.isNotEmpty) return;
+    bool visible() =>
+        _documentScopeIsCurrent(chat, owner) &&
+        route?.isCurrent == true &&
+        (ref
+                .read(chatHistoryProvider(chat))
+                .value
+                ?.messages
+                .any(
+                  (row) =>
+                      row.id == message &&
+                      (row.documents?.any((item) => item.id == document.id) ??
+                          false),
+                ) ??
+            false);
+    if (!visible()) return;
+    final request = CancelToken();
+    final transport = ref.read(chatDocumentTransportProvider);
+    final save = ref.read(chatDocumentSaverProvider);
+    _documentReads.add(request);
+    _documentReader = owner;
+    try {
+      final bytes = await transport.download(
+        chat,
+        message,
+        document.id,
+        owner,
+        request,
+        size: document.sizeBytes,
+        mediaType: chatDocumentMediaType(document),
+      );
+      if (!visible() || request.isCancelled) return;
+      await save(document.name, chatDocumentMediaType(document), bytes);
+    } on Object {
+      if (visible() && !request.isCancelled) {
+        setState(() => _formError = context.l10n.chatDocumentSaveFailed);
+      }
+    } finally {
+      _documentReads.remove(request);
+      if (_documentReads.isEmpty) _documentReader = null;
+    }
+  }
+
   Future<void> _send() async {
+    final session = ref.read(authStorageProvider).current?.sessionIdentity;
+    if (!_allDocumentSlotsBelongTo(widget.id, session)) {
+      _dropDocumentScope();
+      setState(() {});
+      return; // Never fall through to a text-only send after a scope change.
+    }
+    if (_documentBatch != null ||
+        _documentSlots.any((slot) => slot.draft.picking)) {
+      return;
+    }
     final l10n = context.l10n;
     final text = _input.text;
+    if (text.runes.length > ref.read(chatConfigProvider).maxMessageLength) {
+      setState(
+        () => _formError = l10n.chatMessageTooLong(
+          ref.read(chatConfigProvider).maxMessageLength,
+        ),
+      );
+      return;
+    }
     final draft = ref.read(chatPhotoDraftProvider(widget.id).notifier);
     if (draft.busy) {
       setState(() => _formError = l10n.chatPhotoWait);
@@ -283,23 +485,94 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       });
       return;
     }
+    final slots = List<_ChatDocumentSlot>.of(_documentSlots);
+    final batch = slots.isEmpty ? null : Object();
+    final chat = widget.id;
+    final owner = slots.firstOrNull?.owner;
+    bool current() =>
+        mounted &&
+        widget.id == chat &&
+        (batch == null ||
+            (identical(batch, _documentBatch) &&
+                owner != null &&
+                _documentScopeIsCurrent(chat, owner)));
+    final documents = <String>[];
+    if (batch != null) setState(() => _documentBatch = batch);
     try {
-      await _queue.send(widget.id, text, replyTo: replyTo, photoIds: photoIds);
-      if (!mounted) return;
-      draft.clear();
-      _input.clear();
+      if (owner != null) {
+        final transport = ref.read(chatDocumentTransportProvider);
+        for (final slot in slots) {
+          if (!current() ||
+              slot.chat != chat ||
+              !identical(slot.owner, owner)) {
+            return;
+          }
+          final id = await slot.draft.upload((file, cancel, progress) async {
+            final id = await transport.upload(
+              slot.chat,
+              slot.owner,
+              file,
+              cancel,
+              progress,
+              onReserved: (id) {
+                if (current() && _documentSlots.contains(slot)) {
+                  slot.reservedId = id;
+                }
+              },
+            );
+            if (!current()) throw const ChatQueueUnauthorized();
+            return id;
+          });
+          if (!current() || id == null) return;
+          documents.add(id);
+        }
+        if (_input.text != text ||
+            _replyTo?.messageId != replyTo?.messageId ||
+            _resolveQuote(ref.read(chatHistoryProvider(chat)).value)
+                    ?.messageId !=
+                replyTo?.messageId ||
+            draft.busy ||
+            draft.failed ||
+            !listEquals(draft.readyIds, photoIds)) {
+          return; // Require Send again on the edited draft.
+        }
+      }
+      await _queue.send(
+        chat,
+        text,
+        replyTo: replyTo,
+        photoIds: photoIds,
+        documentIds: documents,
+        expectedSession: owner,
+      );
+      if (!current()) return;
+      for (final slot in slots) {
+        _documentSlots.remove(slot);
+        slot.draft.dispose(); // Ownership has moved to the outbox.
+      }
+      if (listEquals(draft.readyIds, photoIds)) draft.clear();
+      if (_input.text == text) _input.clear();
       setState(() {
         _formError = null;
-        _replyTo = null;
+        if (_replyTo?.messageId == replyTo?.messageId) _replyTo = null;
       });
       _scrollToEnd();
     } on ChatMessageEmpty {
-      setState(() => _formError = l10n.chatMessageEmpty);
+      if (current()) setState(() => _formError = l10n.chatMessageEmpty);
     } on ChatMessageTooLong catch (error) {
-      setState(() => _formError = l10n.chatMessageTooLong(error.maxLength));
+      if (current()) {
+        setState(() => _formError = l10n.chatMessageTooLong(error.maxLength));
+      }
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!current()) return;
       setState(() => _formError = chatFailureMessage(l10n, error));
+    } finally {
+      if (mounted && batch != null && identical(_documentBatch, batch)) {
+        if (!_documentScopeIsCurrent(chat, owner!)) {
+          _dropDocumentScope();
+        }
+        setState(() => _documentBatch = null);
+      }
     }
   }
 
@@ -847,6 +1120,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               participant.id: participantName(participant),
           };
     final photoDraft = ref.watch(chatPhotoDraftProvider(widget.id));
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final ownSlots = _allDocumentSlotsBelongTo(widget.id, owner)
+        ? _documentSlots
+        : const <_ChatDocumentSlot>[];
     final items = chatThread(
       delivered: history.messages,
       outgoing: queue.forChat(widget.id),
@@ -1002,6 +1279,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       messageId: item.id!,
                       count: item.photoIds.length,
                     ),
+              documents: item.id == null
+                  ? (outgoing?.documentIds.isNotEmpty ?? false)
+                        ? Text(
+                            l10n.chatDocumentPending(
+                              outgoing!.documentIds.length,
+                            ),
+                          )
+                        : null
+                  : item.documents.isEmpty
+                  ? null
+                  : ChatMessageDocuments(
+                      documents: item.documents,
+                      onSave: (doc) =>
+                          unawaited(_saveChatDocument(item.id!, doc)),
+                    ),
               onActions: item.isPending
                   ? null
                   : () => unawaited(_showMessageActions(item, blocked)),
@@ -1112,7 +1404,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 input: _input,
                 maxLength: config.maxMessageLength,
                 group: groupNames != null,
-                canAttach: photoDraft.length < config.maxPhotos,
+                canAttach:
+                    _documentBatch == null &&
+                    photoDraft.length < config.maxPhotos,
+                attachTooltip: l10n.chatAttachmentAdd,
+                documentAttachment:
+                    _documentBatch == null &&
+                        ownSlots.length < chatDocumentMaxCount &&
+                        !ownSlots.any((slot) => slot.draft.picking) &&
+                        owner != null
+                    ? (
+                        label: l10n.chatDocumentChoose,
+                        onPick: () => unawaited(_pickDocument()),
+                      )
+                    : null,
                 onAttach: (camera) => unawaited(_attachPhotos(camera)),
                 onSend: _send,
                 quote: _replyTo == null
@@ -1128,50 +1433,75 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           _actionError = null;
                         }),
                       ),
-                attachments: photoDraft.isEmpty
+                attachments: photoDraft.isEmpty && ownSlots.isEmpty
                     ? null
-                    : AttachmentStrip(
-                        key: const Key('chat-photo-strip'),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (final (index, slot) in photoDraft.indexed)
-                            ComposerAttachment(
-                              key: ValueKey(slot.key),
-                              index: index,
-                              stage: switch (slot.phase) {
-                                ChatPhotoPhase.uploading =>
-                                  PhotoStage.uploading,
-                                ChatPhotoPhase.processing =>
-                                  PhotoStage.processing,
-                                ChatPhotoPhase.ready => PhotoStage.ready,
-                                ChatPhotoPhase.rejected ||
-                                ChatPhotoPhase.failed => PhotoStage.failed,
-                              },
-                              label: switch (slot.phase) {
-                                ChatPhotoPhase.uploading => l10n.photoUploading(
-                                  (slot.progress * 100).round(),
-                                ),
-                                ChatPhotoPhase.processing =>
-                                  l10n.photoProcessing,
-                                ChatPhotoPhase.ready => l10n.chatPhotoReady,
-                                ChatPhotoPhase.rejected =>
-                                  l10n.chatPhotoInvalid,
-                                ChatPhotoPhase.failed => l10n.chatPhotoFailed,
-                              },
-                              preview: slot.bytes == null
-                                  ? const PhotoPlaceholder()
-                                  : Image.memory(
-                                      slot.bytes!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) =>
-                                          const PhotoPlaceholder(),
-                                    ),
-                              progress: slot.phase == ChatPhotoPhase.uploading
-                                  ? slot.progress
-                                  : null,
-                              onRemove: () => draft.remove(slot.key),
-                              onRetry: slot.phase == ChatPhotoPhase.failed
-                                  ? () => draft.retry(slot.key)
-                                  : null,
+                          for (final slot in ownSlots)
+                            ChatDocumentDraftTile(
+                              key: ObjectKey(slot),
+                              draft: slot.draft,
+                              sizeLabel: l10n.chatDocumentBytes,
+                              problemLabel: (problem) =>
+                                  _documentProblem(l10n, problem),
+                              removeLabel: l10n.chatDocumentRemove,
+                              cancelLabel: l10n.chatDocumentCancel,
+                              retryLabel: l10n.chatDocumentRetry,
+                              onRemove: () => _removeDocument(slot),
+                              onCancel: slot.draft.cancelUpload,
+                              onRetry: () => unawaited(_send()),
+                            ),
+                          if (photoDraft.isNotEmpty)
+                            AttachmentStrip(
+                              key: const Key('chat-photo-strip'),
+                              children: [
+                                for (final (index, slot) in photoDraft.indexed)
+                                  ComposerAttachment(
+                                    key: ValueKey(slot.key),
+                                    index: index,
+                                    stage: switch (slot.phase) {
+                                      ChatPhotoPhase.uploading =>
+                                        PhotoStage.uploading,
+                                      ChatPhotoPhase.processing =>
+                                        PhotoStage.processing,
+                                      ChatPhotoPhase.ready => PhotoStage.ready,
+                                      ChatPhotoPhase.rejected ||
+                                      ChatPhotoPhase.failed =>
+                                        PhotoStage.failed,
+                                    },
+                                    label: switch (slot.phase) {
+                                      ChatPhotoPhase.uploading =>
+                                        l10n.photoUploading(
+                                          (slot.progress * 100).round(),
+                                        ),
+                                      ChatPhotoPhase.processing =>
+                                        l10n.photoProcessing,
+                                      ChatPhotoPhase.ready =>
+                                        l10n.chatPhotoReady,
+                                      ChatPhotoPhase.rejected =>
+                                        l10n.chatPhotoInvalid,
+                                      ChatPhotoPhase.failed =>
+                                        l10n.chatPhotoFailed,
+                                    },
+                                    preview: slot.bytes == null
+                                        ? const PhotoPlaceholder()
+                                        : Image.memory(
+                                            slot.bytes!,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) =>
+                                                const PhotoPlaceholder(),
+                                          ),
+                                    progress:
+                                        slot.phase == ChatPhotoPhase.uploading
+                                        ? slot.progress
+                                        : null,
+                                    onRemove: () => draft.remove(slot.key),
+                                    onRetry: slot.phase == ChatPhotoPhase.failed
+                                        ? () => draft.retry(slot.key)
+                                        : null,
+                                  ),
+                              ],
                             ),
                         ],
                       ),

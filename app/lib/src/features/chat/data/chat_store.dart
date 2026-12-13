@@ -308,6 +308,13 @@ class ChatStore {
             photoIds: Value(
               message.photoIds == null ? null : jsonEncode(message.photoIds),
             ),
+            documents: Value(
+              message.documents == null
+                  ? null
+                  : jsonEncode(
+                      message.documents!.map((doc) => doc.toJson()).toList(),
+                    ),
+            ),
             createdAt: message.createdAt,
           ),
         );
@@ -393,7 +400,8 @@ class ChatStore {
     replyToId: row.replyToId,
     replyTo: _replyOf(row.replyToPayload),
     version: row.version,
-    photoIds: _photoIdsOf(row.photoIds),
+    photoIds: _attachmentIdsOf(row.photoIds),
+    documents: _documentsOf(row.documents),
     createdAt: row.createdAt,
   );
 
@@ -408,7 +416,19 @@ class ChatStore {
     }
   }
 
-  List<String>? _photoIdsOf(String? payload) {
+  List<ChatDocumentOutput>? _documentsOf(String? payload) {
+    if (payload == null) return null;
+    try {
+      return [
+        for (final item in jsonDecode(payload) as List<Object?>)
+          ChatDocumentOutput.fromJson(item as Map<String, Object?>),
+      ];
+    } on Object {
+      return null;
+    }
+  }
+
+  List<String>? _attachmentIdsOf(String? payload) {
     if (payload == null) return null;
     try {
       return [
@@ -596,6 +616,7 @@ class ChatStore {
     required DateTime createdAt,
     ChatQuote? replyTo,
     List<String> photoIds = const [],
+    List<String> documentIds = const [],
   }) async {
     await db
         .into(db.chatOutbox)
@@ -611,6 +632,9 @@ class ChatStore {
               replyTo == null ? null : jsonEncode(replyTo.toJson()),
             ),
             photoIds: Value(photoIds.isEmpty ? null : jsonEncode(photoIds)),
+            documentIds: Value(
+              documentIds.isEmpty ? null : jsonEncode(documentIds),
+            ),
             createdAt: createdAt,
           ),
         );
@@ -622,6 +646,7 @@ class ChatStore {
       replyToId: replyTo?.messageId,
       replyTo: replyTo,
       photoIds: photoIds,
+      documentIds: documentIds,
       createdAt: createdAt,
       attempts: 0,
       state: OutgoingChatState.pending,
@@ -652,7 +677,8 @@ class ChatStore {
     text: row.body,
     replyToId: row.replyToId,
     replyTo: _quoteOf(row.replyToPayload),
-    photoIds: _photoIdsOf(row.photoIds) ?? const [],
+    photoIds: _attachmentIdsOf(row.photoIds) ?? const [],
+    documentIds: _attachmentIdsOf(row.documentIds) ?? const [],
     createdAt: row.createdAt,
     attempts: row.attempts,
     state: row.status == 'failed'

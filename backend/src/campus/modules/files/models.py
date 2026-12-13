@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from campus.core.db import Entity
 
 ASSISTANT_PHOTO = "assistant_photo"
+CHAT_DOCUMENT = "chat_document"
 
 
 class File(Entity):
@@ -35,6 +36,25 @@ class File(Entity):
         ),
         CheckConstraint(
             "message_id IS NULL OR chat_id IS NOT NULL", name="message_in_chat"
+        ),
+        CheckConstraint(
+            "(purpose = 'chat_document' AND chat_id IS NOT NULL "
+            "AND document_name IS NOT NULL AND document_media_type IS NOT NULL "
+            "AND document_media_type IN ('text/plain', 'application/pdf') "
+            "AND size > 0 AND size <= 10485760 "
+            "AND document_request_key IS NOT NULL "
+            "AND (status <> 'ready' OR document_digest IS NOT NULL)) OR "
+            "(purpose <> 'chat_document' AND num_nonnulls(document_name, "
+            "document_media_type, document_request_key, document_digest) = 0)",
+            name="chat_document_metadata",
+        ),
+        Index(
+            "uq_file_chat_document_request",
+            "owner_id",
+            "chat_id",
+            "document_request_key",
+            unique=True,
+            postgresql_where=text("purpose = 'chat_document'"),
         ),
         Index(
             "ix_file_assistant_photo_owner",
@@ -85,3 +105,7 @@ class File(Entity):
     publication_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("publication.id"), index=True
     )
+    document_name: Mapped[str | None] = mapped_column(String(180))
+    document_media_type: Mapped[str | None] = mapped_column(String(32))
+    document_request_key: Mapped[UUID | None]
+    document_digest: Mapped[str | None] = mapped_column(String(64))

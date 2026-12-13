@@ -2437,3 +2437,24 @@ msgstr "Выберите другую проверенную переговор�
 
 msgid "Choose a meeting slot, then confirm to book it."
 msgstr "Выберите время встречи, затем подтвердите бронь."
+
+msgid "Invalid chat document"
+msgstr "Недопустимый документ чата"
+
+msgid "Chat document too large"
+msgstr "Документ чата слишком большой"
+
+msgid "Unsupported chat document type"
+msgstr "Неподдерживаемый тип документа чата"
+
+msgid "Chat document changed"
+msgstr "Документ чата изменился"
+
+msgid "Chat document upload limit"
+msgstr "Достигнут лимит загрузки документов чата"
+
+msgid "Chat documents are not available to send"
+msgstr "Документы чата недоступны для отправки"
+
+msgid "Chat document temporarily unavailable"
+msgstr "Документ чата временно недоступен"

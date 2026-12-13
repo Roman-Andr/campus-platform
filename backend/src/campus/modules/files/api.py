@@ -19,7 +19,7 @@ from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.files.archives import DATA_EXPORT_PURPOSE
-from campus.modules.files.models import File
+from campus.modules.files.models import CHAT_DOCUMENT, File
 from campus.modules.files.service import (
     expire_later,
     locked_file,
@@ -118,7 +118,11 @@ async def require_author(session: DbSession, principal: ProfiledUser) -> None:
 
 async def owned(session: DbSession, file_id: UUID, user_id: UUID) -> File:
     file = await locked_file(session, file_id)
-    if file is None or file.owner_id != user_id or file.purpose == DATA_EXPORT_PURPOSE:
+    if (
+        file is None
+        or file.owner_id != user_id
+        or file.purpose in (DATA_EXPORT_PURPOSE, CHAT_DOCUMENT)
+    ):
         raise ProblemError(NOT_FOUND)
     return file
 

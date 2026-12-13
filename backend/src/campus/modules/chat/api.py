@@ -1,13 +1,15 @@
 """Chats: personal dialogs and the groups of events and purchases."""
 
+import json
 from collections import defaultdict
-from typing import Annotated, Literal, cast
+from collections.abc import Sequence
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID, uuid4
 
-from fastapi import Query, Request, Response
+from fastapi import Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +31,14 @@ from campus.core.web import (
     sort_by,
 )
 from campus.core.web.problems import NOT_FOUND, request_locale
+from campus.core.web.routing import replayed_response
+from campus.modules.chat.document_validation import DOCUMENT_MAX_PER_MESSAGE
+from campus.modules.chat.documents import (
+    ChatDocumentOutput,
+    allocation_router,
+    document_metadata,
+    stream_router,
+)
 from campus.modules.chat.groups import organizer_id, require_group, set_summary_enabled
 from campus.modules.chat.models import (
     GROUP_CHATS,
@@ -57,7 +67,7 @@ from campus.modules.chat.service import (
     post_message,
     require_membership,
 )
-from campus.modules.files import File, expire_later, locked_file
+from campus.modules.files import CHAT_DOCUMENT, File, expire_later, locked_file
 from campus.modules.identity import FORBIDDEN, User
 from campus.modules.listings import Listing
 
@@ -70,6 +80,9 @@ router = api_router(
         429: {"model": Problem},
     },
 )
+
+router.include_router(allocation_router)
+router.include_router(stream_router)
 
 
 class ParticipantOutput(BaseModel):
@@ -103,6 +116,7 @@ class MessageOutput(BaseModel):
     reply_to: QuoteOutput | None = None
     version: int = 1
     photo_ids: list[UUID] = Field(default_factory=list)
+    documents: list[ChatDocumentOutput] = Field(default_factory=list)
     created_at: Instant
 
 
@@ -340,13 +354,19 @@ class MessageInput(BaseModel):
             " same text is stored once, even after the Idempotency-Key expires."
         )
     )
-    text: str = Field(min_length=1, description="Message text.")
+    text: str = Field(description="Message text; may be empty with a ready document.")
     reply_to_id: UUID | None = Field(
         default=None, description="Visible message in the same chat to quote."
     )
     photo_ids: list[UUID] = Field(
         default_factory=list,
         description="Ready chat photos, at most the configured message limit.",
+    )
+
+    document_ids: list[UUID] = Field(
+        default_factory=list,
+        max_length=DOCUMENT_MAX_PER_MESSAGE,
+        description="Ordered ready documents uploaded by the sender to this chat.",
     )
 
 
@@ -383,6 +403,7 @@ async def hydrate_messages(
                 created_at=row.created_at,
             )
     photos: dict[UUID, list[UUID]] = defaultdict(list)
+    documents: dict[UUID, list[ChatDocumentOutput]] = defaultdict(list)
     for file in await session.scalars(
         select(File)
         .where(File.message_id.in_([message.id for message in messages]))
@@ -390,7 +411,10 @@ async def hydrate_messages(
         .order_by(File.message_id, File.message_position, File.id)
     ):
         assert file.message_id is not None  # noqa: S101 - selected by id
-        photos[file.message_id].append(file.id)
+        if file.purpose == "chat_photo":
+            photos[file.message_id].append(file.id)
+        elif file.purpose == CHAT_DOCUMENT:
+            documents[file.message_id].append(document_metadata(file))
     return [
         message.model_copy(
             update={
@@ -398,6 +422,7 @@ async def hydrate_messages(
                 if message.reply_to_id
                 else None,
                 "photo_ids": photos.get(message.id, []),
+                "documents": documents.get(message.id, []),
             }
         )
         for message in messages
@@ -591,9 +616,94 @@ async def chat_photo_page(
     )
 
 
+async def _require_replay_documents(
+    session: AsyncSession,
+    chat_id: UUID,
+    user_id: UUID,
+    parent: ColumnElement[bool],
+    document_ids: Sequence[UUID],
+) -> None:
+    ids = set(
+        await session.scalars(
+            select(File.id)
+            .join(ChatMessageHistory, ChatMessageHistory.id == File.message_id)
+            .join(ChatMember, ChatMember.chat_id == File.chat_id)
+            .where(
+                File.chat_id == chat_id,
+                ChatMember.user_id == user_id,
+                ChatMember.left_at.is_(None),
+                ChatMessageHistory.chat_id == chat_id,
+                ChatMessageHistory.deleted_at.is_(None),
+                parent,
+                File.id.in_(document_ids),
+                File.purpose == CHAT_DOCUMENT,
+                File.status == "ready",
+            )
+        )
+    )
+    if ids != set(document_ids):
+        raise ProblemError(NOT_FOUND)
+
+
+def _cached_json() -> dict[str, Any] | None:
+    cached = replayed_response()
+    if cached is None:
+        return None
+    try:
+        data = json.loads(bytes(cached.body))
+    except ValueError, TypeError:
+        raise ProblemError(NOT_FOUND) from None
+    if not isinstance(data, dict):
+        raise ProblemError(NOT_FOUND)
+    return data
+
+
+def _document_ids_in(data: dict[str, Any]) -> list[UUID]:
+    try:
+        return [UUID(item["id"]) for item in data.get("documents", ())]
+    except ValueError, TypeError, AttributeError, KeyError:
+        raise ProblemError(NOT_FOUND) from None
+
+
+async def require_current_chat_document_replay(
+    session: DbSession, principal: CurrentUser
+) -> None:
+    data = _cached_json()
+    if data is None or (message := data.get("last_message")) is None:
+        return
+    ids = _document_ids_in(message)
+    if not ids:
+        return
+    try:
+        chat_id, message_id = UUID(data["id"]), UUID(message["id"])
+    except ValueError, TypeError, AttributeError, KeyError:
+        raise ProblemError(NOT_FOUND) from None
+    await _require_replay_documents(
+        session, chat_id, principal.user_id, ChatMessageHistory.id == message_id, ids
+    )
+
+
+async def require_current_edit_document_replay(
+    chat_id: UUID, message_id: UUID, session: DbSession, principal: CurrentUser
+) -> None:
+    data = _cached_json()
+    if data is not None and (ids := _document_ids_in(data)):
+        await _require_replay_documents(
+            session,
+            chat_id,
+            principal.user_id,
+            and_(
+                ChatMessageHistory.id == message_id,
+                ChatMessageHistory.sender_id == principal.user_id,
+            ),
+            ids,
+        )
+
+
 @router.post(
     "",
     status_code=201,
+    dependencies=[Depends(require_current_chat_document_replay)],
     responses={
         200: {
             "model": ChatOutput,
@@ -1007,7 +1117,10 @@ async def message_evidence_view(  # noqa: PLR0913, PLR0917
     )
 
 
-@router.patch("/{chat_id}/messages/{message_id}")
+@router.patch(
+    "/{chat_id}/messages/{message_id}",
+    dependencies=[Depends(require_current_edit_document_replay)],
+)
 async def edit_message_view(  # noqa: PLR0913, PLR0917
     chat_id: UUID,
     message_id: UUID,
@@ -1047,9 +1160,27 @@ async def delete_message_view(
     return Response(status_code=204)
 
 
+async def require_current_document_replay(
+    chat_id: UUID, data: MessageInput, session: DbSession, principal: CurrentUser
+) -> None:
+    # A cached HTTP response cannot reveal removed metadata or survive leave.
+    if data.document_ids and replayed_response() is not None:
+        await _require_replay_documents(
+            session,
+            chat_id,
+            principal.user_id,
+            and_(
+                ChatMessageHistory.client_id == data.client_id,
+                ChatMessageHistory.sender_id == principal.user_id,
+            ),
+            data.document_ids,
+        )
+
+
 @router.post(
     "/{chat_id}/messages",
     status_code=201,
+    dependencies=[Depends(require_current_document_replay)],
     responses={
         200: {
             "model": MessageOutput,
@@ -1080,6 +1211,7 @@ async def send_message(  # noqa: PLR0913, PLR0917
         settings=request.app.state.settings,
         reply_to_id=data.reply_to_id,
         photo_ids=data.photo_ids,
+        document_ids=data.document_ids,
     )
     if not created:
         response.status_code = 200

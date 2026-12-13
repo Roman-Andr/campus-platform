@@ -69,6 +69,9 @@ class ChatMessages extends Table {
   /// Ready photo ids of the message, in display order, as a JSON array.
   TextColumn get photoIds => text().nullable()();
 
+  /// Ordered authorized document metadata, as JSON (never document bytes).
+  TextColumn get documents => text().nullable()();
+
   /// Local revision of [replyToPayload].
   ///
   /// A reply keeps its own server version when the quoted message is edited
@@ -132,6 +135,9 @@ class ChatOutbox extends Table {
 
   /// Ready photo ids chosen before the first attempt, as a JSON array.
   TextColumn get photoIds => text().nullable()();
+
+  /// Ready document identifiers, ordered and immutable after enqueue.
+  TextColumn get documentIds => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get status => text().withDefault(const Constant('pending'))();

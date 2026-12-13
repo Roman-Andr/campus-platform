@@ -4,7 +4,9 @@ import 'streaming_adapter_native.dart'
     if (dart.library.js_interop) 'streaming_adapter_web.dart';
 
 void useStreamingTransport(Dio dio, HttpClientAdapter? adapter) {
-  dio.httpClientAdapter = adapter ?? streamingAdapter(dio.httpClientAdapter);
+  dio.httpClientAdapter =
+      adapter ??
+      streamingAdapter(dio.httpClientAdapter, Uri.parse(dio.options.baseUrl));
   dio.transformer = _StreamingTransformer(dio.transformer);
 }
 
