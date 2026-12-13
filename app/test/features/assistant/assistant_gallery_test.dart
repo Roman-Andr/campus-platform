@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
@@ -67,6 +68,7 @@ class _TestStatus extends AuthStatus {
 Widget _screen(
   FakeHttpAdapter adapter,
   List<String> current, {
+  Future<String> Function()? signature,
   AuthStorage? storage,
   _TestStatus? auth,
 }) {
@@ -77,17 +79,18 @@ Widget _screen(
       if (storage != null) authStorageProvider.overrideWithValue(storage),
       if (auth != null) authStatusProvider.overrideWith(() => auth),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
-      listingPhotosProvider('my-listing').overrideWith(
-        (_) async => [
+      listingPhotosProvider('my-listing').overrideWith((_) async {
+        final token = await signature?.call();
+        return [
           for (final id in current)
             PhotoOutput(
               id: id,
               url: 'https://example.invalid/$id',
-              previewUrl: 'https://example.invalid/$id/preview',
+              previewUrl: 'https://example.invalid/$id/preview?token=$token',
               expiresAt: DateTime.utc(2099),
             ),
-        ],
-      ),
+        ];
+      }),
       photoImageProvider.overrideWithValue(
         (url, {required cacheKey}) => MemoryImage(
           base64Decode(
@@ -202,6 +205,70 @@ void main() {
     expect(confirm.query['conversation_id'], _conversation);
     expect(find.text('Completed'), findsOneWidget);
   });
+
+  testWidgets(
+    'renewing signed URLs keeps the open selection and posts it once',
+    (tester) async {
+      final api = _history()
+        ..reply(200, {..._card, 'parameters': _parameters(after: _after)});
+      final renewal = Completer<String>();
+      var first = true;
+      await tester.pumpWidget(
+        _screen(
+          api,
+          _before,
+          signature: () async {
+            if (!first) return renewal.future;
+            first = false;
+            return 'old';
+          },
+        ),
+      );
+      final choose = find.text('Choose photos');
+      await _untilVisible(tester, choose);
+      final container = ProviderScope.containerOf(
+        tester.element(choose),
+        listen: false,
+      );
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      for (final (id, label) in [
+        ('second', 'Set as cover'),
+        ('third', 'Detach from listing'),
+      ]) {
+        final button = find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byTooltip(label),
+        );
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+      final photos = listingPhotosProvider('my-listing');
+      container.invalidate(photos);
+      await tester.pump();
+      await tester.pump();
+      expect(container.read(photos).isLoading, isTrue);
+      renewal.complete('new');
+      await tester.pump();
+      await tester.pump();
+      expect(
+        container.read(photos).requireValue.first.previewUrl,
+        endsWith('token=new'),
+      );
+      final review = find.text('Review gallery changes');
+      await tester.ensureVisible(review);
+      await tester.tap(review);
+      await _untilVisible(tester, find.text('Apply gallery changes'));
+      final selection = api.sent.singleWhere((call) => call.method == 'POST');
+      expect(
+        selection.path,
+        endsWith('/actions/gallery-card/gallery-selection'),
+      );
+      expect(selection.json, {'file_ids': _after});
+    },
+  );
 
   testWidgets('never substitutes thumbnails from a different live order', (
     tester,
