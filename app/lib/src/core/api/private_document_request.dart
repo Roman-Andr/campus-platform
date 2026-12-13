@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-/// Opt-in for private chat document requests only. The browser adapter sends
-/// these via Fetch with no redirects; the API client pins their authentication.
+/// Opt-in for bounded private chat requests. The browser adapter sends these
+/// via Fetch with no redirects; the API client pins their authentication.
 const privateDocumentRequestExtra = 'campus.private-document';
 
 final class PrivateDocumentRequest {

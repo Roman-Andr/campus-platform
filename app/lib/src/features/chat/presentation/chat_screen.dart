@@ -35,16 +35,19 @@ import '../application/chat_document_draft.dart';
 import '../application/chat_history.dart';
 import '../application/chat_photo_draft.dart';
 import '../application/chat_queue.dart';
+import '../application/chat_reaction_overlay.dart';
 import '../application/chat_shared_pager.dart';
 import '../application/chats.dart';
 import '../data/chat_api.dart';
 import '../data/chat_document_transport.dart';
+import '../data/chat_reactions_api.dart';
 import '../domain/chat.dart';
 import 'attachment_strip.dart';
 import 'chat_document_draft_tile.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
 import 'chat_message_documents.dart';
+import 'chat_reaction_strip.dart';
 import 'chat_shared_dialog.dart';
 import 'chat_summary_settings.dart';
 import 'conversation_composer.dart';
@@ -86,9 +89,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _sharedContentChanges = StreamController<void>.broadcast();
   ProviderSubscription<AsyncValue<ChatHistoryState>>? _historyListener;
   StreamSubscription<MessageOutput>? _delivered;
+  StreamSubscription<AuthenticationStatus>? _reactionAuthEvents;
   late final ChatHistory _history;
   late final ChatQueue _queue;
   late final AppLifecycleListener _lifecycle;
+  late ChatReactionOverlay _reactions;
+  bool? _reactionRealtimeReady;
   ChatActivity? _activity;
   bool _activityScheduled = false;
   bool _foreground = true;
@@ -122,15 +128,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       AppLifecycleState.resumed || null => true,
       _ => false,
     };
+    _reactions = _createReactions();
+    _reactionAuthEvents = ref
+        .read(authSessionProvider)
+        .authenticationStatus
+        .listen((_) => _syncReactions());
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
         _foreground = state == AppLifecycleState.resumed;
         if (!_foreground) _activity?.setVisible(false);
+        _syncReactions();
         _scheduleActivity();
       },
     );
+    ref.listenManual(networkStatusProvider, (_, _) => _syncReactions());
     ref.listenManual(authStatusProvider, (_, next) {
       if (!mounted) return;
+      _syncReactions();
       final owner = ref.read(authStorageProvider).current?.sessionIdentity;
       if (next.value == AuthenticationStatus.unauthenticated ||
           (_documentReader != null && !identical(_documentReader, owner)) ||
@@ -140,7 +154,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     });
     ref.listenManual(chatAccessProvider, (_, denied) {
-      if (!mounted || !denied.containsKey(widget.id)) return;
+      if (!mounted) return;
+      _syncReactions();
+      if (!denied.containsKey(widget.id)) return;
       _dropDocumentScope();
       setState(() {});
     });
@@ -160,10 +176,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 _sharedContentChanges.add(null);
               }
             },
-            onStatus: (status) => _activity?.setRealtime(
-              status.phase == RealtimeSubscriptionPhase.subscribed &&
-                  !status.stale,
-            ),
+            onStatus: (status) {
+              final ready =
+                  status.phase == RealtimeSubscriptionPhase.subscribed &&
+                  !status.stale;
+              _activity?.setRealtime(ready);
+              if (ready && _reactionRealtimeReady == false) {
+                _reactions.refresh();
+              }
+              _reactionRealtimeReady = ready;
+            },
           ),
         );
       }
@@ -182,12 +204,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void didUpdateWidget(ChatScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.id != widget.id) _dropDocumentScope();
+    if (oldWidget.id != widget.id) {
+      _dropDocumentScope();
+      _reactions.dispose();
+      _reactions = _createReactions();
+      _reactionRealtimeReady = null;
+    }
   }
 
   @override
   void dispose() {
     _dropDocumentScope();
+    unawaited(_reactionAuthEvents?.cancel());
+    _reactions.dispose();
     _lifecycle.dispose();
     unawaited(_sharedContentChanges.close());
     _activity?.setVisible(false);
@@ -197,6 +226,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  Object? _reactionSession() {
+    if (!mounted ||
+        !_foreground ||
+        !ref.read(networkStatusProvider) ||
+        ref.read(authStatusProvider).value !=
+            AuthenticationStatus.authenticated ||
+        ref.read(chatAccessProvider).containsKey(widget.id)) {
+      return null;
+    }
+    return ref.read(authStorageProvider).current?.sessionIdentity;
+  }
+
+  ChatReactionOverlay _createReactions() => ChatReactionOverlay(
+    chatId: widget.id,
+    api: ref.read(chatReactionsApiProvider),
+    currentSession: _reactionSession,
+  )..setSession(_reactionSession());
+
+  void _syncReactions() {
+    if (mounted) _reactions.setSession(_reactionSession());
   }
 
   String _lastInput = '';
@@ -645,8 +696,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (item.isPending || item.id == null) return;
     final me = ref.read(myProfileProvider).value;
     final mine = item.senderId == me?.id;
+    final owner = _reactionSession();
+    final chat = widget.id;
     final action = await showMessageActions(context, [
       if (!blocked) MessageAction.reply,
+      if (!blocked && owner != null) MessageAction.react,
       if (mine) ...[MessageAction.edit, MessageAction.delete],
       if (me != null && !mine) MessageAction.report,
     ]);
@@ -662,6 +716,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           );
           _actionError = null;
         });
+      case MessageAction.react:
+        if (owner == null || !_canReact(chat, item.id!, owner)) return;
+        _reactions.refresh();
+        final choice = await pickChatReaction(context);
+        if (choice == null || !_canReact(chat, item.id!, owner)) return;
+        await _chooseReaction(
+          chat,
+          item.id!,
+          owner,
+          _reactions.summary(item.id!)?.own == choice ? null : choice,
+        );
       case MessageAction.edit:
         await _editMessage(item);
       case MessageAction.delete:
@@ -669,6 +734,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       case MessageAction.report:
         await _reportMessage(item.id!);
     }
+  }
+
+  bool _canReact(String chat, String id, Object owner) =>
+      mounted &&
+      widget.id == chat &&
+      identical(_reactionSession(), owner) &&
+      (ref
+              .read(chatHistoryProvider(chat))
+              .value
+              ?.messages
+              .any((message) => message.id == id && message.chatId == chat) ??
+          false);
+
+  Future<void> _chooseReaction(
+    String chat,
+    String id,
+    Object owner,
+    ChatReactionChoice? choice,
+  ) async {
+    if (!_canReact(chat, id, owner) || _reactions.busy(id)) return;
+    final saved = await _reactions.choose(id, choice);
+    if (!_canReact(chat, id, owner)) return;
+    setState(
+      () => _actionError = saved ? null : context.l10n.chatReactionFailed,
+    );
   }
 
   Future<void> _reportMessage(String id) async {
@@ -1356,15 +1446,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       _queue.discard(outgoing.chatId, outgoing.clientId),
                     ),
             );
+            final owner = _reactionSession();
+            final messageId = item.id;
+            final chatId = widget.id;
+            final message = messageId != null && owner != null
+                ? Column(
+                    crossAxisAlignment: mine
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                    children: [
+                      bubble,
+                      ChatReactionStrip(
+                        overlay: _reactions,
+                        id: messageId,
+                        blocked: blocked,
+                        onChoose: (choice) => unawaited(
+                          _chooseReaction(chatId, messageId, owner, choice),
+                        ),
+                      ),
+                    ],
+                  )
+                : bubble;
             return target
                 ? KeyedSubtree(
                     key: _targetKey,
                     child: KeyedSubtree(
                       key: ValueKey('chat-target-${item.sequence}'),
-                      child: bubble,
+                      child: message,
                     ),
                   )
-                : bubble;
+                : message;
           },
         ),
         notices: [

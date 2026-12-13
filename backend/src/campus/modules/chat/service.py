@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from typing import Any, cast
 from uuid import UUID, uuid7
 
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +43,7 @@ from campus.modules.chat.models import (
     ChatMessageArchive,
     ChatMessageDedup,
     ChatMessageHistory,
+    ChatMessageReaction,
     ChatMessageSnapshot,
     ChatMessageSnapshotPhoto,
     ChatMessageVersion,
@@ -239,13 +240,14 @@ async def stored_message_by_id(
 
 
 async def locked_stored_message(
-    session: AsyncSession, message_id: UUID
+    session: AsyncSession, message_id: UUID, *, chat_id: UUID | None = None
 ) -> StoredMessage | None:
-    """Lock the message row, whichever partition currently stores it."""
+    """Lock the exact message, whichever partition currently stores it."""
     for model in (ChatMessage, ChatMessageArchive):
-        message = await session.scalar(
-            select(model).where(model.id == message_id).with_for_update()
-        )
+        query = select(model).where(model.id == message_id)
+        if chat_id is not None:
+            query = query.where(model.chat_id == chat_id)
+        message = await session.scalar(query.with_for_update())
         if message is not None:
             return cast(StoredMessage, message)
     return None
@@ -1195,6 +1197,12 @@ async def delete_message(
             add_message(
                 session, "files.cancel_chat_document", {"file_id": str(document.id)}
             )
+    await session.execute(
+        delete(ChatMessageReaction).where(
+            ChatMessageReaction.chat_id == chat_id,
+            ChatMessageReaction.message_id == message_id,
+        )
+    )
     add_message(session, MESSAGE_TOPIC, message_payload(message, action="deleted"))
     return True
 

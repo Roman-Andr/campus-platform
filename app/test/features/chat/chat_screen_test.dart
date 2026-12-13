@@ -15,10 +15,12 @@ import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/application/chat_config.dart';
 import 'package:campus/src/features/chat/application/chat_document_draft.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
+import 'package:campus/src/features/chat/application/chat_reaction_overlay.dart';
 import 'package:campus/src/features/chat/application/chat_shared_pager.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/chat/data/chat_document_transport.dart';
 import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
+import 'package:campus/src/features/chat/data/chat_reactions_api.dart';
 import 'package:campus/src/features/chat/data/chat_shared_api.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
 import 'package:campus/src/features/chat/presentation/chat_message_documents.dart';
@@ -116,6 +118,48 @@ class _SharedUiApi implements ChatSharedApi {
   ) async {
     verified.add(item);
     return sourceExists;
+  }
+}
+
+class _ChatReactionsFixture implements ChatReactionsApi {
+  final selected = <String, ChatReactionChoice>{};
+  final writes = <({String id, ChatReactionChoice? choice, String key})>[];
+
+  @override
+  Future<Map<String, ChatReactionSummary>> list(
+    String chatId,
+    List<String> messageIds,
+    Object session,
+    CancelToken cancel,
+  ) async {
+    expect(chatId, testChatId);
+    return {
+      for (final id in messageIds)
+        id: ChatReactionSummary(
+          counts: [
+            if (selected[id] case final choice?) (choice: choice, count: 1),
+          ],
+          own: selected[id],
+        ),
+    };
+  }
+
+  @override
+  Future<void> set(
+    String chatId,
+    String messageId,
+    ChatReactionChoice? choice,
+    String key,
+    Object session,
+    CancelToken cancel,
+  ) async {
+    expect(chatId, testChatId);
+    writes.add((id: messageId, choice: choice, key: key));
+    if (choice == null) {
+      selected.remove(messageId);
+    } else {
+      selected[messageId] = choice;
+    }
   }
 }
 
@@ -483,6 +527,62 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'sets, replaces, and removes a reaction without editing a message',
+    (tester) async {
+      final message = messageJson(
+        chatId: testChatId,
+        sequence: 1,
+        text: 'React here',
+      );
+      final chatApi = FakeChatApi(
+        chats: [chatJson(id: testChatId, lastMessage: message)],
+        messages: {
+          testChatId: [message],
+        },
+      );
+      final reactions = _ChatReactionsFixture();
+      await pumpChats(
+        tester,
+        api: chatApi,
+        extraOverrides: [chatReactionsApiProvider.overrideWithValue(reactions)],
+      );
+      await openChat(tester);
+      Future<void> pick(ChatReactionChoice choice) async {
+        await tester.tap(
+          find.byKey(ValueKey('chat-message-menu-${message.clientId}')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('chat-action-react')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('chat-react-${choice.name}')));
+        await tester.pumpAndSettle();
+      }
+
+      final like = find.byKey(ValueKey('chat-reaction-${message.id}-like'));
+      final love = find.byKey(ValueKey('chat-reaction-${message.id}-love'));
+      await pick(ChatReactionChoice.like);
+      expect(like, findsOneWidget);
+      expect(tester.widget<FilterChip>(like).selected, isTrue);
+      await pick(ChatReactionChoice.love);
+      expect(like, findsNothing);
+      expect(love, findsOneWidget);
+      await tester.tap(love);
+      await tester.pumpAndSettle();
+      expect(love, findsNothing);
+      expect(reactions.writes.map((w) => w.id), everyElement(message.id));
+      expect(reactions.writes.map((w) => w.choice), [
+        ChatReactionChoice.like,
+        ChatReactionChoice.love,
+        null,
+      ]);
+      expect(reactions.writes.map((w) => w.key).toSet(), hasLength(3));
+      expect(find.text('React here'), findsOneWidget);
+      expect(chatApi.editCalls, isEmpty);
+      expect(chatApi.sendCalls, isEmpty);
+    },
+  );
 
   const unreadBadge = Key('chat-unread-count');
 

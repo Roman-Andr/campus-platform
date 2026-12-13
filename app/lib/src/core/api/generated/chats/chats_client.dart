@@ -4,13 +4,22 @@ import 'dart:convert' as convert;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:dio/dio.dart'
-    show Dio, Options, ResponseType, ResponseBody, CancelToken;
+    show
+        Dio,
+        Options,
+        ResponseType,
+        ResponseBody,
+        CancelToken,
+        ListParam,
+        ListFormat;
 
 import 'models/chat_file_output.dart' as models show ChatFileOutput;
 import 'models/chat_input.dart' as models show ChatInput;
 import 'models/chat_output.dart' as models show ChatOutput;
 import 'models/chat_output_last_message.dart' as models show MessageOutput;
 import 'models/chat_photos_output.dart' as models show ChatPhotosOutput;
+import 'models/chat_reaction_batch.dart' as models show ChatReactionBatch;
+import 'models/chat_reaction_input.dart' as models show ChatReactionInput;
 import 'models/chat_summary_settings.dart' as models show ChatSummarySettings;
 import 'models/chat_upload_output.dart' as models show ChatUploadOutput;
 import 'models/document_declaration.dart' as models show DocumentDeclaration;
@@ -329,6 +338,136 @@ class ChatsClient {
     );
     return models.PageChatSharedMessage.fromJson(
       response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Message Reactions
+  ///
+  /// Return counts and your reaction to already-loaded visible messages.
+  Future<models.ChatReactionBatch> listMessageReactions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required List<String> messageId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" + Uri.encodeComponent(chatId) + "/message-reactions",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "message_id": ListParam(messageId, ListFormat.multi),
+      },
+      cancelToken: cancelToken,
+    );
+    return models.ChatReactionBatch.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Put Message Reaction
+  ///
+  /// Set or replace your own reaction, without changing the message version.
+  Future<void> putMessageReaction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String messageId,
+    required models.ChatReactionInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(messageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/messages/" +
+          Uri.encodeComponent(messageId) +
+          "/reaction",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Remove Message Reaction
+  ///
+  /// Remove your own reaction while you are a member, even if contact is blocked.
+  Future<void> removeMessageReaction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String messageId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(messageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/messages/" +
+          Uri.encodeComponent(messageId) +
+          "/reaction",
+      options: _options,
+      cancelToken: cancelToken,
     );
   }
 

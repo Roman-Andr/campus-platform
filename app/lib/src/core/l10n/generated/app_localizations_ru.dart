@@ -7899,4 +7899,31 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pollCloseVoters => 'Закрыть';
+
+  @override
+  String get chatReact => 'Поставить реакцию';
+
+  @override
+  String get chatReactionLike => 'Нравится';
+
+  @override
+  String get chatReactionLove => 'Люблю';
+
+  @override
+  String get chatReactionLaugh => 'Смешно';
+
+  @override
+  String get chatReactionWow => 'Удивление';
+
+  @override
+  String get chatReactionSad => 'Грустно';
+
+  @override
+  String get chatReactionFailed =>
+      'Не удалось обновить реакцию. Попробуйте ещё раз.';
+
+  @override
+  String chatReactionCountLabel(String reaction, int count) {
+    return '$reaction: $count';
+  }
 }

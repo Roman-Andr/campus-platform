@@ -6,8 +6,8 @@ import 'attendance_mode.dart';
 sealed class ListingOutputEventAttendanceMode {
   factory ListingOutputEventAttendanceMode.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches144(json)) "AttendanceMode",
-      if (_matches146(json)) "Null",
+      if (_matches147(json)) "AttendanceMode",
+      if (_matches149(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -44,7 +44,7 @@ class ListingOutputEventAttendanceModeNull
   Object? toJson() => value;
 }
 
-bool _matches144(Object? value) => (_matches145(value));
-bool _matches145(Object? value) =>
+bool _matches147(Object? value) => (_matches148(value));
+bool _matches148(Object? value) =>
     (const <Object?>["self", "scan"].contains(value)) && ((value is String));
-bool _matches146(Object? value) => ((value == null));
+bool _matches149(Object? value) => ((value == null));

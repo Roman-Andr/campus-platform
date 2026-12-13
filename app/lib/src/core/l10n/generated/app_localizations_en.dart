@@ -7888,4 +7888,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pollCloseVoters => 'Close';
+
+  @override
+  String get chatReact => 'React';
+
+  @override
+  String get chatReactionLike => 'Like';
+
+  @override
+  String get chatReactionLove => 'Love';
+
+  @override
+  String get chatReactionLaugh => 'Laugh';
+
+  @override
+  String get chatReactionWow => 'Surprised';
+
+  @override
+  String get chatReactionSad => 'Sad';
+
+  @override
+  String get chatReactionFailed => 'Couldn’t update your reaction. Try again.';
+
+  @override
+  String chatReactionCountLabel(String reaction, int count) {
+    return '$reaction: $count';
+  }
 }
