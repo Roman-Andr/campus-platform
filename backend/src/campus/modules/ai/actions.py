@@ -52,6 +52,8 @@ from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.photo_assignment import (
     ATTACH_FAILED,
     ATTACH_PHOTO,
+    PHOTO_DRAFT,
+    PHOTO_OPERATIONS,
     choose_photo,
     queue_attachment,
     validate_listing,
@@ -61,6 +63,7 @@ from campus.modules.ai.publishing import (
     PUBLICATION_CONSEQUENCE,
     PUBLICATION_LABELS,
     PUBLICATION_PATHS,
+    PUBLISH_GIVEAWAY,
     PUBLISH_HELP,
     AssistantListingPreview,
     city_timezone,
@@ -88,6 +91,7 @@ ACTION_LABELS = {
     EDIT_GALLERY: N_("Edit my listing photos"),
     DRAFT: N_("Send this message"),
     ATTACH_PHOTO: N_("Attach this photo"),
+    PHOTO_DRAFT: N_("Create a private giveaway draft with this photo"),
     EDIT_LISTING: N_("Edit my listing"),
 }
 CONSEQUENCES = {
@@ -111,6 +115,7 @@ CONSEQUENCES = {
     EDIT_GALLERY: N_("Choose photos yourself, then confirm the displayed gallery."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
     ATTACH_PHOTO: N_("People who can see this listing will be able to see this photo."),
+    PHOTO_DRAFT: N_("Only you can see this draft. Edit and publish it separately."),
     EDIT_LISTING: N_("Only the title and description shown here can change."),
 }
 CHANGED = ProblemType(
@@ -374,7 +379,7 @@ def _operation(
 
 def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
     needed = {
-        *ACTION_LABELS.keys() - {ATTACH_PHOTO},
+        *ACTION_LABELS.keys() - PHOTO_OPERATIONS,
         "create_chat",
         "send_message",
         "get_listing",
@@ -459,12 +464,15 @@ def _publication_operation(name: str, op: Operation) -> Operation:
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
-    for name in ACTION_LABELS.keys() - {
-        ATTACH_PHOTO,
-        DRAFT,
-        EDIT_GALLERY,
-        EDIT_LISTING,
-    }:
+    for name in (
+        ACTION_LABELS.keys()
+        - PHOTO_OPERATIONS
+        - {
+            DRAFT,
+            EDIT_GALLERY,
+            EDIT_LISTING,
+        }
+    ):
         op = operations[name]
         if name == CANCEL_RESOURCE:
             valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
@@ -579,6 +587,22 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             "type": "object",
             "properties": {"listing_id": {"type": "string", "format": "uuid"}},
             "required": ["listing_id"],
+            "additionalProperties": False,
+        },
+    )
+    catalog[PHOTO_DRAFT] = Operation(
+        "",
+        "",
+        "Propose a new private giveaway draft with the user's single photo "
+        "only on explicit request. Supply their title and description, never "
+        "a photo ID. Do not publish or claim success.",
+        {
+            "type": "object",
+            "properties": {
+                key: operations[PUBLISH_GIVEAWAY].schema["properties"][key]
+                for key in ("title", "description")
+            },
+            "required": ["title", "description"],
             "additionalProperties": False,
         },
     )
@@ -703,6 +727,35 @@ class MemberDomain:
         return await self.call(
             session, key, CANCEL_RESOURCE, {"booking_id": str(booking_id)}
         )
+
+    async def queue_giveaway_photo_draft(
+        self, session: AsyncSession, row: AssistantAction
+    ) -> None:
+        operation = self.operations[PUBLISH_GIVEAWAY]
+        if (
+            operation.method != "post"
+            or operation.path != PUBLICATION_PATHS[PUBLISH_GIVEAWAY]
+        ):
+            raise RuntimeError("Invalid giveaway draft endpoint")
+        listing = await self.call(
+            session,
+            row.id,
+            PUBLISH_GIVEAWAY,
+            {},
+            {
+                "title": row.target_label,
+                "description": row.parameters["text"],
+                "draft": True,
+            },
+        )
+        if listing["kind"] != "giveaway" or listing["status"] != "draft":
+            raise ProblemError(ATTACH_FAILED)
+        target = (UUID(listing["id"]), listing["version"])
+        await queue_attachment(
+            session, self.request.app.state.settings, self.user_id, row, target=target
+        )
+        # The proposal changes target only after draft and queue staging succeed.
+        row.target_id, row.target_version = target
 
     async def execute(self, session: AsyncSession, action: AssistantAction) -> None:
         if action.operation in PUBLICATION_PATHS:
@@ -911,15 +964,17 @@ class Proposals:
                 try:
                     await check_account_gates(self.request, session, self.principal)
                     action = (
-                        await self._prepare_attachment(session, action_id, arguments)
-                        if name == ATTACH_PHOTO
+                        await self._prepare_attachment(
+                            session, action_id, name, arguments, aliases
+                        )
+                        if name in PHOTO_OPERATIONS
                         else await self._prepare(
                             session, action_id, name, arguments, aliases
                         )
                     )
                     # Cancellation needs the checked booking snapshot for the
                     # card; _prepare already called the domain endpoint for it.
-                    if name not in {CANCEL_RESOURCE, ATTACH_PHOTO, EDIT_GALLERY}:
+                    if name not in PHOTO_OPERATIONS | {CANCEL_RESOURCE, EDIT_GALLERY}:
                         await self.domain.execute(session, action)
                     await session.flush()
                 finally:
@@ -958,14 +1013,36 @@ class Proposals:
         return json.dumps({"campus_action_error": exc.problem.code})
 
     async def _prepare_attachment(
-        self, session: AsyncSession, key: UUID, arguments: dict[str, Any]
+        self,
+        session: AsyncSession,
+        key: UUID,
+        name: str,
+        arguments: dict[str, Any],
+        aliases: Pseudonyms,
     ) -> AssistantAction:
         from campus.modules.listings import locked  # noqa: PLC0415
 
-        target_id = UUID(arguments["listing_id"])
-        model = await self.domain.lock_listing(session, key, target_id)
-        listing_row = await locked(session, target_id)
-        validate_listing(listing_row, self.principal.user_id)
+        parameters: dict[str, Any] = {}
+        if name == PHOTO_DRAFT:
+            title = aliases.restore(arguments["title"]).strip()
+            description = aliases.restore(arguments["description"]).strip()
+            if (
+                not title
+                or not description
+                or "\x00" in title
+                or "\x00" in description
+                or len(title) > self.settings.listing_title_max_length
+                or len(description) > self.settings.listing_description_max_length
+            ):
+                raise ValueError("Invalid giveaway draft text")
+            target_id, label, version = key, title, None
+            parameters["text"] = description
+        else:
+            target_id = UUID(arguments["listing_id"])
+            model = await self.domain.lock_listing(session, key, target_id)
+            listing_row = await locked(session, target_id)
+            validate_listing(listing_row, self.principal.user_id)
+            label, version = model["title"], model["version"]
         photo_id = await choose_photo(
             session,
             self.settings,
@@ -973,11 +1050,10 @@ class Proposals:
             self.conversation_id,
             self.photo_ids,
         )
-        label, version = model["title"], model["version"]
-        parameters = {"photo_id": str(photo_id)}
+        parameters["photo_id"] = str(photo_id)
         return AssistantAction(
             id=key,
-            operation=ATTACH_PHOTO,
+            operation=name,
             target_id=target_id,
             target_label=label,
             target_version=version,
@@ -1312,8 +1388,10 @@ async def confirm_action(
     try:
         async with session.begin_nested():
             await _check_confirmation_target(domain, session, row)
-            is_photo = row.operation == ATTACH_PHOTO
-            if is_photo:
+            is_photo = row.operation in PHOTO_OPERATIONS
+            if row.operation == PHOTO_DRAFT:
+                await domain.queue_giveaway_photo_draft(session, row)
+            elif row.operation == ATTACH_PHOTO:
                 await queue_attachment(
                     session, request.app.state.settings, principal.user_id, row
                 )
@@ -1339,5 +1417,5 @@ async def confirm_action(
             row.failure = exc.problem.model_dump(mode="json")
         raise
     else:
-        if row.operation != ATTACH_PHOTO:
+        if row.operation not in PHOTO_OPERATIONS:
             row.transition(ActionState.EXECUTED)

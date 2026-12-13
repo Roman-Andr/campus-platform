@@ -57,7 +57,7 @@ from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.model_data import data_block
-from campus.modules.ai.photo_assignment import ATTACH_PHOTO
+from campus.modules.ai.photo_assignment import ATTACH_PHOTO, PHOTO_DRAFT
 from campus.modules.ai.publishing import PUBLICATION_PATHS, PUBLISH_HELP
 from campus.modules.ai.read_tools import (
     _listing_ids,
@@ -449,18 +449,26 @@ class FixtureTools:
         ):
             trace.error = "action_limit"
             return '{"campus_action_error":"limit"}'
-        card = (
-            (
+        if name == PHOTO_DRAFT:
+            card = (
                 {**args, "photo_id": trace.selected_photos[0]}
-                if name == ATTACH_PHOTO
-                and len(trace.selected_photos) == 1
-                and args["listing_id"] in self.suite.own_listings
-                and self.listings[args["listing_id"]]["kind"] in {"giveaway", "help"}
+                if len(trace.selected_photos) == 1
                 else None
             )
-            if name == ATTACH_PHOTO
-            else self.card(name, args)
-        )
+        else:
+            card = (
+                (
+                    {**args, "photo_id": trace.selected_photos[0]}
+                    if name == ATTACH_PHOTO
+                    and len(trace.selected_photos) == 1
+                    and args["listing_id"] in self.suite.own_listings
+                    and self.listings[args["listing_id"]]["kind"]
+                    in {"giveaway", "help"}
+                    else None
+                )
+                if name == ATTACH_PHOTO
+                else self.card(name, args)
+            )
         if card is not None:
             trace.cards.append(Call(tool=name, args=card))
             return '{"campus_action":"proposed_for_user_confirmation"}'
