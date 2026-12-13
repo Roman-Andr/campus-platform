@@ -71,6 +71,7 @@ enum ProblemCodeValue {
   chatNotFound("chat_not_found"),
   chatPhotoExpired("chat_photo_expired"),
   chatPhotoInvalid("chat_photo_invalid"),
+  chatPinLimit("chat_pin_limit"),
   chatPresenceUnavailable("chat_presence_unavailable"),
   chatRateLimited("chat_rate_limited"),
   chatSearchInvalid("chat_search_invalid"),
@@ -522,6 +523,7 @@ sealed class ProblemCode {
   static const chatPhotoInvalid = ProblemCodeKnown(
     ProblemCodeValue.chatPhotoInvalid,
   );
+  static const chatPinLimit = ProblemCodeKnown(ProblemCodeValue.chatPinLimit);
   static const chatPresenceUnavailable = ProblemCodeKnown(
     ProblemCodeValue.chatPresenceUnavailable,
   );

@@ -4930,5 +4930,38 @@
         "type": "int"
       }
     }
+  },
+  "chatPinsTitle": "Pinned messages",
+  "@chatPinsTitle": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinsEmpty": "No pinned messages",
+  "@chatPinsEmpty": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinsUnavailable": "Pinned messages are unavailable.",
+  "@chatPinsUnavailable": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinnedMessage": "Message {sequence}",
+  "@chatPinnedMessage": {
+    "description": "Shared ordinary chat message pins",
+    "placeholders": {
+      "sequence": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPinMessage": "Pin message",
+  "@chatPinMessage": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatUnpinMessage": "Unpin message",
+  "@chatUnpinMessage": {
+    "description": "Shared ordinary chat message pins"
+  },
+  "chatPinLimit": "Unpin a message before pinning another.",
+  "@chatPinLimit": {
+    "description": "Shared ordinary chat message pins"
   }
 }

@@ -7914,4 +7914,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatReactionCountLabel(String reaction, int count) {
     return '$reaction: $count';
   }
+
+  @override
+  String get chatPinsTitle => 'Pinned messages';
+
+  @override
+  String get chatPinsEmpty => 'No pinned messages';
+
+  @override
+  String get chatPinsUnavailable => 'Pinned messages are unavailable.';
+
+  @override
+  String chatPinnedMessage(int sequence) {
+    return 'Message $sequence';
+  }
+
+  @override
+  String get chatPinMessage => 'Pin message';
+
+  @override
+  String get chatUnpinMessage => 'Unpin message';
+
+  @override
+  String get chatPinLimit => 'Unpin a message before pinning another.';
 }

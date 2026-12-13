@@ -13890,6 +13890,48 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'{reaction}: {count}'**
   String chatReactionCountLabel(String reaction, int count);
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплённые сообщения'**
+  String get chatPinsTitle;
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет закреплённых сообщений'**
+  String get chatPinsEmpty;
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплённые сообщения недоступны.'**
+  String get chatPinsUnavailable;
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение {sequence}'**
+  String chatPinnedMessage(int sequence);
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить сообщение'**
+  String get chatPinMessage;
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить сообщение'**
+  String get chatUnpinMessage;
+
+  /// Shared ordinary chat message pins
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепите одно сообщение, прежде чем закрепить другое.'**
+  String get chatPinLimit;
 }
 
 class _AppLocalizationsDelegate

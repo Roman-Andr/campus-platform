@@ -259,6 +259,7 @@ class ConversationHeader extends StatelessWidget
     this.onMembers,
     this.onNotifications,
     this.onSharedContent,
+    this.onPins,
     this.privacyAction,
     this.summarySettings,
     super.key,
@@ -273,6 +274,7 @@ class ConversationHeader extends StatelessWidget
   final VoidCallback? onMembers;
   final VoidCallback? onNotifications;
   final VoidCallback? onSharedContent;
+  final VoidCallback? onPins;
   final Widget? privacyAction;
   final Widget? summarySettings;
 
@@ -283,15 +285,57 @@ class ConversationHeader extends StatelessWidget
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final actionItems = [
+      if (onMembers case final callback?)
+        (
+          id: 'chat-group-members',
+          label: l10n.chatGroupMembers,
+          icon: Icons.group_outlined,
+          callback: callback,
+        ),
+      if (onNotifications case final callback?)
+        (
+          id: 'chat-notifications',
+          label: l10n.notificationSettingsChatTitle,
+          icon: Icons.notifications_outlined,
+          callback: callback,
+        ),
+      if (onSharedContent case final callback?)
+        (
+          id: 'chat-shared-open',
+          label: l10n.chatSharedTitle,
+          icon: Icons.perm_media_outlined,
+          callback: callback,
+        ),
+      if (onPins case final callback?)
+        (
+          id: 'chat-pins-open',
+          label: l10n.chatPinsTitle,
+          icon: Icons.push_pin_outlined,
+          callback: callback,
+        ),
+    ];
+    final compact =
+        onPins != null &&
+        MediaQuery.sizeOf(context).width <
+            CampusGeometry.target *
+                    (actionItems.length +
+                        2 +
+                        (summarySettings == null ? 0 : 1) +
+                        (privacyAction == null ? 0 : 1)) +
+                MediaQuery.textScalerOf(context).scale(CampusGeometry.target);
     final heading = LayoutBuilder(
       builder: (context, constraints) {
         // Keep the action targets and the readable title before decoration.
         final minTextWidth = MediaQuery.textScalerOf(context)
             .scale(CampusGeometry.target);
+        final titleBudget = onPins == null
+            ? minTextWidth
+            : minTextWidth + CampusGeometry.target;
         final showAvatar =
             onSharedContent == null ||
             constraints.maxWidth >=
-                CampusGeometry.target + CampusSpace.sm + minTextWidth;
+                CampusGeometry.target + CampusSpace.sm + titleBudget;
         return Row(
           children: [
             if (showAvatar) ...[
@@ -344,26 +388,32 @@ class ConversationHeader extends StatelessWidget
               child: InkWell(onTap: onOpenContext, child: heading),
             ),
       actions: [
-        if (onMembers != null)
-          IconButton(
-            key: const Key('chat-group-members'),
-            tooltip: l10n.chatGroupMembers,
-            icon: const Icon(Icons.group_outlined),
-            onPressed: onMembers,
-          ),
-        if (onNotifications != null)
-          IconButton(
-            tooltip: l10n.notificationSettingsChatTitle,
-            onPressed: onNotifications,
-            icon: const Icon(Icons.notifications_outlined),
-          ),
-        if (onSharedContent != null)
-          IconButton(
-            key: const Key('chat-shared-open'),
-            tooltip: l10n.chatSharedTitle,
-            icon: const Icon(Icons.perm_media_outlined),
-            onPressed: onSharedContent,
-          ),
+        if (compact)
+          PopupMenuButton<VoidCallback>(
+            key: const Key('chat-header-overflow'),
+            tooltip: l10n.moreActions,
+            onSelected: (callback) => callback(),
+            itemBuilder: (context) => [
+              for (final item in actionItems)
+                PopupMenuItem(
+                  key: ValueKey(item.id),
+                  value: item.callback,
+                  child: Text(
+                    item.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+          )
+        else
+          for (final item in actionItems)
+            IconButton(
+              key: ValueKey(item.id),
+              tooltip: item.label,
+              icon: Icon(item.icon),
+              onPressed: item.callback,
+            ),
         ?summarySettings,
         ?privacyAction,
       ],

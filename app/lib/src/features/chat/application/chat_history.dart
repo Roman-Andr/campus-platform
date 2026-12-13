@@ -220,12 +220,19 @@ class ChatHistory extends _$ChatHistory {
   /// keeping the response bounded. The page replaces the newest-first older
   /// cursor with [ChatHistoryState.olderBefore], so "show earlier" keeps
   /// working from the loaded context.
-  Future<void> openAt(int sequence) async {
+  Future<void> openAt(
+    int sequence, {
+    String? expectedMessageId,
+    bool Function()? isSourceCurrent,
+  }) async {
     final generation = _generation;
     final owner = _owner;
     final store = _store;
     final current = state.value;
     if (owner == null || store == null || current == null) return;
+    bool currentSource() =>
+        _isCurrent(generation, owner) && (isSourceCurrent?.call() ?? true);
+    if (!currentSource()) return;
     final lower = math.max(0, sequence - _jumpBefore);
     final quoteRevision = store.beginQuoteRequest();
     final PageMessageOutput page;
@@ -239,14 +246,17 @@ class ChatHistory extends _$ChatHistory {
             size: _jumpBefore * 2 + 1,
           );
     } on Object catch (error) {
-      if (_isCurrent(generation, owner) &&
-          chatAccessDenied(error, membershipCheck: true)) {
+      if (currentSource() && chatAccessDenied(error, membershipCheck: true)) {
         await _loseAccess(owner, reason: error);
       }
       rethrow;
     }
-    if (!_isCurrent(generation, owner)) return;
-    if (!page.items.any((message) => message.sequence == sequence)) {
+    if (!currentSource()) return;
+    bool matches(MessageOutput message) =>
+        message.sequence == sequence &&
+        (expectedMessageId == null ||
+            (message.id == expectedMessageId && message.chatId == chatId));
+    if (!page.items.any(matches)) {
       throw const ChatMessageContextUnavailable();
     }
     await store.saveMessages(
@@ -255,10 +265,13 @@ class ChatHistory extends _$ChatHistory {
       page.items,
       quoteRevision: quoteRevision,
     );
-    if (!_isCurrent(generation, owner)) return;
+    if (!currentSource()) return;
     final latest = state.value ?? current;
     final messages = await store.loadMessages(owner, chatId);
-    if (!_isCurrent(generation, owner)) return;
+    if (!currentSource()) return;
+    if (expectedMessageId != null && !messages.any(matches)) {
+      throw const ChatMessageContextUnavailable();
+    }
     final oldest = page.items.isEmpty ? null : page.items.first.sequence;
     state = AsyncData(
       ChatHistoryState(

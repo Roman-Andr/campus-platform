@@ -217,6 +217,8 @@ export 'chats/models/chat_output.dart';
 export 'chats/models/chat_output_last_message.dart';
 export 'chats/models/chat_photo_output.dart';
 export 'chats/models/chat_photos_output.dart';
+export 'chats/models/chat_pin_reference.dart';
+export 'chats/models/chat_pins.dart';
 export 'chats/models/chat_reaction_batch.dart';
 export 'chats/models/chat_reaction_count.dart';
 export 'chats/models/chat_reaction_input.dart';

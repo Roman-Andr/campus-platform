@@ -40,6 +40,7 @@ import '../application/chat_shared_pager.dart';
 import '../application/chats.dart';
 import '../data/chat_api.dart';
 import '../data/chat_document_transport.dart';
+import '../data/chat_pins_api.dart';
 import '../data/chat_reactions_api.dart';
 import '../domain/chat.dart';
 import 'attachment_strip.dart';
@@ -47,6 +48,7 @@ import 'chat_document_draft_tile.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
 import 'chat_message_documents.dart';
+import 'chat_pins_dialog.dart';
 import 'chat_reaction_strip.dart';
 import 'chat_shared_dialog.dart';
 import 'chat_summary_settings.dart';
@@ -87,6 +89,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _sharedContentChanges = StreamController<void>.broadcast();
+  var _pinScope = CancelToken();
+  Object? _pinOwner;
+  bool _pinChanging = false;
+  String? _pinRetryKey;
+  ({ChatPin pin, bool pinned})? _pinIntent;
+  String? _expectedPinId;
   ProviderSubscription<AsyncValue<ChatHistoryState>>? _historyListener;
   StreamSubscription<MessageOutput>? _delivered;
   StreamSubscription<AuthenticationStatus>? _reactionAuthEvents;
@@ -146,6 +154,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (!mounted) return;
       _syncReactions();
       final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+      if (next.value != AuthenticationStatus.authenticated ||
+          !identical(_pinOwner, owner)) {
+        _resetPinScope();
+      }
       if (next.value == AuthenticationStatus.unauthenticated ||
           (_documentReader != null && !identical(_documentReader, owner)) ||
           _documentSlots.any((slot) => !identical(slot.owner, owner))) {
@@ -158,6 +170,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _syncReactions();
       if (!denied.containsKey(widget.id)) return;
       _dropDocumentScope();
+      _resetPinScope();
       setState(() {});
     });
     _scroll.addListener(_scheduleActivity);
@@ -206,6 +219,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
       _dropDocumentScope();
+      _resetPinScope();
       _reactions.dispose();
       _reactions = _createReactions();
       _reactionRealtimeReady = null;
@@ -214,6 +228,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _pinScope.cancel();
     _dropDocumentScope();
     unawaited(_reactionAuthEvents?.cancel());
     _reactions.dispose();
@@ -396,6 +411,205 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await context.push<void>(
       AppRoutes.chatOf(chatId, messageSequence: item.sequence),
     );
+  }
+
+  void _resetPinScope() {
+    _pinScope.cancel();
+    _pinScope = CancelToken();
+    _pinOwner = null;
+    _pinChanging = false;
+    _pinRetryKey = null;
+    _pinIntent = null;
+    if (_expectedPinId != null) {
+      _expectedPinId = null;
+      _targetSequence = null;
+    }
+  }
+
+  ({String chat, Object owner, CancelToken cancel})? _activePinScope() {
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    if (owner == null ||
+        !_foreground ||
+        ref.read(authStatusProvider).value !=
+            AuthenticationStatus.authenticated ||
+        ref.read(chatAccessProvider).containsKey(widget.id)) {
+      return null;
+    }
+    if (!identical(_pinOwner, owner)) {
+      _resetPinScope();
+      _pinOwner = owner;
+    }
+    return (chat: widget.id, owner: owner, cancel: _pinScope);
+  }
+
+  bool _ownsPinScope(({String chat, Object owner, CancelToken cancel}) scope) =>
+      mounted &&
+      _foreground &&
+      !scope.cancel.isCancelled &&
+      identical(_pinScope, scope.cancel) &&
+      widget.id == scope.chat &&
+      ref.read(authStatusProvider).value ==
+          AuthenticationStatus.authenticated &&
+      identical(
+        scope.owner,
+        ref.read(authStorageProvider).current?.sessionIdentity,
+      ) &&
+      !ref.read(chatAccessProvider).containsKey(scope.chat);
+
+  bool _observePinAccessLoss(
+    Object error,
+    ({String chat, Object owner, CancelToken cancel}) scope,
+  ) {
+    if (!_ownsPinScope(scope)) return false;
+    final failure = ApiFailure.from(error);
+    return failure is ProblemFailure &&
+        failure.code == ProblemCode.chatNotFound &&
+        _history.reportAccessDenial(error);
+  }
+
+  Future<void> _openPins() async {
+    final scope = _activePinScope();
+    if (scope == null || ModalRoute.isCurrentOf(context) != true) return;
+    final selected = await showCampusDialog<ChatPin>(
+      context: context,
+      builder: (_) => ChatPinsDialog(
+        chatId: scope.chat,
+        owner: scope.owner,
+        source: scope.cancel,
+        contentChanges: _sharedContentChanges.stream,
+        onAccessFailure: (error) => _observePinAccessLoss(error, scope),
+      ),
+    );
+    if (!mounted ||
+        selected == null ||
+        !_ownsPinScope(scope) ||
+        ModalRoute.isCurrentOf(context) != true ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
+    try {
+      await _history.openAt(
+        selected.sequence,
+        expectedMessageId: selected.messageId,
+        isSourceCurrent: () =>
+            _ownsPinScope(scope) && ModalRoute.isCurrentOf(context) == true,
+      );
+      if (!mounted ||
+          !_ownsPinScope(scope) ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
+      if (!_hasPinSource(scope.chat, selected)) {
+        throw const ChatMessageContextUnavailable();
+      }
+      setState(() {
+        _expectedPinId = selected.messageId;
+        _targetSequence = selected.sequence;
+        _targetRevealed = false;
+        _targetCacheExtent = 5000;
+        _jumpError = null;
+        _actionError = null;
+      });
+    } on Object {
+      if (mounted &&
+          _ownsPinScope(scope) &&
+          ModalRoute.isCurrentOf(context) == true) {
+        setState(
+          () => _actionError = context.l10n.chatSearchMessageUnavailable,
+        );
+      }
+    }
+  }
+
+  bool _hasPinSource(String chat, ChatPin pin) {
+    final history = ref.read(chatHistoryProvider(chat)).value;
+    return history?.messages.any(
+          (message) =>
+              message.chatId == chat &&
+              message.id == pin.messageId &&
+              message.sequence == pin.sequence,
+        ) ??
+        false;
+  }
+
+  Future<MessageAction?> _availablePinAction(
+    ({String chat, Object owner, CancelToken cancel}) scope,
+    ChatPin pin,
+  ) async {
+    try {
+      final snapshot = await ref
+          .read(chatPinsApiProvider)
+          .list(scope.chat, scope.owner, scope.cancel);
+      if (!_ownsPinScope(scope) || !snapshot.canManage) return null;
+      return snapshot.items.contains(pin)
+          ? MessageAction.unpin
+          : MessageAction.pin;
+    } on Object catch (error) {
+      _observePinAccessLoss(error, scope);
+      return null;
+    }
+  }
+
+  Future<void> _changePin(
+    ({String chat, Object owner, CancelToken cancel}) scope,
+    ChatPin pin,
+    bool pinned,
+  ) async {
+    if (!_ownsPinScope(scope) ||
+        _pinChanging ||
+        ModalRoute.isCurrentOf(context) != true ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
+    _pinChanging = true;
+    final intent = (pin: pin, pinned: pinned);
+    if (_pinIntent != intent) {
+      _pinIntent = intent;
+      _pinRetryKey = const Uuid().v7();
+    }
+    try {
+      await ref
+          .read(chatPinsApiProvider)
+          .setPinned(
+            scope.chat,
+            pin,
+            pinned,
+            _pinRetryKey!,
+            scope.owner,
+            scope.cancel,
+          );
+      if (!_ownsPinScope(scope)) return;
+      _pinIntent = null;
+      _pinRetryKey = null;
+      _sharedContentChanges.add(null);
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        setState(() => _actionError = null);
+      }
+    } on Object catch (error) {
+      if (!_ownsPinScope(scope) || _observePinAccessLoss(error, scope)) return;
+      final response = error is DioException ? error.response : null;
+      final data = response?.data;
+      final limit =
+          response?.statusCode == 409 &&
+          data is Map &&
+          data['code'] == 'chat_pin_limit';
+      if (limit || response?.statusCode == 403 || response?.statusCode == 404) {
+        _pinIntent = null;
+        _pinRetryKey = null;
+      }
+      _sharedContentChanges.add(null);
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        setState(() {
+          _actionError = limit
+              ? context.l10n.chatPinLimit
+              : response?.statusCode == 404
+              ? context.l10n.chatSearchMessageUnavailable
+              : context.l10n.chatPinsUnavailable;
+        });
+      }
+    } finally {
+      if (mounted && identical(_pinScope, scope.cancel)) _pinChanging = false;
+    }
   }
 
   bool _documentScopeIsCurrent(String chat, Object owner) =>
@@ -693,9 +907,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _showMessageActions(ChatThreadItem item, bool blocked) async {
-    if (item.isPending || item.id == null) return;
+    if (item.isPending ||
+        item.id == null ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
     final me = ref.read(myProfileProvider).value;
     final mine = item.senderId == me?.id;
+    final scope = _activePinScope();
+    final sequence = item.sequence;
+    final pin = sequence == null
+        ? null
+        : (messageId: item.id!, sequence: sequence);
+    Future<MessageAction?>? pinAction;
+    if (!blocked &&
+        scope != null &&
+        pin != null &&
+        !_pinChanging &&
+        ref.read(networkStatusProvider)) {
+      pinAction = _availablePinAction(scope, pin);
+    }
     final owner = _reactionSession();
     final chat = widget.id;
     final action = await showMessageActions(context, [
@@ -703,7 +934,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (!blocked && owner != null) MessageAction.react,
       if (mine) ...[MessageAction.edit, MessageAction.delete],
       if (me != null && !mine) MessageAction.report,
-    ]);
+    ], pinAction: pinAction);
     if (!mounted || action == null) return;
     switch (action) {
       case MessageAction.reply:
@@ -733,6 +964,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         await _deleteMessage(item);
       case MessageAction.report:
         await _reportMessage(item.id!);
+      case MessageAction.pin:
+      case MessageAction.unpin:
+        if (scope != null && pin != null) {
+          await _changePin(scope, pin, action == MessageAction.pin);
+        }
     }
   }
 
@@ -811,8 +1047,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (!mounted) return;
     switch (result) {
       case EditOutcome.saved:
+        _sharedContentChanges.add(null);
         setState(() => _actionError = null);
       case EditOutcome.gone:
+        _sharedContentChanges.add(null);
         if (_replyTo?.messageId == item.id) {
           setState(() => _replyTo = null);
         }
@@ -870,6 +1108,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     version: item.version,
                   );
                   if (!mounted) return;
+                  _sharedContentChanges.add(null);
                   if (_replyTo?.messageId == item.id) {
                     setState(() => _replyTo = null);
                   }
@@ -890,6 +1129,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       version: item.version,
                     );
                     if (!mounted) return;
+                    _sharedContentChanges.add(null);
                     if (_replyTo?.messageId == item.id) {
                       setState(() => _replyTo = null);
                     }
@@ -1132,6 +1372,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ? null
             : () =>
                   context.push(AppRoutes.chatNotificationSettingsOf(widget.id)),
+        onPins: chat == null || history.value == null || denied
+            ? null
+            : () => unawaited(_openPins()),
         summarySettings: canSetSummary
             ? ChatSummarySettingsButton(chat: chat)
             : null,
@@ -1269,10 +1512,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     if (_targetSequence case final sequence?
         when !_targetRevealed &&
-            items.any((item) => item.sequence == sequence)) {
+            (_expectedPinId != null ||
+                items.any((item) => item.sequence == sequence))) {
       _targetRevealed = true;
+      final expected = _expectedPinId;
+      final owner = _pinOwner;
+      final scope = expected == null || owner == null
+          ? null
+          : (chat: widget.id, owner: owner, cancel: _pinScope);
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
+        if (!mounted ||
+            _targetSequence != sequence ||
+            _expectedPinId != expected) {
+          return;
+        }
+        if (expected != null &&
+            (scope == null ||
+                !_ownsPinScope(scope) ||
+                ModalRoute.isCurrentOf(context) != true ||
+                !_hasPinSource(scope.chat, (
+                  messageId: expected,
+                  sequence: sequence,
+                )))) {
+          setState(() {
+            _targetSequence = null;
+            _expectedPinId = null;
+            _actionError = context.l10n.chatSearchMessageUnavailable;
+          });
+          return;
+        }
         final target = _targetKey.currentContext;
         if (target == null) {
           // The search window is bounded, but unusually tall messages can
@@ -1350,7 +1618,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             final outgoing = item.outgoing;
             final mine = item.senderId == user?.id;
             final target =
-                _targetSequence != null && item.sequence == _targetSequence;
+                _targetSequence != null &&
+                item.sequence == _targetSequence &&
+                (_expectedPinId == null || item.id == _expectedPinId);
             final readByPeer =
                 mine &&
                 peerReadThrough != null &&
