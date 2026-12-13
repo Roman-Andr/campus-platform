@@ -6969,6 +6969,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вход через Telegram недоступен. Используйте код из письма.';
 
   @override
+  String get foodReplacementLifetime => 'Новый срок актуальности еды (минуты)';
+
+  @override
   String get foodLifetime => 'Срок актуальности еды (минуты)';
 
   @override

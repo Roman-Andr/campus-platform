@@ -6498,6 +6498,8 @@
   "@telegramSignInUnavailable": {
     "description": "Error when Telegram sign-in is disabled."
   },
+  "foodReplacementLifetime": "Новый срок актуальности еды (минуты)",
+  "@foodReplacementLifetime": {},
   "foodLifetime": "Срок актуальности еды (минуты)",
   "@foodLifetime": {},
   "foodLifetimeLimit": "По умолчанию и максимум: {minutes} мин",
