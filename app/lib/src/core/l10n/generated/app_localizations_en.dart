@@ -6195,6 +6195,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantExportRemovedLink => '[link omitted]';
 
   @override
+  String get assistantBookmarks => 'Saved';
+
+  @override
+  String get assistantBookmarksEmpty => 'No bookmarked messages';
+
+  @override
+  String get assistantBookmarkSave => 'Bookmark message';
+
+  @override
+  String get assistantBookmarkSavePrompt => 'Bookmark your prompt';
+
+  @override
+  String get assistantBookmarkSaveAnswer => 'Bookmark this reply';
+
+  @override
+  String get assistantBookmarkPrompt => 'Prompt';
+
+  @override
+  String get assistantBookmarkAnswer => 'Assistant reply';
+
+  @override
+  String get assistantBookmarkLabel => 'Bookmark name (optional)';
+
+  @override
+  String get assistantBookmarkRename => 'Rename bookmark';
+
+  @override
+  String get assistantBookmarkRemove => 'Remove bookmark';
+
+  @override
+  String get assistantBookmarkSaved => 'Message saved';
+
+  @override
+  String get assistantBookmarksEarlier => 'Earlier bookmarks';
+
+  @override
+  String get assistantBookmarkLatest => 'Show latest messages';
+
+  @override
+  String get assistantBookmarkUnavailable =>
+      'This saved message is no longer available.';
+
+  @override
   String get assistantEarlier => 'Earlier messages';
 
   @override

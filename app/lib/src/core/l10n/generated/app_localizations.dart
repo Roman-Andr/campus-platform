@@ -10802,6 +10802,90 @@ abstract class AppLocalizations {
   /// **'[ссылка скрыта]'**
   String get assistantExportRemovedLink;
 
+  /// No description provided for @assistantBookmarks.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранённое'**
+  String get assistantBookmarks;
+
+  /// No description provided for @assistantBookmarksEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет сообщений в закладках'**
+  String get assistantBookmarksEmpty;
+
+  /// No description provided for @assistantBookmarkSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в закладки'**
+  String get assistantBookmarkSave;
+
+  /// No description provided for @assistantBookmarkSavePrompt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить запрос в закладки'**
+  String get assistantBookmarkSavePrompt;
+
+  /// No description provided for @assistantBookmarkSaveAnswer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить ответ в закладки'**
+  String get assistantBookmarkSaveAnswer;
+
+  /// No description provided for @assistantBookmarkPrompt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запрос'**
+  String get assistantBookmarkPrompt;
+
+  /// No description provided for @assistantBookmarkAnswer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ ассистента'**
+  String get assistantBookmarkAnswer;
+
+  /// No description provided for @assistantBookmarkLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название закладки (необязательно)'**
+  String get assistantBookmarkLabel;
+
+  /// No description provided for @assistantBookmarkRename.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переименовать закладку'**
+  String get assistantBookmarkRename;
+
+  /// No description provided for @assistantBookmarkRemove.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать закладку'**
+  String get assistantBookmarkRemove;
+
+  /// No description provided for @assistantBookmarkSaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение сохранено'**
+  String get assistantBookmarkSaved;
+
+  /// No description provided for @assistantBookmarksEarlier.
+  ///
+  /// In ru, this message translates to:
+  /// **'Более ранние закладки'**
+  String get assistantBookmarksEarlier;
+
+  /// No description provided for @assistantBookmarkLatest.
+  ///
+  /// In ru, this message translates to:
+  /// **'К последним сообщениям'**
+  String get assistantBookmarkLatest;
+
+  /// No description provided for @assistantBookmarkUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это сохранённое сообщение больше недоступно.'**
+  String get assistantBookmarkUnavailable;
+
   /// No description provided for @assistantEarlier.
   ///
   /// In ru, this message translates to:
