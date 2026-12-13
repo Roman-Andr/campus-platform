@@ -7,6 +7,7 @@ class ActionNotice {
     required this.text,
     this.path,
     this.options,
+    this.documentExcluded,
     this.additionalProperties = const {},
   });
 
@@ -21,6 +22,9 @@ class ActionNotice {
               )
               .toList()
         : null,
+    documentExcluded: json.containsKey("document_excluded")
+        ? json["document_excluded"] as bool
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,7 +37,14 @@ class ActionNotice {
 
   final List<AssistantOption>? options;
 
-  static const _knownKeys = <String>{"text", "path", "options"};
+  final bool? documentExcluded;
+
+  static const _knownKeys = <String>{
+    "text",
+    "path",
+    "options",
+    "document_excluded",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -44,5 +55,7 @@ class ActionNotice {
     if (this.path != null) "path": this.path,
     if (this.options != null)
       "options": this.options?.map((item) => item.toJson()).toList(),
+    if (this.documentExcluded != null)
+      "document_excluded": this.documentExcluded,
   };
 }
