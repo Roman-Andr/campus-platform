@@ -89,6 +89,28 @@ void main() {
     });
   });
 
+  test(
+    'assistant food expiry keeps precision and respects category limits',
+    () {
+      final now = DateTime.utc(2026, 12, 13, 12);
+      withClock(Clock.fixed(now), () {
+        final soon = now.add(const Duration(milliseconds: 500));
+        final limit = now.add(const Duration(minutes: 90));
+        expect(validFoodLifetime('', 90, original: soon), isTrue);
+        expect(foodDeadline('', 90, original: soon), soon);
+        expect(validFoodLifetime('', 90, original: limit), isTrue);
+        expect(foodDeadline('', 90, original: limit), limit);
+        expect(validFoodLifetime('', 89, original: limit), isFalse);
+        expect(validFoodLifetime(' ', 90, original: now), isFalse);
+        expect(validFoodLifetime('15', 90, original: now), isTrue);
+        expect(
+          foodDeadline('15', 90, original: now),
+          now.add(const Duration(minutes: 15)),
+        );
+      });
+    },
+  );
+
   testWidgets('food countdown reaches expiry without reloading', (
     tester,
   ) async {
@@ -141,6 +163,10 @@ void main() {
     final warning = find.byKey(const Key('food-warning'));
     final publish = find.widgetWithText(FilledButton, 'Publish');
     await tester.ensureVisible(lifetime);
+    expect(
+      find.textContaining('Campus does not check food quality'),
+      findsOneWidget,
+    );
     await tester.enterText(lifetime, '91');
     await _tap(tester, publish);
     expect(find.text('Enter a whole number from 1 to 90.'), findsOneWidget);
