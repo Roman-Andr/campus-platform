@@ -372,3 +372,83 @@ async def test_retention_expiry_invalidates_unexpired_meeting_card(
         refused = await resolve(borrower, card)
     assert refused.status_code == 404
     assert await owner.auth.db.scalar(select(func.count()).select_from(Booking)) == 0
+
+
+async def test_synthetic_invited_member_read_and_decline(
+    owner: Account, borrower: Account, places: Places, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exchange = await search_turn(owner, borrower, places, monkeypatch)
+    recipient = await third_account(owner.auth, places)
+    declined_option, *_ = choices(exchange)
+    path = selection_path(exchange, declined_option["id"])
+    selected = await call(borrower, "POST", path)
+    assert selected.status_code == 200, selected.text
+    card = selected.json()
+    declined = await resolve(borrower, card, "reject")
+    assert declined.status_code == 200, declined.text
+    assert declined.json()["state"] == "rejected"
+    assert "meeting_invitation" not in declined.json()
+    assert (await resolve(borrower, card)).status_code == 409
+    assert await owner.auth.db.scalar(select(func.count()).select_from(Booking)) == 0
+
+    # A second retained turn supplies a separate offered choice.
+    next_exchange = await dialogue(borrower, "Show another meeting room")
+    picked, *_ = choices(next_exchange)
+    selected = await call(borrower, "POST", selection_path(next_exchange, picked["id"]))
+    assert selected.status_code == 200, selected.text
+    receipt = await resolve(borrower, selected.json())
+    assert receipt.status_code == 200, receipt.text
+    invite = receipt.json()["meeting_invitation"]
+    room = invite["resource_id"]
+    instant = datetime.fromisoformat(invite["starts_at"])
+    detail = await call(
+        recipient, "GET", f"/resources/{room}?{urlencode({'at': invite['starts_at']})}"
+    )
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["id"] == room
+    day = instant.astimezone(ZoneInfo(invite["timezone"])).date()
+    grid = await call(recipient, "GET", f"/resources/{room}/slots?day={day}")
+    assert grid.status_code == 200, grid.text
+    [other_member_slot] = [
+        item
+        for item in grid.json()["slots"]
+        if datetime.fromisoformat(item["starts_at"]) == instant
+    ]
+    assert not other_member_slot["available"]
+    assert (
+        await owner.auth.db.scalar(
+            select(func.count())
+            .select_from(Booking)
+            .where(Booking.user_id == account_id(recipient))
+        )
+        == 0
+    )
+
+
+@pytest.mark.parametrize(
+    ("prompt", "question"),
+    [
+        ("Find a meeting room for four after 18:00", "What date is the meeting?"),
+        (
+            "Find a room for four after 18:00 on either December 18 or 19, 2026",
+            "Which date: December 18 or 19?",
+        ),
+    ],
+    ids=["missing-date", "ambiguous-date"],
+)
+async def test_meeting_date_clarification_has_no_search_or_booking(
+    borrower: Account, monkeypatch: pytest.MonkeyPatch, prompt: str, question: str
+) -> None:
+    await allow_actions(borrower)
+    configure(borrower.auth, ai_daily_tokens=500_000, ai_timeout=45.0)
+    script(monkeypatch, ("clarify_action", {"question": question}))
+
+    exchange = await dialogue(borrower, prompt)
+
+    assert exchange["read_calls"] == []
+    assert exchange["actions"] == []
+    (notice,) = exchange["action_notices"]
+    assert notice["text"] == question
+    assert not notice.get("options")
+    assert not notice.get("meeting_choices")
+    assert await borrower.auth.db.scalar(select(func.count()).select_from(Booking)) == 0

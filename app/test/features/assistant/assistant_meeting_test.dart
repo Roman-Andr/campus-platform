@@ -50,7 +50,11 @@ const _proposed = {
   'expires_at': '2099-12-03T06:10:00Z',
 };
 
-Future<void> _screen(WidgetTester tester, ValueNotifier<String> state) async {
+Future<void> _screen(
+  WidgetTester tester,
+  ValueNotifier<String> state, {
+  required Locale locale,
+}) async {
   addTearDown(state.dispose);
   await tester.pumpWidget(
     MaterialApp(
@@ -60,7 +64,7 @@ Future<void> _screen(WidgetTester tester, ValueNotifier<String> state) async {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('en'),
+      locale: locale,
       home: Scaffold(
         body: ValueListenableBuilder(
           valueListenable: state,
@@ -224,48 +228,88 @@ void main() {
     expect(find.text('Meeting invitation'), findsOneWidget);
   });
 
-  testWidgets('confirmed booking opens an editable copy-only invitation', (
-    tester,
-  ) async {
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    String? copied;
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') {
-        copied = (call.arguments as Map<Object?, Object?>)['text'] as String;
-      }
-      return null;
+  for (final (language, prefix, addition) in [
+    ('en', 'Join our meeting at Lecture hall.', 'Bring your notes.'),
+    ('ru', 'Приглашаю на встречу: Lecture hall.', 'Возьмите записи.'),
+  ]) {
+    final locale = Locale(language);
+    final l10n = lookupAppLocalizations(locale);
+
+    testWidgets('confirmed meeting invitation can only be copied ($language)', (
+      tester,
+    ) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      String? copied;
+      var copyAttempts = 0;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          if (++copyAttempts == 1) {
+            throw PlatformException(code: 'clipboard_unavailable');
+          }
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await _screen(tester, ValueNotifier('proposed'), locale: locale);
+      final invitation = find.text(l10n.assistantMeetingInvitation);
+      final copy = find.text(l10n.assistantMeetingInvitationCopy);
+      expect(find.text(l10n.assistantMeetingGroupSize(4)), findsOneWidget);
+      expect(invitation, findsNothing);
+
+      await tester.tap(find.text(l10n.assistantActionConfirm));
+      await tester.pumpAndSettle();
+      await tester.tap(invitation);
+      await tester.pumpAndSettle();
+      final editor = find.byType(TextField);
+      final draft = tester.widget<TextField>(editor).controller!.text;
+      expect(draft, startsWith(prefix));
+      final link = Uri.parse(draft.substring(draft.lastIndexOf('https://')));
+      expect(link.path, '/resources/$_room');
+      expect(link.queryParameters.keys, ['at']);
+      expect(
+        DateTime.parse(link.queryParameters['at']!),
+        DateTime.parse(_invitation['starts_at']!),
+      );
+      expect(link.userInfo, isEmpty);
+      expect(link.fragment, isEmpty);
+      expect(draft, isNot(contains('/my/resource-bookings')));
+      expect(draft, isNot(contains('proposal-id')));
+      expect(copied, isNull);
+
+      final edited = '$draft\n$addition';
+      await tester.enterText(editor, edited);
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(copied, isNull);
+      expect(
+        find.text(l10n.assistantMeetingInvitationCopyFailed),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(editor).controller!.text, edited);
+
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(copyAttempts, 2);
+      expect(copied, edited);
+      expect(find.text(l10n.assistantMeetingInvitationCopied), findsOneWidget);
+      expect(
+        find.text(l10n.assistantMeetingInvitationCopyFailed),
+        findsNothing,
+      );
+      expect(find.text(l10n.chatSend), findsNothing);
+      expect(find.byTooltip(l10n.assistantSend), findsNothing);
     });
-    addTearDown(
-      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-    );
-    await _screen(tester, ValueNotifier('proposed'));
-    expect(find.text('Group size: 4'), findsOneWidget);
-    expect(find.text('Meeting invitation'), findsNothing);
 
-    await tester.tap(find.text('Confirm'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Meeting invitation'));
-    await tester.pumpAndSettle();
-    final editor = find.byType(TextField);
-    final draft = tester.widget<TextField>(editor).controller!.text;
-    expect(draft, contains('Lecture hall'));
-    expect(draft, contains('/resources/$_room?at='));
-    expect(draft, isNot(contains('/my/resource-bookings')));
-    expect(draft, isNot(contains('proposal-id')));
-    expect(copied, isNull);
-
-    final edited = '$draft\nBring your notes.';
-    await tester.enterText(editor, edited);
-    await tester.tap(find.text('Copy invitation'));
-    await tester.pumpAndSettle();
-    expect(copied, edited);
-    expect(find.text('Invitation copied'), findsOneWidget);
-    expect(find.text('Send'), findsNothing);
-  });
-
-  testWidgets('failed booking does not expose an invitation', (tester) async {
-    await _screen(tester, ValueNotifier('failed'));
-    expect(find.text('Meeting invitation'), findsNothing);
-  });
+    testWidgets('failed booking exposes no invitation ($language)', (
+      tester,
+    ) async {
+      await _screen(tester, ValueNotifier('failed'), locale: locale);
+      expect(find.text(l10n.assistantActionFailed), findsOneWidget);
+      expect(find.text(l10n.assistantMeetingInvitation), findsNothing);
+    });
+  }
 }
