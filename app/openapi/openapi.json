@@ -59123,6 +59123,10 @@
             },
             "type": "array",
             "title": "Options"
+          },
+          "document_excluded": {
+            "type": "boolean",
+            "title": "Document Excluded"
           }
         },
         "type": "object",

@@ -175,6 +175,9 @@ class ActionNotice(BaseModel):
     text: str
     path: str | None = None
     options: list[AssistantOption] = Field(default_factory=list)
+    document_excluded: bool | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class AssistantActionParameters(BaseModel):

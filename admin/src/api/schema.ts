@@ -6602,6 +6602,8 @@ export interface components {
       path?: string | null;
       /** Options */
       options?: components['schemas']['AssistantOption'][];
+      /** Document Excluded */
+      document_excluded?: boolean;
     };
     /**
      * ActionState

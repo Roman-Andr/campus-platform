@@ -22,6 +22,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _excludedNotice =
+    'In official reference mode, the selected excerpt was not sent to the model.';
+
 const _history = {
   'items': <Object?>[],
   'next_page': null,
@@ -37,6 +40,7 @@ class _StarterApi implements AssistantApi {
   final prompts = <String>[];
   final targets = <AssistantContextRef?>[];
   final documents = <String?>[];
+  bool excludeDocument = false;
   bool failClear = false;
   int clearCalls = 0;
 
@@ -74,6 +78,14 @@ class _StarterApi implements AssistantApi {
           'prompt': text,
           'answer': 'A reply',
           'tokens': 32,
+          if (excludeDocument)
+            'action_notices': [
+              {
+                'document_excluded': true,
+                'text': _excludedNotice,
+                'options': <Object?>[],
+              },
+            ],
           'listing_ids': <String>[],
           'read_calls': <String>[],
         }),
@@ -183,6 +195,17 @@ Future<void> _mount(
       ),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _attachFirstPage(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Choose a document'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Choose a document'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Include this page'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Attach selected text'));
   await tester.pumpAndSettle();
 }
 
@@ -330,6 +353,29 @@ void main() {
     },
   );
 
+  testWidgets(
+    'official reference explains exclusion and keeps the excerpt for the next send',
+    (tester) async {
+      final api = _StarterApi()..excludeDocument = true;
+      await _mount(tester, api, document: true);
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'When does the library close?');
+      await _attachFirstPage(tester);
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+      expect(find.text(_excludedNotice), findsOneWidget);
+      final document = find.widgetWithText(InputChip, 'Rules.pdf');
+      expect(document, findsOneWidget);
+      api.excludeDocument = false;
+      await tester.enterText(field, 'Summarize this.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+      expect(api.documents, ['Page one selection.', 'Page one selection.']);
+      expect(document, findsNothing);
+    },
+  );
+
   testWidgets('only successful clear removes a pending document selection', (
     tester,
   ) async {
@@ -337,14 +383,7 @@ void main() {
     await _mount(tester, api, document: true);
     final field = find.byType(TextField);
     await tester.enterText(field, 'Keep my draft.');
-    await tester.tap(find.byTooltip('Choose a document'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Choose a document'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Include this page'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Attach selected text'));
-    await tester.pumpAndSettle();
+    await _attachFirstPage(tester);
     final document = find.widgetWithText(InputChip, 'Rules.pdf');
     expect(document, findsOneWidget);
 

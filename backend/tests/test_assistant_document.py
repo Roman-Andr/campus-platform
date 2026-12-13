@@ -154,6 +154,36 @@ async def test_preview_never_invokes_provider_and_only_selected_text_is_committe
     assert len(capture) == 1
 
 
+@pytest.mark.parametrize("kind", ["txt", "multiline", "docx"])
+@pytest.mark.parametrize(
+    ("size", "status"), [(31_999, 200), (32_000, 200), (32_001, 422)]
+)
+async def test_preview_counts_only_rendered_characters(
+    owner: Account, kind: str, size: int, status: int
+) -> None:
+    expected = "я" * size
+    if kind == "txt":
+        response = await _preview(owner, "txt", expected.encode())
+    else:
+        tail = "я" * (size - 2)
+        expected = f"a\n{tail}"
+        if kind == "multiline":
+            response = await _preview(owner, "txt", f"a\r\n  \r\n{tail}\n".encode())
+        else:
+            data = BytesIO()
+            doc = Document()
+            doc.add_paragraph("a")
+            doc.add_paragraph("")
+            doc.add_paragraph(tail)
+            doc.save(data)
+            response = await _preview(owner, "docx", data.getvalue())
+    assert response.status_code == status
+    if status == 200:
+        assert response.json()["sections"] == [{"page": None, "text": expected}]
+    else:
+        assert response.json()["code"] == "assistant_document_unreadable"
+
+
 async def test_docx_and_txt_have_no_invented_page_numbers(owner: Account) -> None:
     doc = await _preview(owner, "docx", _docx())
     assert doc.status_code == 200, doc.text
@@ -259,9 +289,9 @@ async def test_official_mode_ignores_document_and_card_but_binds_replay(
     monkeypatch.setattr(
         gateway, "infer_model", lambda _: FunctionModel(stream_function=stream)
     )
-    headers = headers_for(borrower.headers)
+    headers = headers_for(borrower.headers | {"Accept-Language": "en"})
     payload = {
-        "text": "Campus reference: library opening times",
+        "text": "When does the library close?",
         "context": {"kind": "listing", "id": listing["id"]},
         "document_excerpt": selection,
     }
@@ -270,6 +300,26 @@ async def test_official_mode_ignores_document_and_card_but_binds_replay(
     assert "event: done" in response.text
     assert "UNSUPPORTED filler" not in response.text
     assert capture == [{"campus_user_request": payload["text"]}]
+    replay = await borrower.auth.client.post(URL, headers=headers, json=payload)
+    for result in (response, replay):
+        frames = [
+            json.loads(line[6:])
+            for line in result.text.splitlines()
+            if line.startswith("data: ")
+        ]
+        done = frames[-1]
+        assert done["event"] == "done"
+        assert done["exchange"]["action_notices"] == [
+            {
+                "document_excluded": True,
+                "text": (
+                    "In official reference mode, the selected excerpt "
+                    "was not sent to the model."
+                ),
+                "options": [],
+            }
+        ]
+        assert selection not in result.text
     conflicting = await borrower.auth.client.post(
         URL, headers=headers, json={**payload, "document_excerpt": "Different text"}
     )

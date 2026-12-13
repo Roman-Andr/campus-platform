@@ -694,7 +694,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               _photos.removeWhere(photos.contains);
               sent = true;
               if (_selectedContext == target) _selectedContext = null;
-              if (_document == document) _document = null;
+              final documentExcluded = exchange.actionNotices?.any(
+                (note) => note.documentExcluded == true,
+              );
+              if (_document == document && documentExcluded != true) {
+                _document = null;
+              }
           }
         });
       });
