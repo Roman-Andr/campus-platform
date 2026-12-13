@@ -1230,12 +1230,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           case 'cancel_resource_booking':
             ref.invalidate(myResourceBookingsProvider);
             ref.invalidate(resourceSlotsProvider);
-          case 'edit_own_listing_gallery':
-            refreshListings(ref);
           case 'draft_message':
           case assistantGiveawayPhotoDraftOperation:
           case assistantHelpPhotoDraftOperation:
             break;
+          case 'edit_own_listing_gallery':
+          case 'edit_own_listing_text':
+          case 'attach_assistant_photo':
           case 'publish_giveaway':
           case 'publish_help_request':
             refreshListings(ref);
@@ -1262,6 +1263,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     } finally {
       if (active()) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _checkPhotoStatus(AssistantActionCard card) async {
+    final session = _cancel;
+    await _load();
+    if (!mounted || session.isCancelled) return;
+    final completed = _exchanges.any(
+      (exchange) =>
+          exchange.actions?.any(
+            (action) =>
+                action.id == card.id && action.state == ActionState.executed,
+          ) ??
+          false,
+    );
+    if (completed) refreshListings(ref);
   }
 
   Future<void> _editAction(AssistantActionCard card) async {
@@ -2090,7 +2106,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       galleryOwner: historyOwner,
                                       galleryConversation: galleryConversation,
                                     ),
-                              onRefresh: online && !_busy ? _load : null,
+                              onRefresh: online && !_busy
+                                  ? card.operation == 'attach_assistant_photo'
+                                        ? () => _checkPhotoStatus(card)
+                                        : _load
+                                  : null,
                               onOpenDraft: online && !_busy
                                   ? () => _openPhotoDraft(card)
                                   : null,
