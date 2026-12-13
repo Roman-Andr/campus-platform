@@ -74,6 +74,9 @@ from campus.modules.ai.attachments import (
     ready_photos,
     request_upload,
     retain_photos,
+    retained_photo_cutoff,
+    retained_photos,
+    validate_reused_photos,
 )
 from campus.modules.ai.bookmarks import router as bookmarks_router
 from campus.modules.ai.context import (
@@ -272,6 +275,7 @@ ASSISTANT_CLEARED = ProblemType(
 class AssistantInput(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True)]
     photo_ids: list[UUID] = Field(default_factory=list)
+    reused_photo_ids: list[UUID] = Field(default_factory=list)
     context: AssistantContextRef | SkipJsonSchema[None] = None
     document_excerpt: str | SkipJsonSchema[None] = None
     quote: QuoteLocator | SkipJsonSchema[None] = None
@@ -617,25 +621,100 @@ async def request_assistant_photo_upload(
     return await request_upload(session, request.app.state.settings, principal.user_id)
 
 
+class AssistantRetainedPhoto(BaseModel):
+    id: UUID
+    created_at: Instant
+
+
+@router.get("/me/assistant/photos", responses={404: {"model": Problem}})
+async def list_assistant_photos(  # noqa: PLR0913 - paging and private request context
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+    page: PageQuery,
+    *,
+    conversation_id: UUID | None = None,
+) -> Page[AssistantRetainedPhoto]:
+    """Page through the photos retained in the selected owned conversation."""
+    from campus.modules.files import File  # noqa: PLC0415
+
+    response.headers["Cache-Control"] = "private, no-store"
+    settings: Settings = request.app.state.settings
+    user_id = principal.user_id
+    await lock_assistant_owner(session, user_id)
+    await require_active_owner(session, user_id)
+    conversation = await get_conversation(session, user_id, conversation_id)
+    return await paginate(
+        session,
+        retained_photos(user_id, settings, conversation.id).order_by(
+            File.created_at.desc(), File.id.desc()
+        ),
+        page,
+        AssistantRetainedPhoto,
+        settings=settings,
+        context=f"assistant-photos:{user_id}:{conversation.id}",
+    )
+
+
 @router.get("/me/assistant/photos/{photo_id}")
-async def get_assistant_photo(
+async def get_assistant_photo(  # noqa: PLR0913 - private scoped read
     photo_id: UUID,
     request: Request,
     response: Response,
     session: DbSession,
     principal: CurrentUser,
+    *,
+    conversation_id: UUID | None = None,
 ) -> AssistantPhotoOutput:
     """Sign a short-lived image URL only for an owned, retained exchange."""
     from campus.modules.files import File  # noqa: PLC0415
 
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
+    if conversation_id is None:
+        return await _legacy_assistant_photo(
+            session, settings, principal.user_id, photo_id
+        )
+    await lock_assistant_owner(session, principal.user_id)
+    await require_active_owner(session, principal.user_id)
+    await get_conversation(session, principal.user_id, conversation_id)
+    file = await session.scalar(
+        retained_photos(principal.user_id, settings, conversation_id).where(
+            File.id == photo_id,
+        )
+    )
+    if file is None:
+        raise ProblemError(NOT_FOUND)
+    cutoff = await retained_photo_cutoff(
+        session, settings, principal.user_id, conversation_id, file.id
+    )
+    if cutoff is None:
+        raise ProblemError(NOT_FOUND)
     now = clock.now()
-    attached = _completed(principal.user_id, settings).where(
+    expires_at = min(file.expires_at, cutoff)
+    ttl = int(min(settings.photo_read_ttl, expires_at - now).total_seconds())
+    if ttl <= 0:
+        raise ProblemError(NOT_FOUND)
+    storage = Storage(settings)
+    return AssistantPhotoOutput(
+        url=storage.presigned_get(file.key + "/photo", ttl),
+        preview_url=storage.presigned_get(file.key + "/preview", ttl),
+        expires_at=now + timedelta(seconds=ttl),
+    )
+
+
+async def _legacy_assistant_photo(
+    session: AsyncSession, settings: Settings, user_id: UUID, photo_id: UUID
+) -> AssistantPhotoOutput:
+    from campus.modules.files import File  # noqa: PLC0415
+
+    now = clock.now()
+    attached = _completed(user_id, settings).where(
         AssistantTurn.photo_ids.contains([photo_id])
     )
     file = await session.scalar(
-        owned_photos(principal.user_id).where(
+        owned_photos(user_id).where(
             File.id == photo_id,
             File.status == "ready",
             File.expires_at > now,
@@ -678,11 +757,12 @@ async def send_assistant_message(
     A terminal error carries RFC 9457 Problem Details in problem.
     """
     settings: Settings = request.app.state.settings
+    photo_ids = body.photo_ids + body.reused_photo_ids
     if (
         (
             not body.text
             and (
-                not body.photo_ids
+                not photo_ids
                 or body.context is not None
                 or body.document_excerpt is not None
                 or body.quote is not None
@@ -691,8 +771,8 @@ async def send_assistant_message(
         or (body.quote is not None and conversation_id is None)
         or len(body.text) > settings.assistant_message_chars
         or "\x00" in body.text
-        or len(body.photo_ids) > settings.assistant_photo_limit
-        or len(set(body.photo_ids)) != len(body.photo_ids)
+        or len(photo_ids) > settings.assistant_photo_limit
+        or len(set(photo_ids)) != len(photo_ids)
     ):
         raise ProblemError(VALIDATION_FAILED)
     excerpt = body.document_excerpt
@@ -754,19 +834,7 @@ async def send_assistant_message(
         if existing.created_at > now - min(
             settings.idempotency_key_ttl, settings.assistant_history_retention
         ):
-            if (
-                existing.prompt != body.text
-                or existing.photo_ids != body.photo_ids
-                or existing.context_ref != binding
-            ):
-                raise ProblemError(IDEMPOTENCY_KEY_REUSED)
-            if existing.answer is None:
-                raise ProblemError(ASSISTANT_BUSY)
-            cards = await actions_by_turn(session, request, [existing.id])
-            exchange = _exchange(existing, cards.get(existing.id, []))
-            return AssistantStream(
-                _replay(_localize(exchange, request_locale(request)))
-            )
+            return await _replay_checked(request, session, existing, body, binding)
         existing.request_key = None
         await session.flush()
 
@@ -781,13 +849,17 @@ async def send_assistant_message(
     if pending is not None:
         raise ProblemError(ASSISTANT_BUSY)
 
-    photos = await ready_photos(session, user_id, body.photo_ids)
+    photos = await ready_photos(session, user_id, photo_ids)
+    await validate_reused_photos(
+        session, settings, user_id, conversation.id, body.reused_photo_ids
+    )
     turn = AssistantTurn(
         user_id=user_id,
         conversation_id=conversation.id,
         request_key=key,
         prompt=body.text,
-        photo_ids=body.photo_ids,
+        photo_ids=photo_ids,
+        reused_photo_ids=body.reused_photo_ids,
         context_ref=binding,
     )
     session.add(turn)
@@ -962,6 +1034,36 @@ def _frame(event: AssistantEvent) -> bytes:
     return format_sse_event(
         event=event.event, data_str=event.model_dump_json(exclude_none=True)
     )
+
+
+async def _replay_checked(
+    request: Request,
+    session: AsyncSession,
+    existing: AssistantTurn,
+    body: AssistantInput,
+    binding: dict[str, str] | None,
+) -> AssistantStream:
+    if (
+        existing.prompt != body.text
+        or existing.photo_ids != body.photo_ids + body.reused_photo_ids
+        or existing.reused_photo_ids != body.reused_photo_ids
+        or existing.context_ref != binding
+    ):
+        raise ProblemError(IDEMPOTENCY_KEY_REUSED)
+    if existing.answer is None:
+        raise ProblemError(ASSISTANT_BUSY)
+    if body.reused_photo_ids:
+        await ready_photos(session, existing.user_id, body.reused_photo_ids)
+        await validate_reused_photos(
+            session,
+            request.app.state.settings,
+            existing.user_id,
+            existing.conversation_id,
+            body.reused_photo_ids,
+        )
+    cards = await actions_by_turn(session, request, [existing.id])
+    exchange = _exchange(existing, cards.get(existing.id, []))
+    return AssistantStream(_replay(_localize(exchange, request_locale(request))))
 
 
 async def _replay(exchange: AssistantExchange) -> AsyncGenerator[bytes]:

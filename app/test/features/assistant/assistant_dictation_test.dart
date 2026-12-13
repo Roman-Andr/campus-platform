@@ -41,6 +41,7 @@ class _AssistantApi implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,

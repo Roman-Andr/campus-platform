@@ -6522,6 +6522,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/photos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Assistant Photos
+     * @description Page through the photos retained in the selected owned conversation.
+     */
+    get: operations['list_assistant_photos'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/assistant/photos/{photo_id}': {
     parameters: {
       query?: never;
@@ -8037,6 +8057,8 @@ export interface components {
       text: string;
       /** Photo Ids */
       photo_ids?: string[];
+      /** Reused Photo Ids */
+      reused_photo_ids?: string[];
       /** Context */
       context?: components['schemas']['AssistantContextRef'];
       /** Document Excerpt */
@@ -8185,6 +8207,20 @@ export interface components {
       version: 'v1';
       /** Fragments */
       fragments: components['schemas']['AssistantQuoteFragment'][];
+    };
+    /** AssistantRetainedPhoto */
+    AssistantRetainedPhoto: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Created At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      created_at: string;
     };
     /** AssistantTemporaryContext */
     AssistantTemporaryContext: {
@@ -12651,6 +12687,16 @@ export interface components {
     Page_AssistantConversationOutput_: {
       /** Items */
       items: components['schemas']['AssistantConversationOutput'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AssistantRetainedPhoto] */
+    Page_AssistantRetainedPhoto_: {
+      /** Items */
+      items: components['schemas']['AssistantRetainedPhoto'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -54281,9 +54327,105 @@ export interface operations {
       };
     };
   };
+  list_assistant_photos: {
+    parameters: {
+      query?: {
+        conversation_id?: string | null;
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_AssistantRetainedPhoto_'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   get_assistant_photo: {
     parameters: {
-      query?: never;
+      query?: {
+        conversation_id?: string | null;
+      };
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];

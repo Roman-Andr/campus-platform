@@ -234,3 +234,24 @@ The branch and its source have independent history and can be deleted
 independently. Creation uses the same account conversation cap and stores a
 keyed owner/source/anchor/title binding only for the idempotency window. No provider is
 called when making a branch.
+
+### Retained photo library
+
+The retained-photo API for a saved conversation lists only unique, ready,
+unexpired photos referenced by its completed retained turns, newest upload
+first. The optional conversation scope on photo reads reauthorizes that
+reference before signing the existing short-lived private URLs, capping them
+at that dialogue's last retained claim and the file's own expiry. Legacy
+owner-wide explicit photo links keep their existing scope and signing policy.
+A client can add a retained photo to a draft without sending it. Sending the draft supplies ordered scoped reuse references
+separately from fresh/legacy photo IDs; the server verifies every reused
+reference again under the owner and file locks. The two ordered groups are
+part of the existing request replay binding. Clearing or expiring turns does
+not create any second copy of their files. The library does not claim to list
+documents: transient analysis excerpts are not saved original documents.
+A document variant would require a separate explicit save choice, with the
+filename and expiry shown before saving. Do not derive this from a previously
+sent excerpt: a saved original must be a private owned asset tied to the
+ordinary conversation, with its lifetime capped by both document TTL and
+conversation retention. Reusing it would reopen the excerpt picker without
+sending to the model; the user must still confirm exactly what text to send.
