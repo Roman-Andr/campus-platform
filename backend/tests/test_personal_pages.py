@@ -2,7 +2,7 @@
 
 import asyncio
 from datetime import timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import time_machine
@@ -145,6 +145,56 @@ async def test_comments(owner: Account, borrower: Account) -> None:
         assert await allowed() == (closed == "false")
     assert (await call(owner, "PUT", path, {"policy": "nobody"})).status_code == 204
     assert not await allowed()
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_open_replay_respects_current_block(
+    owner: Account, borrower: Account, reverse: bool
+) -> None:
+    path = f"{PAGES}/personal/{user_id(owner)}"
+    key = str(uuid4())
+    original = await call(borrower, "PUT", path, key=key)
+    assert original.status_code == 200, original.text
+    replay = await call(borrower, "PUT", path, key=key)
+    assert replay.headers["Idempotent-Replayed"] == "true"
+    assert replay.json() == original.json()
+
+    left, right = (owner, borrower) if reverse else (borrower, owner)
+    assert (await block(left, right)).is_success
+    denied = await call(borrower, "PUT", path, key=key)
+    assert denied.status_code == 404
+    assert "Idempotent-Replayed" not in denied.headers
+    assert original.json()["id"] not in denied.text
+    assert (await unblock(left, right)).is_success
+
+    replay = await call(borrower, "PUT", path, key=key)
+    assert replay.status_code == 200
+    assert replay.headers["Idempotent-Replayed"] == "true"
+    assert replay.json() == original.json()
+
+
+async def test_open_replay_respects_owner_anonymization(
+    owner: Account, borrower: Account
+) -> None:
+    requested = await call(owner, "POST", "/api/v1/me/account-deletion")
+    assert requested.status_code == 200, requested.text
+    path = f"{PAGES}/personal/{user_id(owner)}"
+    key = str(uuid4())
+    original = await call(borrower, "PUT", path, key=key)
+    assert original.status_code == 200, original.text
+    # Make the real worker run within the borrower's idempotency window.
+    db = owner.auth.db
+    await db.execute(
+        update(User)
+        .where(User.id == user_id(owner))
+        .values(deletion_due_at=clock.now())
+    )
+    await db.commit()
+    assert await run_deletion(owner.auth) == 1
+    denied = await call(borrower, "PUT", path, key=key)
+    assert denied.status_code == 404
+    assert "Idempotent-Replayed" not in denied.headers
+    assert original.json()["id"] not in denied.text
 
 
 @pytest.mark.parametrize("reverse", [True, False])

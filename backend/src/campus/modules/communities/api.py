@@ -21,6 +21,7 @@ from campus.core.web import (
     Problem,
     ProblemError,
     api_router,
+    replayed_response,
 )
 from campus.core.web.pagination import Page as CursorPage
 from campus.core.web.pagination import paginate
@@ -48,6 +49,7 @@ from campus.modules.communities.service import (
     get_post,
     has_role,
     lock_candidate,
+    moderation_page,
     own_area,
     reader_page,
     remove_editor,
@@ -72,6 +74,7 @@ from campus.modules.identity import (
     ProfiledUser,
     Role,
     User,
+    blocked_between,
     require_roles,
 )
 from campus.modules.listings import ListingStatus, locked
@@ -413,27 +416,44 @@ async def list_club_suggestions(
     )
 
 
-@router.put("/personal/{owner_id}")
-async def open_personal_page(
-    owner_id: UUID, session: DbSession, actor: Permissions, settings: CommunitySettings
-) -> CommunityPageOutput:
-    # Serialize first opens with each other and account anonymization.
+async def personal_page_access(
+    owner_id: UUID, session: DbSession, actor: Permissions
+) -> Page | None:
+    # Dependencies run even when ApiRoute serves a saved response. Serialize
+    # first opens and replays with owner anonymization.
     owner = await session.get(
         User, owner_id, with_for_update=True, populate_existing=True
     )
-    if owner is None or owner.anonymized_at is not None:
+    if (
+        owner is None
+        or owner.anonymized_at is not None
+        or await blocked_between(session, actor.user_id, owner_id)
+    ):
         raise ProblemError(NOT_FOUND)
     page_id = await session.scalar(
         select(Page.id).where(Page.kind == PageKind.PERSONAL, Page.owner_id == owner_id)
     )
-    if page_id is None:
+    if page_id is not None:
+        return await moderation_page(session, page_id)
+    if replayed_response() is not None:
+        raise ProblemError(NOT_FOUND)
+    return None
+
+
+@router.put("/personal/{owner_id}")
+async def open_personal_page(
+    owner_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    page: Annotated[Page | None, Depends(personal_page_access)],
+) -> CommunityPageOutput:
+    if page is None:
         page = Page(kind=PageKind.PERSONAL, owner_id=owner_id, name="", description="")
         session.add(page)
         await session.flush()
-        page_id = page.id
-    return await page_output(
-        session, await reader_page(session, page_id, actor.user_id), actor, settings
-    )
+        page = await moderation_page(session, page.id)
+    return await page_output(session, page, actor, settings)
 
 
 @router.put("/{page_id}/comments", status_code=204)
