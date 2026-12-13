@@ -95,12 +95,14 @@ class _ChatVoiceComposerState extends ConsumerState<ChatVoiceComposer> {
         });
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
-        _foreground = state == AppLifecycleState.resumed;
-        if (!_foreground &&
-            _capturePhase != VoiceDraftPhase.requestingPermission) {
+        final active = state == AppLifecycleState.resumed;
+        if (_foreground == active) return;
+        _foreground = active;
+        if (!active && _capturePhase != VoiceDraftPhase.requestingPermission) {
           _invalidate();
-          if (mounted) setState(() {});
         }
+        // A permission reply can arrive before Android resumes the Activity.
+        if (mounted) setState(() {});
       },
     );
     ref.listenManual(authStatusProvider, (_, next) {

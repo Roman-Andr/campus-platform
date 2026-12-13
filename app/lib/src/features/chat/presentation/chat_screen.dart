@@ -767,6 +767,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final voice = item.voice;
     final owner = ref.read(authStorageProvider).current?.sessionIdentity;
     final leaf = ModalRoute.of(context);
+    final root = Navigator.of(context, rootNavigator: true);
     if (owner == null ||
         message == null ||
         voice == null ||
@@ -788,7 +789,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         isChatCurrent: () =>
             _documentScopeIsCurrent(chat, owner) &&
             _foreground &&
-            leaf?.isCurrent == true,
+            // The dialog owns the current root route. Its chat can be the
+            // still-active route directly beneath it on that same navigator.
+            (identical(leaf?.navigator, root)
+                ? leaf?.isActive == true
+                : leaf?.isCurrent == true),
       ),
     );
   }

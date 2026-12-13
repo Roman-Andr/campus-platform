@@ -358,8 +358,13 @@ final class VoicePlaybackController {
       unawaited(
         previous.then((_) async {
           await work;
-          await _close(run.cancelEnded);
-          if (run.player case final player?) await _close(player.close);
+          // Do not let a subscription's async cancellation delay the native
+          // release command. Authority was already revoked synchronously.
+          final player = run.player;
+          await Future.wait([
+            _close(run.cancelEnded),
+            if (player != null) _close(player.close),
+          ]);
           if (run.asset case final asset?) await _close(asset.close);
           retired.complete();
         }),

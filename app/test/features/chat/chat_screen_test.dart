@@ -25,17 +25,20 @@ import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/data/chat_reactions_api.dart';
 import 'package:campus/src/features/chat/data/chat_shared_api.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
+import 'package:campus/src/features/chat/data/chat_voice_android_player.dart';
 import 'package:campus/src/features/chat/data/chat_voice_capture.dart';
 import 'package:campus/src/features/chat/data/chat_voice_wire_client.dart';
 import 'package:campus/src/features/chat/presentation/chat_message_documents.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/chat/presentation/chat_shared_dialog.dart';
 import 'package:campus/src/features/chat/presentation/chat_voice_composer.dart';
+import 'package:campus/src/features/chat/presentation/chat_voice_playback_dialog.dart';
 import 'package:campus/src/features/privacy/data/privacy_api.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +56,7 @@ import 'chat_fixtures.dart';
 class _VoiceCaptureFixture implements ChatVoiceCapture {
   final _events = StreamController<ChatVoiceCaptureSignal>.broadcast();
   final calls = <String>[];
+  Completer<bool>? permissionReply;
 
   @override
   Stream<ChatVoiceCaptureSignal> get events => _events.stream;
@@ -66,7 +70,7 @@ class _VoiceCaptureFixture implements ChatVoiceCapture {
   @override
   Future<bool> requestPermission(String scope) async {
     calls.add('permission');
-    return true;
+    return permissionReply?.future ?? true;
   }
 
   @override
@@ -2104,6 +2108,173 @@ void main() {
         find.descendant(of: dialog, matching: find.text(l.chatVoicePermission)),
         findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'root chat can play its dialog and revocation releases the clip',
+    (tester) async {
+      const voice = '019625cb-7b27-7000-8000-000000000009';
+      const message = '019625cb-7b27-7000-8000-000000000010';
+      const channel = MethodChannel('synthetic.chat_voice_player');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final methods = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        methods.add(call.method);
+        return switch (call.method) {
+          'bind' || 'open' || 'play' => true,
+          'revoke' || 'release' => null,
+          _ => throw StateError('unexpected synthetic player operation'),
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final wave = chatVoiceLocalWave(Uint8List.fromList([0, 0, 1, 0]));
+      final paths = <String>[];
+      final dio = Dio(BaseOptions(baseUrl: 'https://synthetic.invalid'))
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              paths.add(options.path);
+              handler.resolve(
+                Response<ResponseBody>(
+                  requestOptions: options,
+                  data: ResponseBody.fromBytes(wave, 200),
+                  statusCode: 200,
+                  headers: Headers.fromMap({
+                    Headers.contentTypeHeader: ['audio/wav'],
+                    Headers.contentLengthHeader: [wave.length.toString()],
+                  }),
+                ),
+              );
+            },
+          ),
+        );
+      addTearDown(() => dio.close(force: true));
+      await pumpChats(
+        tester,
+        api: FakeChatApi(
+          chats: [chatJson(id: testChatId)],
+          messages: {
+            testChatId: [
+              messageJson(
+                chatId: testChatId,
+                sequence: 1,
+                id: message,
+                text: '🎙',
+                voice: const ChatVoiceOutput(id: voice, frameCount: 2),
+              ),
+            ],
+          },
+        ),
+        extraOverrides: [
+          chatVoiceWireClientProvider.overrideWith(
+            (ref) => ChatVoiceWireClient(
+              dio,
+              () => ref.read(authStorageProvider).current?.sessionIdentity,
+            ),
+          ),
+          chatVoiceAndroidPlayerProvider.overrideWith((ref) {
+            final player = ChatVoiceAndroidPlayer(channel: channel);
+            ref.onDispose(player.dispose);
+            return player;
+          }),
+        ],
+      );
+      final shell = tester.element(find.byKey(const Key('shell-chats')));
+      final root = Navigator.of(shell, rootNavigator: true);
+      unawaited(
+        root.push<void>(
+          MaterialPageRoute(builder: (_) => const ChatScreen(id: testChatId)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final screen = find.byType(ChatScreen);
+      final ctx = tester.element(screen);
+      expect(ModalRoute.of(ctx)?.navigator, same(root));
+      final l = ctx.l10n;
+      final container = ProviderScope.containerOf(ctx, listen: false);
+      await tester.tap(
+        find.descendant(
+          of: screen,
+          matching: find.widgetWithText(TextButton, l.chatVoicePlay),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final dialog = find.byType(ChatVoicePlaybackDialog);
+      expect(dialog, findsOneWidget);
+      expect(paths, isEmpty);
+      final play = find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(TextButton, l.chatVoicePlay),
+      );
+      expect(tester.widget<TextButton>(play).onPressed, isNotNull);
+      await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(paths, [
+        '/api/v1/chats/$testChatId/messages/$message/voice/$voice/content',
+      ]);
+      expect(methods, ['bind', 'open', 'play']);
+      expect(
+        find.descendant(of: dialog, matching: find.text(l.chatVoicePause)),
+        findsOneWidget,
+      );
+      unawaited(container.read(chatAccessProvider.notifier).revoke(testChatId));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 10 && !methods.contains('release'); i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(methods, ['bind', 'open', 'play', 'revoke', 'release']);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(l.chatVoiceUnavailable),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'permission granted before Android resume never starts recording',
+    (tester) async {
+      final gate = Completer<bool>();
+      final capture = _VoiceCaptureFixture()..permissionReply = gate;
+      addTearDown(capture.dispose);
+      await pumpChats(
+        tester,
+        api: FakeChatApi(chats: [chatJson(id: testChatId)]),
+        extraOverrides: [chatVoiceCaptureProvider.overrideWithValue(capture)],
+      );
+      await openChat(tester);
+      await tester.tap(find.byKey(const Key('chat-attach')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-attach-voice')));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(ChatVoiceComposer);
+      final l = tester.element(dialog).l10n;
+      Finder button(String name) => find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(TextButton, name),
+      );
+      await tester.tap(button(l.chatVoicePermission));
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      gate.complete(true);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextButton>(button(l.chatVoiceRecord)).onPressed,
+        isNull,
+      );
+      expect(capture.calls, ['activate', 'permission']);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextButton>(button(l.chatVoiceRecord)).onPressed,
+        isNotNull,
+      );
+      expect(capture.calls, ['activate', 'permission']);
     },
   );
 
