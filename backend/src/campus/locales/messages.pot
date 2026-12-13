@@ -1835,6 +1835,9 @@ msgstr ""
 msgid "This code belongs to the other attendance mode of the event."
 msgstr ""
 
+msgid "This chat already has five pinned messages."
+msgstr ""
+
 msgid "This content cannot be hidden."
 msgstr ""
 
