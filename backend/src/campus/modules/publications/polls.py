@@ -19,6 +19,7 @@ from campus.modules.identity import (
     AreaKind,
     PermissionContext,
     User,
+    blocked_between,
     confirmed_areas,
 )
 from campus.modules.publications.lifecycle import clean
@@ -82,6 +83,12 @@ async def can_vote_on_page(
     session: AsyncSession, page: Page, actor: PermissionContext
 ) -> bool:
     if actor.account_type not in ("student", "employee"):
+        return False
+    if page.kind == PageKind.PERSONAL and (
+        page.deleted_at is not None
+        or page.owner_id is None
+        or await blocked_between(session, actor.user_id, page.owner_id)
+    ):
         return False
     if page.kind in (PageKind.CLUB, PageKind.PERSONAL):
         return await is_page_subscriber(session, page.id, actor.user_id)

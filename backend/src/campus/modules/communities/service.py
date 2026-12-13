@@ -2,11 +2,14 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import with_expression
+from sqlalchemy.orm.interfaces import ORMOption
 from sqlalchemy.sql import ColumnElement
 
 from campus.core import clock
+from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.audit import record_action
 from campus.core.config import Settings
 from campus.core.student_status import on_student_exit
@@ -18,6 +21,7 @@ from campus.modules.identity import (
     PermissionContext,
     Role,
     User,
+    blocked_between,
 )
 from campus.modules.publications import (
     CONFLICT,
@@ -49,15 +53,57 @@ async def can_edit(session: AsyncSession, page: Page, actor: PermissionContext) 
             await session.get(PageEditor, (page.id, actor.user_id)) is not None
         )
     if page.kind == PageKind.PERSONAL:
-        return page.owner_id == actor.user_id
+        return (
+            page.owner_id == actor.user_id
+            and actor.account_type in ("student", "employee")
+            and page.deleted_at is None
+        )
     return own_area(page, actor) or has_role(actor, Role.ADMINISTRATOR)
 
 
 async def get_page(session: AsyncSession, page_id: UUID, *, lock: bool = False) -> Page:
-    page = await session.get(
-        Page, page_id, with_for_update=lock, populate_existing=lock
+    """Community-only operations cannot address personal pages."""
+    page = await moderation_page(session, page_id, lock=lock)
+    if page.kind == PageKind.PERSONAL:
+        raise ProblemError(NOT_FOUND)
+    return page
+
+
+async def reader_page(
+    session: AsyncSession, page_id: UUID, viewer_id: UUID, *, lock: bool = False
+) -> Page:
+    page = await moderation_page(session, page_id, lock=lock)
+    if page.kind == PageKind.PERSONAL and (
+        page.owner_id is None
+        or await blocked_between(session, viewer_id, page.owner_id)
+    ):
+        raise ProblemError(NOT_FOUND)
+    return page
+
+
+def current_page_name() -> ORMOption:
+    owner_name = (
+        select(User.first_name + " " + User.last_name)
+        .where(User.id == Page.owner_id)
+        .correlate(Page)
+        .scalar_subquery()
     )
-    if page is None or page.deleted_at is not None or page.kind == PageKind.PERSONAL:
+    return with_expression(
+        Page.name, case((Page.kind == PageKind.PERSONAL, owner_name), else_=Page.name)
+    )
+
+
+async def moderation_page(
+    session: AsyncSession, page_id: UUID, *, lock: bool = False
+) -> Page:
+    query = (
+        select(Page)
+        .options(current_page_name())
+        .where(Page.id == page_id)
+        .execution_options(populate_existing=True)
+    )
+    page = await session.scalar(query.with_for_update() if lock else query)
+    if page is None or page.deleted_at is not None:
         raise ProblemError(NOT_FOUND)
     return page
 
@@ -180,7 +226,19 @@ async def remove_student(session: AsyncSession, user_id: UUID) -> None:
         )
 
 
-async def remove_club(session: AsyncSession, page: Page) -> None:
+@on_account_anonymized
+async def remove_personal_page(session: AsyncSession, event: AccountAnonymized) -> None:
+    page = await session.scalar(
+        select(Page)
+        .where(Page.kind == PageKind.PERSONAL, Page.owner_id == event.user_id)
+        .with_for_update()
+    )
+    if page is not None:
+        page.name = ""
+        await remove_page(session, page)
+
+
+async def remove_page(session: AsyncSession, page: Page) -> None:
     now = clock.now()
     page.deleted_at = now
     page.transfer_to_id = None
@@ -212,5 +270,7 @@ async def get_post(session: AsyncSession, post_id: UUID, *, lock: bool = False) 
 async def require_post_editor(
     session: AsyncSession, page: Page, post: Post, actor: PermissionContext
 ) -> None:
-    if post.author_id != actor.user_id and not await can_edit(session, page, actor):
+    if (
+        page.kind == PageKind.PERSONAL or post.author_id != actor.user_id
+    ) and not await can_edit(session, page, actor):
         raise ProblemError(FORBIDDEN)
