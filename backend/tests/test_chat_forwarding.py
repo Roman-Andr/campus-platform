@@ -35,9 +35,12 @@ async def test_exact_plain_preview_and_single_destination_delivery(
     fields = {"source_chat_id": source, "source_message_id": original.json()["id"]}
     preview_url = f"{ROOT}/{destination}/forward-preview"
     send_url = f"{ROOT}/{destination}/forwards"
-    denied = await client.post(preview_url, headers=carol.headers, json=fields)
+    missing_key = await client.post(preview_url, headers=alice.headers, json=fields)
+    assert missing_key.status_code == 400, missing_key.text
+    assert missing_key.json()["code"] == "idempotency_key_missing"
+    denied = await client.post(preview_url, headers=keyed(carol), json=fields)
     assert denied.status_code == 404
-    preview = await client.post(preview_url, headers=alice.headers, json=fields)
+    preview = await client.post(preview_url, headers=keyed(alice), json=fields)
     assert preview.status_code == 200, preview.text
     assert preview.headers["Cache-Control"] == "private, no-store"
     assert preview.json()["text"] == original.json()["text"]
@@ -82,7 +85,8 @@ async def test_preview_change_expiry_and_leave_on_keyed_repeat(chat_auth: Auth) 
     client = chat_auth.client
     preview_url = f"{ROOT}/{destination}/forward-preview"
     send_url = f"{ROOT}/{destination}/forwards"
-    preview = await client.post(preview_url, headers=alice.headers, json=fields)
+    preview_headers = keyed(alice)
+    preview = await client.post(preview_url, headers=preview_headers, json=fields)
     assert preview.status_code == 200, preview.text
     body = {**fields, "proof": preview.json()["proof"], "client_id": str(uuid4())}
     changed = await client.patch(
@@ -94,8 +98,12 @@ async def test_preview_change_expiry_and_leave_on_keyed_repeat(chat_auth: Auth) 
     denied = await client.post(send_url, headers=keyed(alice), json=body)
     assert denied.status_code == 409, denied.text
     assert denied.json()["code"] == "chat_forward_stale"
-    preview = await client.post(preview_url, headers=alice.headers, json=fields)
+    # Request UUID is required for the POST but preview payloads never replay.
+    preview = await client.post(preview_url, headers=preview_headers, json=fields)
     assert preview.status_code == 200, preview.text
+    assert preview.json()["text"] == "Changed original text"
+    assert preview.json()["proof"] != body["proof"]
+    assert "Idempotent-Replayed" not in preview.headers
     body["proof"] = preview.json()["proof"]
     with time_machine.travel(clock.now() + timedelta(minutes=6), tick=False):
         expired = await client.post(send_url, headers=keyed(alice), json=body)
@@ -108,6 +116,10 @@ async def test_preview_change_expiry_and_leave_on_keyed_repeat(chat_auth: Auth) 
     assert repeated.json() == sent.json()
     left = await client.delete(f"{ROOT}/{source}/membership", headers=keyed(alice))
     assert left.status_code == 204, left.text
+    revoked = await client.post(preview_url, headers=preview_headers, json=fields)
+    assert revoked.status_code == 404, revoked.text
+    assert "Changed original text" not in revoked.text
+    assert body["proof"] not in revoked.text
     repeated = await client.post(send_url, headers=key, json=body)
     assert repeated.status_code == 404, repeated.text
     delivered = await client.get(
@@ -138,7 +150,7 @@ async def test_link_or_quote_is_not_silently_stripped(chat_auth: Auth) -> None:
     for original in (link, quoted):
         denied = await client.post(
             f"{ROOT}/{destination}/forward-preview",
-            headers=alice.headers,
+            headers=keyed(alice),
             json={
                 "source_chat_id": source,
                 "source_message_id": original.json()["id"],
@@ -179,7 +191,7 @@ async def test_attachment_source_must_be_refused_whole(
     assert original.status_code == 201, original.text
     rejected = await client.post(
         f"{ROOT}/{destination}/forward-preview",
-        headers=alice.headers,
+        headers=keyed(alice),
         json={"source_chat_id": source, "source_message_id": original.json()["id"]},
     )
     assert rejected.status_code == 422, rejected.text

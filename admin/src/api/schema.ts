@@ -48682,6 +48682,8 @@ export interface operations {
         'X-Client-Platform': components['schemas']['ClientPlatform'];
         /** @description Client version, e.g. 1.4.0. */
         'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
       };
       path: {
         chat_id: string;

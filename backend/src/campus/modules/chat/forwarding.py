@@ -56,7 +56,9 @@ STALE = ProblemType("chat_forward_stale", 409, N_("Open a new forwarding preview
 
 
 class _PreviewRoute(ApiRoute):
-    requires_idempotency_key = False
+    # Keep the required request key, but never store or replay the source
+    # text/proof. Every preview request must authorize against current data.
+    stores_mutation_response = False
 
 
 preview_router = APIRouter(route_class=_PreviewRoute, tags=["Chats"])

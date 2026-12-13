@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart';
@@ -74,6 +75,7 @@ class HttpChatForwardApi implements ChatForwardApi {
   Options _private(
     Object owner, {
     String? key,
+    bool readOnly = false,
     int requestBytes = 0,
     int responseBytes = 64 * 1024,
   }) => Options(
@@ -82,7 +84,7 @@ class HttpChatForwardApi implements ChatForwardApi {
         {'HTTPBearer': <String>[]},
       ],
       ...SessionAccessInterceptor.bindSession(owner),
-      if (key == null) readOnlyRequest: true,
+      if (key == null || readOnly) readOnlyRequest: true,
       privateDocumentRequestExtra: PrivateDocumentRequest(
         maxRequestBytes: requestBytes,
         maxResponseBytes: responseBytes,
@@ -96,7 +98,8 @@ class HttpChatForwardApi implements ChatForwardApi {
     },
     responseType: ResponseType.json,
     followRedirects: false,
-    validateStatus: (status) => status == 200 || (key != null && status == 201),
+    validateStatus: (status) =>
+        status == 200 || (key != null && !readOnly && status == 201),
   );
 
   @override
@@ -134,7 +137,12 @@ class HttpChatForwardApi implements ChatForwardApi {
     final response = await _dio.post<Map<String, Object?>>(
       '/api/v1/chats/${_id(destination)}/forward-preview',
       data: _source(source),
-      options: _private(owner, requestBytes: 64 * 1024),
+      options: _private(
+        owner,
+        key: const Uuid().v4(),
+        readOnly: true,
+        requestBytes: 64 * 1024,
+      ),
       cancelToken: cancel,
     );
     _checkSession(owner, cancel);

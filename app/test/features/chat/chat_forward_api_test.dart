@@ -73,11 +73,20 @@ void main() {
       wire.requests.single.path,
       '/api/v1/chats/$destination/forward-preview',
     );
-    expect(wire.requests.single.headers[idempotencyKeyHeader], isNull);
+    final previewKey = wire.requests.single.headers[idempotencyKeyHeader];
+    expect(
+      previewKey,
+      matches(
+        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      ),
+    );
+    expect(wire.requests.single.extra[readOnlyRequest], isTrue);
     expect(wire.requests.single.data, {
       'source_chat_id': source.chatId,
       'source_message_id': source.messageId,
     });
+    await api.preview(source, destination, owner, CancelToken());
+    expect(wire.requests.last.headers[idempotencyKeyHeader], isNot(previewKey));
     wire
       ..status = 201
       ..body = {'id': source.messageId, 'chat_id': destination, 'sequence': 1};
