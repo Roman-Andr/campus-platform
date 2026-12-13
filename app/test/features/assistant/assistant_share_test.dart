@@ -35,6 +35,10 @@ final _pngShare = {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX6cAAAAASUVORK5CYII=',
   ),
 };
+const _documentOffer = {
+  'documentOffer': '12345678-aaaa-bbbb-cccc-123456789abc',
+  'mime': 'text/plain',
+};
 
 void main() {
   test('a finite share bridge reply reaches its waiting caller', () async {
@@ -173,6 +177,198 @@ void main() {
     runtime.status.set(AuthenticationStatus.unauthenticated);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Remove photo'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets(
+    'shared document opens only after explicit preview and attaches text only',
+    (tester) async {
+      var previews = 0;
+      final runtime = await _mount(
+        tester,
+        startOutside: true,
+        documentPreview:
+            ({required fileFormat, required body, cancelToken}) async {
+              previews++;
+              expect(fileFormat, AssistantDocumentFormat.txt);
+              expect(body, utf8.encode('transient source'));
+              return const AssistantDocumentPreview(
+                excerptMaxChars: 250,
+                sections: [
+                  AssistantDocumentSection(text: 'Chosen visible text.'),
+                ],
+              );
+            },
+      );
+      unawaited(runtime.router.push<void>(AppRoutes.assistantFor('planning')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'keep this draft');
+      runtime.native.pending = _documentOffer;
+      runtime.native.documentReply = {
+        'mime': 'text/plain',
+        'bytes': Uint8List.fromList(utf8.encode('transient source')),
+      };
+      await _changed(tester);
+      expect(
+        find.textContaining('Your selected file goes to the Campus server'),
+        findsOneWidget,
+      );
+      expect(runtime.native.documentReads, isEmpty);
+      expect(previews, 0);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Document text preview'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        runtime.native.documentReads.single['documentOffer'],
+        _documentOffer['documentOffer'],
+      );
+      expect(
+        runtime.native.documentReads.single['owner'],
+        runtime.native.activations.last,
+      );
+      expect(previews, 1);
+      await tester.tap(find.text('Use this whole text'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Attach selected text'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove document excerpt'), findsOneWidget);
+      expect(find.text('keep this draft'), findsOneWidget);
+      expect(runtime.api.sent.map((request) => request.method), ['GET']);
+      expect(runtime.api.sent.single.query['conversation_id'], 'planning');
+    },
+  );
+
+  testWidgets('a timed-out document read falls back without using its bytes', (
+    tester,
+  ) async {
+    final pending = Completer<Object?>();
+    final runtime = await _mount(
+      tester,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              throw StateError('A timed-out share cannot request a preview.'),
+    );
+    await tester.enterText(find.byType(TextField), 'keep this draft');
+    runtime.native.pending = _documentOffer;
+    runtime.native.delayedDocument = pending;
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pump();
+    expect(runtime.native.documentReads, hasLength(1));
+    pending.completeError(PlatformException(code: 'assistant_share_timeout'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Could not read the shared document'),
+      findsOneWidget,
+    );
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.byTooltip('Remove document excerpt'), findsNothing);
+    expect(find.text('keep this draft'), findsOneWidget);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('a late shared document read cannot cross an account change', (
+    tester,
+  ) async {
+    final result = Completer<Object?>();
+    final runtime = await _mount(
+      tester,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              throw StateError(
+                'A previous account must never send document bytes.',
+              ),
+    );
+    runtime.native.pending = _documentOffer;
+    runtime.native.delayedDocument = result;
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pump();
+    expect(runtime.native.documentReads, hasLength(1));
+    await runtime.storage.write(const AuthToken(accessToken: 'other-account'));
+    runtime.status.set(AuthenticationStatus.unauthenticated);
+    await tester.pump();
+    result.complete({
+      'mime': 'text/plain',
+      'bytes': Uint8List.fromList([65]),
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.byTooltip('Remove document excerpt'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('unmount removes only the private shared-document modal', (
+    tester,
+  ) async {
+    final show = ValueNotifier(true);
+    addTearDown(show.dispose);
+    final runtime = await _mount(
+      tester,
+      showAssistant: show,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              const AssistantDocumentPreview(
+                excerptMaxChars: 250,
+                sections: [
+                  AssistantDocumentSection(text: 'Private shared preview.'),
+                ],
+              ),
+    );
+    runtime.native.pending = _documentOffer;
+    runtime.native.documentReply = {
+      'mime': 'text/plain',
+      'bytes': Uint8List.fromList([65]),
+    };
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AssistantDocumentDialog), findsOneWidget);
+    expect(find.text('Private shared preview.'), findsOneWidget);
+    show.value = false;
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement page'), findsOneWidget);
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.text('Private shared preview.'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('native expiry removes only the matching document offer', (
+    tester,
+  ) async {
+    final runtime = await _mount(tester);
+    runtime.native.pending = _documentOffer;
+    await _changed(tester);
+    final preview = find.widgetWithText(FilledButton, 'Document text preview');
+    expect(preview, findsOneWidget);
+
+    Future<void> expire(String id) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        _channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('documentExpired', id),
+        ),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await expire('different-offer');
+    expect(preview, findsOneWidget);
+    await expire(_documentOffer['documentOffer']!);
+    expect(preview, findsNothing);
+    expect(runtime.native.documentReads, isEmpty);
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
 
@@ -533,6 +729,9 @@ class _NativeShare {
   Completer<String?>? delayed;
   final activations = <String?>[];
   final reads = <String>[];
+  Object? documentReply;
+  Completer<Object?>? delayedDocument;
+  final documentReads = <Map<Object?, Object?>>[];
 
   Future<Object?> call(MethodCall call) async {
     switch (call.method) {
@@ -552,6 +751,16 @@ class _NativeShare {
         final text = pending;
         pending = null;
         return wait == null ? text : await wait.future;
+      case 'readDocument':
+        final args = call.arguments as Map<Object?, Object?>;
+        documentReads.add(args);
+        final wait = delayedDocument;
+        delayedDocument = null;
+        final result = documentReply;
+        documentReply = null;
+        return wait == null ? result : await wait.future;
+      case 'discardDocument':
+        return null;
       default:
         throw MissingPluginException();
     }
@@ -586,6 +795,7 @@ _mount(
   AssistantContextTarget? card,
   AssistantDocumentPreviewer? documentPreview,
   VoidCallback? onDocumentPick,
+  ValueNotifier<bool>? showAssistant,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -666,11 +876,19 @@ _mount(
         path: AppRoutes.assistant,
         builder: (_, state) {
           final thread = state.uri.queryParameters['conversation'];
-          return AssistantScreen(
+          final screen = AssistantScreen(
             key: ValueKey(thread),
             conversationId: thread,
             initialContext: readAssistantContext(state.uri),
           );
+          return showAssistant == null
+              ? screen
+              : ValueListenableBuilder(
+                  valueListenable: showAssistant,
+                  builder: (_, visible, _) => visible
+                      ? screen
+                      : const Scaffold(body: Text('Replacement page')),
+                );
         },
       ),
     ],
