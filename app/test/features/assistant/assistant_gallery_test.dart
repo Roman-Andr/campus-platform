@@ -4,6 +4,7 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
+import 'package:campus/src/core/design_system/components/components.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
@@ -14,11 +15,11 @@ import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/create_listing_screen.dart';
 import 'package:campus/src/features/listings/presentation/help_screen.dart';
+import 'package:campus/src/features/profile/application/my_profile.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/data/latest.dart' show initializeTimeZones;
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart' show InMemoryItemDraftStore;
@@ -80,6 +81,7 @@ Widget _screen(
   _TestStatus? auth,
   bool editorHarness = false,
   String galleryListing = 'my-listing',
+  UserOutput? editorViewer,
 }) {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
@@ -88,6 +90,8 @@ Widget _screen(
       if (storage != null) authStorageProvider.overrideWithValue(storage),
       if (auth != null) authStatusProvider.overrideWith(() => auth),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
+      if (editorViewer != null)
+        myProfileProvider.overrideWithBuild((_, _) => editorViewer),
       if (editorHarness) ...[
         itemDraftSessionProvider.overrideWith((_, _) => ('synthetic', null)),
         itemDraftStoreProvider.overrideWithValue(InMemoryItemDraftStore()),
@@ -172,8 +176,6 @@ FakeHttpAdapter _executedDraft({
   });
 
 void main() {
-  setUpAll(initializeTimeZones);
-
   for (final version in [2, 3]) {
     testWidgets(
       'Help photo draft checks exact version before opening ($version)',
@@ -201,6 +203,10 @@ void main() {
             api,
             ['confirmed-photo'],
             galleryListing: id,
+            editorViewer: UserOutput.fromJson({
+              ...userJson,
+              ...filledProfileJson,
+            }),
             storage: storage,
             auth: auth,
             editorHarness: true,
@@ -228,6 +234,7 @@ void main() {
         final publish = find.byKey(const Key('help-publish'));
         await Scrollable.ensureVisible(tester.element(publish), alignment: 0.5);
         await tester.pumpAndSettle();
+        expect(tester.widget<BusyAction>(publish).onPressed, isNotNull);
         await tester.tap(publish.hitTestable());
         await tester.pumpAndSettle();
         final sent = api.sent.singleWhere((call) => call.method == 'POST');
