@@ -82,6 +82,7 @@ Widget _screen(
   bool editorHarness = false,
   String galleryListing = 'my-listing',
   UserOutput? editorViewer,
+  Widget? home,
 }) {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
@@ -122,7 +123,7 @@ Widget _screen(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('en'),
-      home: const AssistantScreen(conversationId: _conversation),
+      home: home ?? const AssistantScreen(conversationId: _conversation),
     ),
   );
 }
@@ -176,6 +177,40 @@ FakeHttpAdapter _executedDraft({
   });
 
 void main() {
+  testWidgets('own Help draft opens outside assistant history', (tester) async {
+    const id = 'my-private-help';
+    final draft = {
+      ...listingJson(id: id, status: 'draft', kind: 'help'),
+      'version': 4,
+      'preview_url': 'https://example.invalid/draft-preview',
+    };
+    final viewer = {...userJson, ...filledProfileJson};
+    final api = FakeHttpAdapter()
+      ..reply(200, viewer)
+      ..reply(200, draft);
+    final storage = AuthStorage(campusSecureStorage, isWeb: true);
+    await storage.write(const AuthToken(accessToken: 'draft-owner'));
+    await tester.pumpWidget(
+      _screen(
+        api,
+        ['confirmed-photo'],
+        storage: storage,
+        auth: _TestStatus(),
+        editorHarness: true,
+        editorViewer: UserOutput.fromJson(viewer),
+        galleryListing: id,
+        home: Scaffold(
+          body: HelpDraftOwnerActions(listing: ListingOutput.fromJson(draft)),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Edit draft'));
+    await _untilVisible(tester, find.byType(CreateHelpScreen));
+    expect(find.byKey(const Key('listing-gallery')), findsOneWidget);
+    expect(api.sent.map((call) => call.method), ['GET', 'GET']);
+    expect(api.sent.last.path, '/api/v1/listings/$id');
+  });
+
   for (final version in [2, 3]) {
     testWidgets(
       'Help photo draft checks exact version before opening ($version)',

@@ -147,6 +147,13 @@ class _LocalListingEdit extends ConsumerWidget {
           ),
           data: (ListingOutput listing) => switch (kind) {
             'skill' => CreateSkillScreen(initial: listing),
+            'help' when listing.status == ListingStatus.draft => Scaffold(
+              appBar: AppBar(),
+              body: HelpDraftOwnerActions(
+                key: ValueKey(listing.id),
+                listing: listing,
+              ),
+            ),
             'help' => CreateHelpScreen(initial: listing),
             'publication' => CreatePublicationScreen(initial: listing),
             _ => CreateListingScreen(initial: listing, kind: kind),

@@ -31,16 +31,19 @@ import '../data/assistant_generation.dart';
 import '../data/assistant_photo_raster.dart';
 import '../data/assistant_photos.dart';
 import '../data/assistant_pins_api.dart';
+import '../data/assistant_quotes_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
 import 'assistant_consent.dart';
 import 'assistant_context.dart';
 import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
+import 'assistant_document.dart';
 import 'assistant_markdown.dart';
 import 'assistant_photo_draft_thumbnail.dart';
 import 'assistant_photo_editor.dart';
 import 'assistant_photo_view.dart';
+import 'assistant_quote.dart';
 import 'assistant_read_aloud.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -56,9 +59,9 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _composer = TextEditingController();
-  Object? _acceptedShareOwner;
+  Object? _draftSessionOwner;
   Object? _historyOwner;
-  ProviderSubscription<AsyncValue<AuthenticationStatus>>? _shareSession;
+  ProviderSubscription<AsyncValue<AuthenticationStatus>>? _draftAuthWatcher;
   var _cancel = CancelToken();
   final _speech = AssistantSpeechController();
   final _historyScroll = ScrollController();
@@ -80,6 +83,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _photoError;
   final _listingIds = <String>[];
   AssistantContextTarget? _selectedContext;
+  AssistantDocumentDraft? _document;
+  AssistantQuoteDraft? _quote;
+  bool _choosingDraftAttachment = false;
+  Route<dynamic>? _privateDraftRoute;
   String? _cursor;
   AssistantPins? _pins;
   AssistantPin? _anchor;
@@ -142,7 +149,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void dispose() {
     _cancel.cancel();
-    _shareSession?.close();
+    final modal = _privateDraftRoute;
+    if (modal != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (modal.isActive) modal.navigator?.removeRoute(modal);
+      });
+    }
+    _draftAuthWatcher?.close();
     _uploadCancel?.cancel();
     if (_generation case final generation?) generation.close().ignore();
     _speech.dispose();
@@ -184,6 +197,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (owner != null) _watchContentSession();
       setState(() {
         _historyOwner = owner;
+        if (_quote?.conversationId != page.conversationId) _quote = null;
         if (cursor == null) {
           _anchor = anchor;
           _exchanges.clear();
@@ -269,6 +283,229 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
+  Future<void> _pickQuote(AssistantExchange exchange) async {
+    final session = _cancel;
+    final owner = _historyOwner;
+    final conversation = _activeConversation;
+    if (owner == null || conversation == null) return;
+    bool ownsSource() =>
+        mounted &&
+        !session.isCancelled &&
+        _ownsDraftSession(owner) &&
+        identical(owner, _historyOwner) &&
+        _activeConversation == conversation &&
+        _exchanges.any((entry) => entry.id == exchange.id);
+    if (!ownsSource() ||
+        _choosingDraftAttachment ||
+        _busy ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _anchor != null ||
+        _consentRequired ||
+        ModalRoute.isCurrentOf(context) != true ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
+    _bindDraftSession(owner);
+    final l10n = context.l10n;
+    setState(() => _choosingDraftAttachment = true);
+    try {
+      final response = await ref
+          .read(assistantQuotesApiProvider)
+          .fragments(
+            conversationId: conversation,
+            turnId: exchange.id,
+            cancel: session,
+          );
+      if (!mounted ||
+          !ownsSource() ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
+      if (response.version != AssistantQuoteFragmentsVersion.v1 ||
+          response.fragments.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.assistantQuoteUnavailable)));
+        return;
+      }
+      final selected = await _showPrivateDraftDialog<AssistantQuoteDraft>(
+        session,
+        builder: (_) => AssistantQuoteDialog(
+          conversationId: conversation,
+          turnId: exchange.id,
+          fragments: response.fragments,
+        ),
+      );
+      if (mounted &&
+          ownsSource() &&
+          ModalRoute.isCurrentOf(context) == true &&
+          selected != null) {
+        setState(() => _quote = selected);
+      }
+    } on Object catch (error) {
+      if (!mounted ||
+          !ownsSource() ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_failureMessage(l10n, error))));
+    } finally {
+      if (mounted && !session.isCancelled && _ownsDraftSession(owner)) {
+        setState(() => _choosingDraftAttachment = false);
+      }
+    }
+  }
+
+  Future<void> _addDocument() async {
+    if (_choosingDraftAttachment ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _anchor != null ||
+        _consentRequired ||
+        _busy ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
+    final status = ref.read(authStatusProvider).asData?.value;
+    if (_clearForeignDraft(status)) return;
+    final owner = _shareOwner(status);
+    if (owner == null) return;
+    _bindDraftSession(owner);
+    final session = _cancel;
+    final l = context.l10n;
+    bool ownsSession() => !session.isCancelled && _ownsDraftSession(owner);
+    setState(() => _choosingDraftAttachment = true);
+    try {
+      final confirmed = await showCampusDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.assistantDocumentChoose),
+          content: Text(l.assistantDocumentUploadDisclosure),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l.consentCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l.assistantDocumentChoose),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true ||
+          !mounted ||
+          !ownsSession() ||
+          ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
+      final file = await ref.read(assistantDocumentPickerProvider)(
+        context.l10n.assistantDocumentTypes,
+      );
+      if (file == null ||
+          !mounted ||
+          !ownsSession() ||
+          ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
+      final format = assistantDocumentFormat(file);
+      final bytes = await readAssistantDocument(file, session);
+      if (!mounted ||
+          !ownsSession() ||
+          ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
+      final preview = await ref.read(assistantDocumentPreviewProvider)(
+        fileFormat: format,
+        body: bytes,
+        cancelToken: session,
+      );
+      if (!mounted ||
+          !ownsSession() ||
+          ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
+      final draft = await _showPrivateDraftDialog<AssistantDocumentDraft>(
+        session,
+        builder: (_) =>
+            AssistantDocumentDialog(name: file.name, preview: preview),
+      );
+      if (mounted &&
+          ownsSession() &&
+          draft != null &&
+          ModalRoute.isCurrentOf(context) != false) {
+        setState(() => _document = draft);
+      }
+    } on Object catch (error) {
+      if (!mounted || !ownsSession()) return;
+      final failure = ApiFailure.from(error);
+      final status = failure is ProblemFailure ? failure.problem.status : null;
+      final message = switch (error) {
+        AssistantDocumentFailure(tooLarge: true) => l.assistantDocumentTooLarge,
+        AssistantDocumentFailure() => l.assistantDocumentNoText,
+        _ when status == 413 => l.assistantDocumentTooLarge,
+        _ when status == 415 || status == 422 => l.assistantDocumentNoText,
+        _ => _failureMessage(l, error),
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted && ownsSession()) {
+        setState(() => _choosingDraftAttachment = false);
+      }
+    }
+  }
+
+  Future<void> _showSelectedDocument(AssistantDocumentDraft draft) async {
+    final status = ref.read(authStatusProvider).asData?.value;
+    if (_clearForeignDraft(status) || _draftSessionOwner == null) return;
+    await _showPrivateDraftDialog<void>(
+      _cancel,
+      builder: (context) => AlertDialog(
+        title: Text(draft.name),
+        scrollable: true,
+        content: SelectableText(draft.excerpt),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.consentCancel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<T?> _showPrivateDraftDialog<T>(
+    CancelToken session, {
+    required WidgetBuilder builder,
+  }) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final gone = Completer<void>();
+    unawaited(
+      session.whenCancel.then((_) {
+        if (!gone.isCompleted) gone.complete();
+      }),
+    );
+    final modal = DialogRoute<T>(
+      context: context,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      builder: (context) => FutureBuilder(
+        future: gone.future,
+        builder: (context, _) =>
+            session.isCancelled ? const SizedBox.shrink() : builder(context),
+      ),
+    );
+    _privateDraftRoute = modal;
+    try {
+      return await navigator.push(modal);
+    } finally {
+      if (!gone.isCompleted) gone.complete();
+      if (identical(_privateDraftRoute, modal)) _privateDraftRoute = null;
+    }
+  }
+
   Widget _pinControl(String turnId, AssistantMessagePart part, bool enabled) {
     final pinned = _isPinned(turnId, part);
     return IconButton(
@@ -325,6 +562,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (remaining <= 0 ||
         _busy ||
         _pickingPhotos ||
+        _choosingDraftAttachment ||
         _anchor != null ||
         _editingPhoto) {
       return;
@@ -422,17 +660,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _send({bool includeAttachments = true}) async {
-    if (_acceptedShareOwner != null &&
-        _clearForeignShare(ref.read(authStatusProvider).asData?.value)) {
-      return;
-    }
+    if (_clearForeignDraft(ref.read(authStatusProvider).asData?.value)) return;
     final session = _cancel;
-    final sharedOwner = _acceptedShareOwner;
+    final draftOwner = _draftSessionOwner ?? _historyOwner;
     final text = _composer.text.trim();
     final photos = includeAttachments
         ? List.of(_photos)
         : const <AssistantPhotoDraft>[];
     final target = includeAttachments ? _selectedContext : null;
+    final document = includeAttachments ? _document : null;
+    final quote = includeAttachments ? _quote : null;
+    if (quote != null &&
+        (_activeConversation != quote.conversationId || draftOwner == null)) {
+      return;
+    }
     final preview = target == null
         ? null
         : ref
@@ -450,13 +691,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _anchor != null ||
         _pickingPhotos ||
         _editingPhoto ||
+        _choosingDraftAttachment ||
         _limit == null ||
         _consentRequired ||
-        (text.isEmpty && (photos.isEmpty || target != null)) ||
+        (text.isEmpty &&
+            (photos.isEmpty ||
+                target != null ||
+                document != null ||
+                quote != null)) ||
         text.runes.length > _limit!) {
       return;
     }
-    final conversation = widget.conversationId;
+    final conversation = quote?.conversationId ?? widget.conversationId;
     final uploadCancel = photos.isEmpty ? null : CancelToken();
     _uploadCancel = uploadCancel;
     AssistantGeneration? generation;
@@ -472,6 +718,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       text,
       target?.kind.toJson(),
       target?.id,
+      document?.selectionId,
+      if (quote != null) quote.locator.toJson(),
       ids,
     ]);
     var intent = requestIntent(const <String>[]);
@@ -489,7 +737,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ids.add(await uploader.upload(photo, uploadCancel!));
           if (!mounted ||
               session.isCancelled ||
-              !_ownsShareSession(sharedOwner)) {
+              !_ownsDraftSession(draftOwner)) {
             return;
           }
           if (uploadCancel.isCancelled) {
@@ -499,7 +747,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         }
         intent = requestIntent(ids);
       }
-      if (!mounted || session.isCancelled || !_ownsShareSession(sharedOwner)) {
+      if (!mounted || session.isCancelled || !_ownsDraftSession(draftOwner)) {
         return;
       }
       if (ModalRoute.isCurrentOf(context) == false) {
@@ -516,6 +764,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           cancel,
           photoIds: ids,
           conversationId: conversation,
+          documentExcerpt: document?.excerpt,
+          quote: quote?.locator,
           context: target == null
               ? null
               : AssistantContextRef(kind: target.kind, id: target.id),
@@ -526,14 +776,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _uploadingPhotos = false;
         _generation = active;
         _generationAllowsEdit =
-            includeAttachments || (_photos.isEmpty && _selectedContext == null);
+            includeAttachments ||
+            (_photos.isEmpty &&
+                _selectedContext == null &&
+                _document == null &&
+                _quote == null);
       });
       await active.run((update) {
         if (!mounted ||
             session.isCancelled ||
             !identical(_generation, active) ||
             active.stopped ||
-            !_ownsShareSession(sharedOwner)) {
+            !_ownsDraftSession(draftOwner)) {
           return;
         }
         setState(() {
@@ -552,6 +806,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               _photos.removeWhere(photos.contains);
               sent = true;
               if (_selectedContext == target) _selectedContext = null;
+              if (_document == document) _document = null;
+              if (_quote == quote) _quote = null;
           }
         });
       });
@@ -559,14 +815,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           target != null &&
           mounted &&
           !session.isCancelled &&
-          _ownsShareSession(sharedOwner)) {
+          _ownsDraftSession(draftOwner)) {
         _consumeContextLink(target);
       }
     } on Object catch (error) {
       if (!mounted ||
           session.isCancelled ||
           generation?.stopped == true ||
-          !_ownsShareSession(sharedOwner)) {
+          !_ownsDraftSession(draftOwner)) {
         return;
       }
       _composer.text = text;
@@ -598,6 +854,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           photo.reset();
         }
         _exchanges.clear();
+        _quote = null;
         _speech.stop();
         if (_pins case final pins?) {
           _pins = AssistantPins(items: const [], limit: pins.limit);
@@ -926,6 +1183,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _busy ||
         _pickingPhotos ||
         _editingPhoto ||
+        _choosingDraftAttachment ||
         !ref.read(networkStatusProvider)) {
       return;
     }
@@ -956,6 +1214,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final target = _selectedContext;
     setState(() {
       _selectedContext = null;
+      _document = null;
+      _quote = null;
       _exchanges.clear();
       if (_pins case final pins?) {
         _pins = AssistantPins(items: const [], limit: pins.limit);
@@ -1025,8 +1285,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     required bool add,
     bool previewAllowed = false,
   }) {
-    final owner = _shareOwner(ref.read(authStatusProvider).asData?.value);
+    final status = ref.read(authStatusProvider).asData?.value;
+    final owner = _shareOwner(status);
     if (owner == null || !identical(owner, shared.owner)) return;
+    if (add && _clearForeignDraft(status)) return;
     String? combined;
     final image = shared.image;
     if (add) {
@@ -1055,8 +1317,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
     final inbox = ref.read(assistantSharedDraftProvider.notifier);
     if (!inbox.dismiss(shared, owner) || !add) return;
-    _acceptedShareOwner = owner;
-    _watchContentSession();
+    _bindDraftSession(owner);
     if (image != null) {
       final name = context.l10n.assistantSharePhotoName;
       setState(() {
@@ -1082,20 +1343,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       (shared.image?.bytes.length ?? 0) <=
           ref.read(photoConfigProvider).maxBytes;
 
-  bool _ownsShareSession(Object? owner) =>
+  void _bindDraftSession(Object owner) {
+    _draftSessionOwner = owner;
+    _watchContentSession();
+  }
+
+  bool _ownsDraftSession(Object? owner) =>
       owner == null ||
       identical(owner, _shareOwner(ref.read(authStatusProvider).asData?.value));
 
   void _watchContentSession() {
-    _shareSession ??= ref.listenManual(authStatusProvider, (_, next) {
-      _clearForeignShare(next.asData?.value);
+    _draftAuthWatcher ??= ref.listenManual(authStatusProvider, (_, next) {
+      _clearForeignDraft(next.asData?.value);
     });
   }
 
-  bool _clearForeignShare(AuthenticationStatus? status) {
-    final owner = _acceptedShareOwner ?? _historyOwner;
-    if (owner == null || identical(owner, _shareOwner(status))) return false;
-    _acceptedShareOwner = null;
+  bool _clearForeignDraft(AuthenticationStatus? status) {
+    final owner = _shareOwner(status);
+    final draft = _draftSessionOwner;
+    final history = _historyOwner;
+    if ((draft == null || identical(draft, owner)) &&
+        (history == null || identical(history, owner))) {
+      return false;
+    }
+    _draftSessionOwner = null;
     _historyOwner = null;
     _uploadCancel?.cancel();
     _uploadCancel = null;
@@ -1106,12 +1377,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _cancel.cancel();
     _cancel = CancelToken();
     final target = _selectedContext;
+    final privateDraftRoute = _privateDraftRoute;
+    _privateDraftRoute = null;
     final session = _cancel;
     _composer.clear();
     if (mounted) {
       setState(() {
         _prompt = null;
         _selectedContext = null;
+        _document = null;
+        _quote = null;
         _reply.clear();
         _readCalls.clear();
         _listingIds.clear();
@@ -1126,6 +1401,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _actionErrors.clear();
         _busy = false;
         _pickingPhotos = false;
+        _choosingDraftAttachment = false;
         _editingPhoto = false;
         _uploadingPhotos = false;
         _error = null;
@@ -1134,9 +1410,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _photoLimit = 0;
         _speech.stop();
       });
-      if (target != null && widget.initialContext == target) {
+      if (privateDraftRoute != null ||
+          (target != null && widget.initialContext == target)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted &&
+          if (privateDraftRoute != null && privateDraftRoute.isActive) {
+            privateDraftRoute.navigator?.removeRoute(privateDraftRoute);
+          }
+          if (target != null &&
+              mounted &&
               !session.isCancelled &&
               _selectedContext == null &&
               ModalRoute.isCurrentOf(context) == true) {
@@ -1257,7 +1538,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       context: context,
       builder: (_) => AssistantConversations(currentId: _activeConversation),
     );
-    if (!mounted || _busy || _pickingPhotos || _editingPhoto) return;
+    if (!mounted ||
+        _busy ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _choosingDraftAttachment) {
+      return;
+    }
     if (selection?.deleted == true) {
       _resetAfterClear(consumeLink: selection!.id == widget.conversationId);
     }
@@ -1268,7 +1555,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!selection.deleted &&
         (_composer.text.trim().isNotEmpty ||
             _photos.isNotEmpty ||
-            _selectedContext != null)) {
+            _selectedContext != null ||
+            _document != null ||
+            _quote != null)) {
       final confirmed = await showCampusDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -1290,6 +1579,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           _busy ||
           _pickingPhotos ||
           _editingPhoto ||
+          _choosingDraftAttachment ||
           confirmed != true) {
         return;
       }
@@ -1303,9 +1593,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final error = _error;
     final online = ref.watch(networkStatusProvider);
     final shared = ref.watch(assistantSharedDraftProvider);
-    final shareOwner = shared == null
-        ? null
-        : _shareOwner(ref.watch(authStatusProvider).asData?.value);
+    final documentOwner = _shareOwner(
+      ref.watch(authStatusProvider).asData?.value,
+    );
+    final shareOwner = shared == null ? null : documentOwner;
     final renderedSession = _cancel;
     final historyOwner = _historyOwner;
     final galleryConversation = _activeConversation ?? widget.conversationId;
@@ -1336,7 +1627,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             )),
           );
     final canSend =
-        canCompose && (target == null || preview?.asData?.value != null);
+        canCompose &&
+        !_choosingDraftAttachment &&
+        (target == null || preview?.asData?.value != null);
     final interrupted = _interrupted;
     final latest = _exchanges.firstOrNull;
     // A completed exchange has no draft bytes to restore. Never present a
@@ -1348,6 +1641,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   (latest.photoIds?.isEmpty ?? true) &&
                   latest.hasContext != true &&
                   target == null &&
+                  _document == null &&
+                  _quote == null &&
                   _photos.isEmpty
               ? latest.prompt
               : null);
@@ -1359,14 +1654,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
+                    _choosingDraftAttachment
                 ? null
                 : () => context.push(AppRoutes.temporaryAssistant),
             icon: const Icon(Icons.visibility_off_outlined),
             tooltip: l10n.assistantTemporaryTitle,
           ),
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
+                    _choosingDraftAttachment
                 ? null
                 : _chooseConversation,
             icon: const Icon(Icons.forum_outlined),
@@ -1378,6 +1683,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     _busy ||
                     _pickingPhotos ||
                     _editingPhoto ||
+                    _choosingDraftAttachment ||
                     _limit == null
                 ? null
                 : _clear,
@@ -1468,6 +1774,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         photoIds: exchange.photoIds ?? const [],
                         answer: exchange.answer,
                         exportable: true,
+                        quote:
+                            canCompose &&
+                                !_choosingDraftAttachment &&
+                                documentOwner != null &&
+                                identical(documentOwner, historyOwner) &&
+                                _activeConversation != null &&
+                                exchange.answer.trim().isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.format_quote),
+                                tooltip: l10n.assistantQuotePick,
+                                onPressed: () => _pickQuote(exchange),
+                              )
+                            : null,
                         speech: exchange.answer.trim().isEmpty
                             ? null
                             : AssistantReadAloud(
@@ -1585,6 +1904,50 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                 ),
               ),
+            if (_document case final draft? when !_consentRequired)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpace.lg),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    avatar: const Icon(Icons.description_outlined),
+                    label: Text(
+                      draft.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onPressed: _busy
+                        ? null
+                        : () => _showSelectedDocument(draft),
+                    onDeleted: _busy
+                        ? null
+                        : () => setState(() => _document = null),
+                    deleteButtonTooltipMessage: l10n.assistantDocumentRemove,
+                  ),
+                ),
+              ),
+            if (_quote case final draft?
+                when !_consentRequired &&
+                    documentOwner != null &&
+                    identical(documentOwner, _draftSessionOwner))
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpace.lg),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    avatar: const Icon(Icons.format_quote),
+                    label: Text(
+                      draft.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onDeleted: _busy || _choosingDraftAttachment
+                        ? null
+                        : () => setState(() => _quote = null),
+                    deleteButtonTooltipMessage: l10n.assistantQuoteRemove,
+                  ),
+                ),
+              ),
             if (shared != null && identical(shareOwner, shared.owner))
               if (shared.image == null)
                 _sharedTextReview(shared, canCompose)
@@ -1664,6 +2027,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         tooltip: l10n.assistantPhotoAttach,
                         icon: const Icon(Icons.attach_file),
                       ),
+                    IconButton(
+                      onPressed:
+                          canCompose &&
+                              documentOwner != null &&
+                              !_choosingDraftAttachment
+                          ? _addDocument
+                          : null,
+                      icon: const Icon(Icons.description_outlined),
+                      tooltip: l10n.assistantDocumentChoose,
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _composer,
@@ -1694,7 +2067,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           onPressed:
                               canSend &&
                                   (value.text.trim().isNotEmpty ||
-                                      (target == null && _photos.isNotEmpty))
+                                      (target == null &&
+                                          _document == null &&
+                                          _quote == null &&
+                                          _photos.isNotEmpty))
                               ? _send
                               : null,
                           tooltip: l10n.assistantSend,
@@ -1731,6 +2107,7 @@ class _ExchangeView extends StatelessWidget {
     required this.readCalls,
     required this.listingIds,
     this.speech,
+    this.quote,
     this.exportable = false,
     this.details = const [],
     this.promptPin,
@@ -1745,6 +2122,7 @@ class _ExchangeView extends StatelessWidget {
   final List<String> readCalls;
   final List<String> listingIds;
   final Widget? speech;
+  final Widget? quote;
   final bool exportable;
   final List<Widget> details;
   final Widget? promptPin;
@@ -1819,11 +2197,14 @@ class _ExchangeView extends StatelessWidget {
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) ...[
               AssistantMarkdown(answer),
-              if (speech != null || (exportable && answer.trim().isNotEmpty))
+              if (speech != null ||
+                  quote != null ||
+                  (exportable && answer.trim().isNotEmpty))
                 Wrap(
                   spacing: CampusSpace.sm,
                   children: [
                     ?speech,
+                    ?quote,
                     if (exportable && answer.trim().isNotEmpty)
                       AssistantAnswerExport(answer: answer),
                   ],

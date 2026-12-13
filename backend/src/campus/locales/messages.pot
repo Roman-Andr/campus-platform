@@ -326,6 +326,9 @@ msgstr ""
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr ""
 
+msgid "Choose a PDF, DOCX or UTF-8 TXT file."
+msgstr ""
+
 msgid "Choose a campus city."
 msgstr ""
 
@@ -477,6 +480,9 @@ msgid "Dispute attachments unavailable"
 msgstr ""
 
 msgid "Document photos are forbidden"
+msgstr ""
+
+msgid "Document preview is temporarily unavailable."
 msgstr ""
 
 msgid "Document storage is temporarily unavailable."
@@ -898,6 +904,9 @@ msgid "No-show marking is closed"
 msgstr ""
 
 msgid "Not enough units left."
+msgstr ""
+
+msgid "No readable text could be extracted within the document preview limits."
 msgstr ""
 
 msgid "Not found"
@@ -1408,6 +1417,9 @@ msgid "The event time or location has changed."
 msgstr ""
 
 msgid "The evidence photo could not be retrieved. Try again later."
+msgstr ""
+
+msgid "The file is too large to preview."
 msgstr ""
 
 msgid "The food offer expired and the reservation was cancelled."

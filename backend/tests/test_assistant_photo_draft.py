@@ -168,6 +168,37 @@ async def test_help_photo_draft_remains_private_until_separate_publication(
     assert [item["id"] for item in public_photos] == [card["id"]]
 
 
+async def test_discarded_help_draft_cannot_receive_late_attachment(
+    owner: Account, borrower: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    storage_config(owner.auth)
+    photo = await upload(owner)
+    card, thread = await proposal(owner, photo, monkeypatch, help_draft=True)
+    confirmed = await approval(owner, card["id"], photo, thread, help_draft=True)
+    assert confirmed.status_code == 200, confirmed.text
+    path = f"/{confirmed.json()['target_id']}"
+    assert (await request(owner, "DELETE", f"{path}/help-draft")).status_code == 204
+
+    def copy(_storage: Storage, _source: str, _destination: str) -> None:
+        pytest.fail("A discarded draft must not receive a storage copy")
+
+    monkeypatch.setattr(Storage, "copy_photo_variant", copy)
+    monkeypatch.setattr(
+        photo_assignment, "get_settings", lambda: owner.auth.app.state.settings
+    )
+    await work(owner, card["id"])
+    final = await approval(owner, card["id"], photo, thread, help_draft=True)
+    assert final.status_code == 409, final.text
+    assert final.json()["code"] == photo_assignment.ATTACH_FAILED.code
+    history = await owner.auth.client.get(URL, headers=owner.headers)
+    assert history.status_code == 200, history.text
+    [failed] = history.json()["items"][0]["actions"]
+    assert failed["id"] == card["id"]
+    assert failed["state"] == "failed"
+    assert (await request(owner, "GET", path)).status_code == 404
+    assert (await request(borrower, "GET", f"{path}/photos")).status_code == 404
+
+
 async def test_confirmed_photo_draft_stays_private(
     owner: Account, borrower: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:

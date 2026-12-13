@@ -13,6 +13,7 @@ import 'package:campus/src/features/assistant/application/assistant_share_image.
 import 'package:campus/src/features/assistant/application/assistant_share_wait.dart';
 import 'package:campus/src/features/assistant/presentation/android_assistant_share.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_context.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_document.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_draft_thumbnail.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
@@ -201,6 +202,42 @@ void main() {
     });
   }
 
+  for (final timeout in [true, false]) {
+    testWidgets(
+      timeout
+          ? 'photo read preserves the draft and suggests manual selection on timeout'
+          : 'photo read preserves the draft silently on cancellation',
+      (tester) async {
+        final runtime = await _mount(tester);
+        await tester.enterText(find.byType(TextField), 'unfinished draft');
+        final read = Completer<String?>();
+        runtime.native.delayed = read;
+        await _changed(tester);
+        if (timeout) {
+          await tester.pump(const Duration(seconds: 8));
+          read.completeError(
+            PlatformException(code: 'assistant_share_timeout'),
+          );
+        } else {
+          read.complete(null);
+        }
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Could not read the shared photo. '
+            'You can choose it again using Attach photo.',
+          ),
+          timeout ? findsOneWidget : findsNothing,
+        );
+        if (!timeout) expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('unfinished draft'), findsOneWidget);
+        expect(runtime.container.read(assistantSharedDraftProvider), isNull);
+        expect(runtime.api.sent.map((request) => request.method), ['GET']);
+      },
+    );
+  }
+
   testWidgets('a share preserves a pushed named conversation and its draft', (
     tester,
   ) async {
@@ -357,6 +394,82 @@ void main() {
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
 
+  testWidgets('document picker cannot start without an active account', (
+    tester,
+  ) async {
+    var picks = 0;
+    final runtime = await _mount(
+      tester,
+      signedIn: false,
+      onDocumentPick: () => picks++,
+      documentPreview: ({required fileFormat, required body, cancelToken}) {
+        throw StateError('Signed-out selection cannot produce a preview.');
+      },
+    );
+    final attach = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Choose a document',
+    );
+    expect(tester.widget<IconButton>(attach).onPressed, isNull);
+    expect(picks, 0);
+
+    await runtime.storage.write(const AuthToken(accessToken: 'test-account-b'));
+    runtime.status.set(AuthenticationStatus.authenticated);
+    await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(attach).onPressed, isNotNull);
+    expect(picks, 0);
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  for (final delayed in [false, true]) {
+    testWidgets('account change hides a private document preview ($delayed)', (
+      tester,
+    ) async {
+      const document = AssistantDocumentPreview(
+        excerptMaxChars: 250,
+        sections: [
+          AssistantDocumentSection(page: 1, text: 'Private account A excerpt.'),
+        ],
+      );
+      final pending = Completer<AssistantDocumentPreview>();
+      CancelToken? previewToken;
+      final runtime = await _mount(
+        tester,
+        documentPreview: ({required fileFormat, required body, cancelToken}) {
+          expect(fileFormat, AssistantDocumentFormat.pdf);
+          expect(body, [1, 2, 3]);
+          previewToken = cancelToken;
+          return delayed ? pending.future : Future.value(document);
+        },
+      );
+      await tester.tap(find.byTooltip('Choose a document'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Choose a document'));
+      await tester.pumpAndSettle();
+
+      expect(previewToken, isNotNull);
+      expect(
+        find.byType(AssistantDocumentDialog),
+        delayed ? findsNothing : findsOneWidget,
+      );
+
+      await runtime.storage.delete();
+      runtime.status.set(AuthenticationStatus.unauthenticated);
+      await tester.pumpAndSettle();
+      await runtime.storage.write(
+        const AuthToken(accessToken: 'test-account-b'),
+      );
+      runtime.status.set(AuthenticationStatus.authenticated);
+      if (delayed) pending.complete(document);
+      await tester.pumpAndSettle();
+
+      expect(previewToken!.isCancelled, isTrue);
+      expect(find.byType(AssistantDocumentDialog), findsNothing);
+      expect(find.text('Old-account.pdf'), findsNothing);
+      expect(runtime.api.sent.map((request) => request.method), ['GET']);
+    });
+  }
+
   testWidgets('late native payload from the old account is discarded', (
     tester,
   ) async {
@@ -471,6 +584,8 @@ _mount(
   String? coldShare,
   PhotoPicker? picker,
   AssistantContextTarget? card,
+  AssistantDocumentPreviewer? documentPreview,
+  VoidCallback? onDocumentPick,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -511,6 +626,17 @@ _mount(
       authStorageProvider.overrideWithValue(storage),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
       if (picker != null) photoPickerProvider.overrideWithValue(picker),
+      if (documentPreview != null) ...[
+        assistantDocumentPickerProvider.overrideWithValue((_) async {
+          onDocumentPick?.call();
+          return XFile.fromData(
+            Uint8List.fromList([1, 2, 3]),
+            name: 'Old-account.pdf',
+            path: 'Old-account.pdf',
+          );
+        }),
+        assistantDocumentPreviewProvider.overrideWithValue(documentPreview),
+      ],
       if (card != null)
         assistantContextPreviewProvider.overrideWith(
           (ref, scope) async => AssistantContextPreview(

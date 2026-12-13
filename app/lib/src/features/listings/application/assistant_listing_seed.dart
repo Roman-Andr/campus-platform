@@ -52,11 +52,8 @@ class AssistantListingSeed {
         if (deadline != null) 'deadline': deadline.toIso8601String(),
         'paid': minutes != null,
         'pointsDuration': minutes?.toString(),
-      } else if (deadline != null)
-        'foodLifetime': deadline
-            .difference(DateTime.now())
-            .inMinutes
-            .toString(),
+      } else if (value.kind == 'giveaway' && deadline != null)
+        'foodExpiresAt': deadline.toUtc().toIso8601String(),
     };
   }
 }

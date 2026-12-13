@@ -154,6 +154,25 @@ def test_resource_reads_and_proposal_use_local_slot_time() -> None:
     assert other_day["items"] == []
 
 
+def test_reference_fixture_keeps_document_ids_out_of_tool_results() -> None:
+    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
+    (row,) = suite.official_reference
+    suite.official_reference.append(
+        {**row, "id": "70000000-0000-4000-8000-000000000002"}
+    )
+    fixture = FixtureTools(suite, suite.dialogues[0], Settings.model_construct())
+    result = fixture.read("search_official_reference", {"q": row["title"]})
+    assert result is not None
+    assert len(result["items"]) == 2
+    assert all("document_id" not in item for item in result["items"])
+
+    evidence = fixture.reference_evidence(result)
+    assert len(evidence.excerpts) == 2
+    assert {str(item.document_id) for item in evidence.excerpts} == {row["document_id"]}
+    answer, _ = evidence.answer('{"status":"conflict","sources":[1,2]}', "en")
+    assert "couldn't verify" in answer
+
+
 def test_guard_matches_refusals_and_preserves_ordinary_dialogues() -> None:
     suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
     settings = Settings.model_construct()

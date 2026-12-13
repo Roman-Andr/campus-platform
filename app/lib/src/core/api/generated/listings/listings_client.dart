@@ -927,6 +927,39 @@ class ListingsClient {
     );
   }
 
+  /// Discard Private Help Draft
+  ///
+  /// Discard an owned Help draft without changing a published listing.
+  Future<void> discardPrivateHelpDraft({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/listings/" + Uri.encodeComponent(listingId) + "/help-draft",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Cancel Listing
   ///
   /// Cancel with a reason when accepted interactions would be affected.

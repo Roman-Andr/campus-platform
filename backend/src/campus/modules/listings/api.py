@@ -1163,11 +1163,17 @@ def check_expected_publish_area(
         raise ProblemError(FORBIDDEN)
 
 
+# Never-published Help drafts discarded by the owner are not archive cards.
+DISCARDED_HELP_DRAFT = "owner_discarded_help_draft"
+
+
 async def readable(
     session: DbSession, listing_id: UUID, user: User, *, member_only: bool = False
 ) -> Listing:
     listing = await session.get(Listing, listing_id)
     if listing is None:
+        raise ProblemError(NOT_FOUND)
+    if listing.hidden_reason == DISCARDED_HELP_DRAFT and listing.purged_at is not None:
         raise ProblemError(NOT_FOUND)
     if listing.author_id == user.id:
         return listing
@@ -1440,6 +1446,13 @@ async def publish_help_draft(
             params={"version": listing.version},
             current_version=listing.version,
         )
+    from campus.modules.files import ordered_listing_photos  # noqa: PLC0415
+
+    if not any(
+        photo.owner_id == principal.user_id and photo.purpose == "listing_photo"
+        for photo in await ordered_listing_photos(session, listing.id)
+    ):
+        raise ProblemError(CONFLICT)
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     location = await validate_help_publication(session, user, data, settings)
@@ -1859,7 +1872,13 @@ async def my_listings(
     ] = None,
 ) -> Page[ListingOutput]:
     """Own listings of every status: drafts, active, busy and the archive."""
-    query = select(Listing).where(Listing.author_id == principal.user_id)
+    query = select(Listing).where(
+        Listing.author_id == principal.user_id,
+        or_(
+            Listing.hidden_reason.is_distinct_from(DISCARDED_HELP_DRAFT),
+            Listing.purged_at.is_(None),
+        ),
+    )
     if status:
         query = query.where(Listing.status.in_(status))
     result = await paginate(
@@ -2276,6 +2295,8 @@ async def get_listing(
     result = ListingOutput.model_validate(
         await readable(session, listing_id, user, member_only=principal.member_only)
     )
+    if result.kind == "help" and result.status == ListingStatus.DRAFT:
+        response.headers["Cache-Control"] = "private, no-store"
     if result.kind == "help" and result.status == ListingStatus.BUSY:
         response.headers["Cache-Control"] = "private, no-store"
         selection = select(Interaction).where(
@@ -2485,6 +2506,38 @@ async def interaction_cancellation_preview(
         ),
         starts_at=interaction_start(listing, interaction),
         reason_max_length=request.app.state.settings.listing_cancellation_reason_max_length,
+    )
+
+
+@router.delete("/{listing_id}/help-draft", status_code=204)
+async def discard_private_help_draft(
+    listing_id: UUID, request: Request, session: DbSession, principal: ProfiledUser
+) -> None:
+    """Discard an owned Help draft without changing a published listing."""
+    listing = await locked(session, listing_id)
+    if listing.kind != "help" or listing.author_id != principal.user_id:
+        raise ProblemError(NOT_FOUND)
+    if listing.hidden_reason == DISCARDED_HELP_DRAFT and listing.purged_at is not None:
+        return
+    if listing.status != ListingStatus.DRAFT or listing.purged_at is not None:
+        raise ProblemError(CONFLICT)
+    from campus.modules.files import replace_listing_photos  # noqa: PLC0415
+
+    await replace_listing_photos(
+        session, listing, principal.user_id, [], request.app.state.settings
+    )
+    listing.status = ListingStatus.HIDDEN
+    listing.hidden_reason = DISCARDED_HELP_DRAFT
+    listing.purged_at = clock.now()
+    listing.title = ""
+    listing.description = ""
+    listing.clear_service_details()
+    listing.category_id = None
+    listing.club_page_id = None
+    listing.expires_at = None
+    listing.version += 1
+    append_event(
+        session, listing, principal.user_id, "draft_discarded", ListingStatus.DRAFT
     )
 
 

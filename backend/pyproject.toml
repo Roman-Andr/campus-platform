@@ -1,6 +1,6 @@
 [project]
 name = "campus"
-version = "0.1.0"
+version = "0.2.0"
 description = "Campus backend: API, worker and scheduler"
 requires-python = ">=3.14"
 dependencies = [
@@ -24,6 +24,7 @@ dependencies = [
     "prometheus-client>=0.26.0",
     "pydantic-ai-slim[anthropic,openai]>=2.78.0",
     "pypdf>=6",
+    "markdown-it-py>=4.3,<5",
     "pydantic-settings>=2.16.3",
     "pywebpush>=2.2,<3",
     "pyjwt>=2.15.1",

@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import httpx2
 import pytest
 import time_machine
+from pydantic import SecretStr
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from campus.core import clock
 from campus.core.db import create_session_factory
 from campus.core.deadlines import Deadline, process_due_deadlines
+from campus.modules.files import File
 from campus.modules.identity import User
 from campus.modules.listings import (
     Interaction,
@@ -168,7 +170,9 @@ async def test_help_deadline_must_fit_the_listing_lifetime(owner: Account) -> No
         assert edge.status_code == 201, edge.text
 
 
-async def private_help_draft(owner: Account, places: Places) -> Listing:
+async def private_help_draft(
+    owner: Account, places: Places, *, with_photo: bool = True
+) -> Listing:
     draft = Listing(
         author_id=UUID(owner.tokens["user"]["id"]),
         kind="help",
@@ -180,6 +184,27 @@ async def private_help_draft(owner: Account, places: Places) -> Listing:
         category_id=UUID(await category(owner)),
     )
     owner.auth.db.add(draft)
+    await owner.auth.db.flush()
+    if with_photo:
+        owner.auth.app.state.settings = owner.auth.settings.model_copy(
+            update={
+                "s3_endpoint_url": "http://storage.test",
+                "s3_access_key": SecretStr("test-key"),
+                "s3_secret_key": SecretStr("test-secret"),
+            }
+        )
+        now = clock.now()
+        owner.auth.db.add(
+            File(
+                owner_id=draft.author_id,
+                key=f"listing-photo/{uuid4()}",
+                status="ready",
+                listing_id=draft.id,
+                position=0,
+                upload_expires_at=now,
+                expires_at=now + timedelta(days=1),
+            )
+        )
     await owner.auth.db.commit()
     return draft
 
@@ -244,6 +269,7 @@ async def test_private_help_draft_requires_dedicated_versioned_publication(
     assert result["help_location"] == "Library"
     assert parse_instant(result["expires_at"]) == until
     assert (await request(borrower, "GET", path)).status_code == 200
+    assert (await request(owner, "DELETE", f"{path}/help-draft")).status_code == 409
     published_events = await owner.auth.db.scalar(
         select(func.count())
         .select_from(ListingEvent)
@@ -254,6 +280,42 @@ async def test_private_help_draft_requires_dedicated_versioned_publication(
         select(Deadline).where(Deadline.key == f"listing:{draft_id}")
     )
     assert [deadline.due_at for deadline in deadlines] == [until]
+
+
+@pytest.mark.parametrize("with_photo", [False, True])
+async def test_discard_private_help_draft_without_publishing(
+    owner: Account, borrower: Account, places: Places, with_photo: bool
+) -> None:
+    draft = await private_help_draft(owner, places, with_photo=with_photo)
+    original_version = draft.version
+    draft_id = draft.id
+    path = f"/{draft_id}"
+    file_id = await owner.auth.db.scalar(
+        select(File.id).where(File.listing_id == draft_id)
+    )
+    if not with_photo:
+        result = await request(
+            owner, "POST", f"{path}/publish-help-draft",
+            draft_publication(draft, clock.now() + timedelta(days=1)),
+        )
+        assert result.status_code == 409
+    assert (await request(borrower, "DELETE", f"{path}/help-draft")).status_code == 404
+    assert (await request(owner, "DELETE", f"{path}/help-draft")).status_code == 204
+    assert (await request(owner, "DELETE", f"{path}/help-draft")).status_code == 204
+    for account in (borrower, owner):
+        assert (await request(account, "GET", path)).status_code == 404
+        assert (await request(account, "GET", f"{path}/photos")).status_code == 404
+    mine = await request(owner, "GET", "/mine")
+    assert all(row["id"] != str(draft_id) for row in mine.json()["items"])
+    await owner.auth.db.refresh(draft)
+    assert draft.status == ListingStatus.HIDDEN
+    assert draft.version == original_version + 1
+    assert draft.purged_at is not None
+    assert draft.title == draft.description == ""
+    if file_id is not None:
+        detached = await owner.auth.db.get(File, file_id)
+        assert detached is not None
+        assert detached.listing_id is None
 
 
 async def test_help_draft_publication_blocked_during_account_deletion(

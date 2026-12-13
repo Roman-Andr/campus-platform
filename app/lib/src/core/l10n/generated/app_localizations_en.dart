@@ -1097,6 +1097,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingCancel => 'Cancel listing';
 
   @override
+  String get helpDraftDiscard => 'Discard private draft';
+
+  @override
+  String get helpDraftDiscardTitle => 'Discard this private draft?';
+
+  @override
+  String get helpDraftDiscardBody =>
+      'The draft and its listing photos will be removed. It will not be published.';
+
+  @override
   String get listingCancelTitle => 'Cancel the listing?';
 
   @override
@@ -6009,6 +6019,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantContextRemove => 'Remove attached card';
 
   @override
+  String get assistantQuotePick => 'Quote from this reply';
+
+  @override
+  String get assistantQuoteHelp =>
+      'Select up to 400 characters from one fragment. Attaching only adds it to your draft.';
+
+  @override
+  String get assistantQuoteAttach => 'Attach quote';
+
+  @override
+  String get assistantQuoteRemove => 'Remove quote';
+
+  @override
+  String get assistantQuoteUnavailable =>
+      'This reply has no available quote fragments.';
+
+  @override
+  String get assistantDocumentChoose => 'Choose a document';
+
+  @override
+  String get assistantDocumentTypes => 'Documents (PDF, DOCX, TXT)';
+
+  @override
+  String get assistantDocumentTooLarge =>
+      'The document is too large to preview.';
+
+  @override
+  String get assistantDocumentNoText =>
+      'No readable text. Some scanned PDFs have no text layer.';
+
+  @override
+  String get assistantDocumentUploadDisclosure =>
+      'Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.';
+
+  @override
+  String get assistantDocumentPrivacy =>
+      'The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.';
+
+  @override
+  String assistantDocumentPage(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String get assistantDocumentSelectPage => 'Include this page';
+
+  @override
+  String get assistantDocumentPreview => 'Document text preview';
+
+  @override
+  String get assistantDocumentUseSelection => 'Use highlighted text';
+
+  @override
+  String get assistantDocumentUsePreview => 'Use this whole text';
+
+  @override
+  String get assistantDocumentSelected => 'Text that will be attached';
+
+  @override
+  String get assistantDocumentExcerptTooLong =>
+      'The selection is too long. Choose a smaller excerpt.';
+
+  @override
+  String get assistantDocumentAttachSelection => 'Attach selected text';
+
+  @override
+  String get assistantDocumentRemove => 'Remove document excerpt';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override
@@ -6905,6 +6984,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Telegram sign-in is unavailable. Use your email code.';
 
   @override
+  String get foodReplacementLifetime => 'New food availability (minutes)';
+
+  @override
   String get foodLifetime => 'Food availability (minutes)';
 
   @override
@@ -7109,6 +7191,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPosts => 'Posts';
+
+  @override
+  String get personalPageTitle => 'Personal page';
+
+  @override
+  String get pageCommentPolicy => 'Who can comment';
+
+  @override
+  String get pageMorePosts => 'Load more posts';
+
+  @override
+  String get pageEveryone => 'Everyone';
+
+  @override
+  String get pageSubscribers => 'Subscribers';
+
+  @override
+  String get pageNobody => 'Nobody';
+
+  @override
+  String get pageCloseComments => 'Close comments';
+
+  @override
+  String get pageOpenComments => 'Reopen comments';
+
+  @override
+  String get pageUnavailable => 'This page is unavailable.';
 
   @override
   String get communityNoPosts => 'No posts yet';
