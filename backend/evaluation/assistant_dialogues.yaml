@@ -99,6 +99,12 @@ dialogues:
       - prompt: "Что я выставил в кампусе? Покажи мои объявления."
         calls: [{tool: my_listings}]
         listings: [*books]
+      - prompt: "Прикрепи выбранное фото к моему объявлению «Учебники»."
+        selected_photos: [&selected_book_photo "81000000-0000-4000-8000-000000000001"]
+        calls: [{tool: my_listings}, {tool: attach_assistant_photo, args: {listing_id: *books}}]
+        listings: [*books]
+        cards: [{tool: attach_assistant_photo, args: {listing_id: *books, photo_id: *selected_book_photo}}]
+        sample_answer: "Проверьте фото и подтвердите прикрепление."
       - prompt: "Поставь другое фото на обложку объявления об учебниках."
         calls: [{tool: edit_own_listing_gallery, args: {listing_id: *books}}]
         cards: [{tool: edit_own_listing_gallery, args: {listing_id: *books}}]

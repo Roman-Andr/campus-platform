@@ -2268,6 +2268,23 @@ msgstr ""
 msgid "Help in exchange for points: {minutes} min"
 msgstr ""
 
+msgid "Attach this photo"
+msgstr ""
+
+msgid "People who can see this listing will be able to see this photo."
+msgstr ""
+
+msgid "The photo could not be attached"
+msgstr ""
+
+msgid "Reopen the listing before trying again."
+msgstr ""
+
+msgid "Choose a photo to attach"
+msgstr ""
+
+msgid "Send just the photo you want to attach and name its listing."
+
 msgid "This conversation has reached the pinned message limit."
 msgstr ""
 

@@ -32,6 +32,8 @@ enum ProblemCodeValue {
   assistantGalleryUnavailable("assistant-gallery-unavailable"),
   assistantListingEditChanged("assistant-listing-edit-changed"),
   assistantListingEditUnavailable("assistant-listing-edit-unavailable"),
+  assistantPhotoNotAttached("assistant-photo-not-attached"),
+  assistantPhotoSelectionRequired("assistant-photo-selection-required"),
   assistantPinLimit("assistant-pin-limit"),
   assistantDocumentPreviewUnavailable("assistant_document_preview_unavailable"),
   assistantDocumentTooLarge("assistant_document_too_large"),
@@ -402,6 +404,12 @@ sealed class ProblemCode {
   );
   static const assistantListingEditUnavailable = ProblemCodeKnown(
     ProblemCodeValue.assistantListingEditUnavailable,
+  );
+  static const assistantPhotoNotAttached = ProblemCodeKnown(
+    ProblemCodeValue.assistantPhotoNotAttached,
+  );
+  static const assistantPhotoSelectionRequired = ProblemCodeKnown(
+    ProblemCodeValue.assistantPhotoSelectionRequired,
   );
   static const assistantPinLimit = ProblemCodeKnown(
     ProblemCodeValue.assistantPinLimit,
