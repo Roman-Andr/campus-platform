@@ -12,7 +12,7 @@ from fastapi import Request, status
 from httpx2 import ASGITransport, AsyncClient
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import Receive, Scope, Send
 
@@ -48,7 +48,12 @@ from campus.modules.ai.listing_edit import (
     ListingEditProposal,
     editable_listing,
 )
-from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
+from campus.modules.ai.models import (
+    ActionState,
+    AssistantAction,
+    AssistantConversation,
+    AssistantTurn,
+)
 from campus.modules.ai.photo_assignment import (
     ATTACH_FAILED,
     ATTACH_PHOTO,
@@ -182,11 +187,28 @@ class AssistantOption(BaseModel):
     title: str
 
 
+class AssistantMeetingChoice(BaseModel):
+    id: UUID
+    resource_id: UUID
+    resource_name: str
+    timezone: str
+    meeting_capacity: int
+    group_size: int
+    resource_version: int
+    starts_at: Instant
+    ends_at: Instant
+    slot_count: int
+    expires_at: Instant
+
+
 class ActionNotice(BaseModel):
     text: str
     path: str | None = None
     options: list[AssistantOption] = Field(default_factory=list)
     document_excluded: bool | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    meeting_choices: list[AssistantMeetingChoice] | SkipJsonSchema[None] = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
@@ -210,6 +232,16 @@ class AssistantActionParameters(BaseModel):
     listing_edit: AssistantListingEditPreview | SkipJsonSchema[None] = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    meeting_size: int | None = None
+    meeting_ends_at: str | None = None
+
+
+class AssistantMeetingInvitation(BaseModel):
+    resource_id: UUID
+    resource_name: str
+    timezone: str
+    starts_at: Instant
+    ends_at: Instant
 
 
 class AssistantActionCard(BaseModel):
@@ -225,6 +257,9 @@ class AssistantActionCard(BaseModel):
     chat_id: UUID | None = None
     failure_text: str | None = None
     listing_preview: AssistantListingPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    meeting_invitation: AssistantMeetingInvitation | SkipJsonSchema[None] = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
@@ -253,6 +288,7 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
             if failure["code"] == ATTACH_FAILED.code
             else failure.get("detail") or failure["title"]
         )
+    invitation = row.parameters.get("meeting_invitation")
     return AssistantActionCard(
         id=row.id,
         operation=row.operation,
@@ -265,6 +301,9 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
         expires_at=row.expires_at,
         chat_id=row.chat_id,
         listing_preview=preview,
+        meeting_invitation=AssistantMeetingInvitation.model_validate(invitation)
+        if state == ActionState.EXECUTED and invitation is not None
+        else None,
         failure_text=failure_text,
     )
 
@@ -543,11 +582,15 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
                 ),
             }
         if name == BOOK_RESOURCE:
+            # Meeting sizes can only originate from a server-stored UI choice.
+            properties.pop("meeting_size", None)
             description = (
                 "Propose booking a shared resource slot for user confirmation. "
                 "Use starts_at from the matching free slot, including its local "
                 "offset, or use when for a relative day and local wall time. "
-                "Supply one of starts_at and when. Omit slot_count for one slot."
+                "Supply one of starts_at and when. Omit slot_count for one slot. "
+                "For a group meeting, use find_meeting_options and let the user "
+                "choose a room from the returned buttons instead."
             )
             properties["starts_at"] = {
                 **properties["starts_at"],
@@ -829,13 +872,7 @@ class MemberDomain:
             return
 
         if action.operation == BOOK_RESOURCE:
-            await self.call(
-                session,
-                action.id,
-                action.operation,
-                {"resource_id": str(action.target_id)},
-                {key: action.parameters[key] for key in ("starts_at", "slot_count")},
-            )
+            await self._book(session, action)
             return
 
         if action.operation == CANCEL_RESOURCE:
@@ -905,6 +942,36 @@ class MemberDomain:
         if preview.deadline is not None:
             action.expires_at = min(action.expires_at, preview.deadline)
 
+    async def _book(self, session: AsyncSession, action: AssistantAction) -> None:
+        parameters = action.parameters
+        body = {key: parameters[key] for key in ("starts_at", "slot_count")}
+        if "meeting_size" in parameters:
+            body["meeting_size"] = parameters["meeting_size"]
+        result = await self.call(
+            session,
+            action.id,
+            action.operation,
+            {"resource_id": str(action.target_id)},
+            body,
+        )
+        if "meeting_size" not in parameters:
+            return
+        if action.state == ActionState.CONFIRMED:
+            # Only the actual committed booking can grant the invitation. A
+            # dry-run booking ID is never persisted or disclosed.
+            invitation = AssistantMeetingInvitation.model_validate(
+                {key: result[key] for key in AssistantMeetingInvitation.model_fields}
+            )
+            action.parameters = {
+                **parameters,
+                "meeting_invitation": invitation.model_dump(mode="json"),
+            }
+        else:
+            end = datetime.fromisoformat(result["ends_at"])
+            parameters["meeting_ends_at"] = end.astimezone(
+                ZoneInfo(parameters["timezone"])
+            ).isoformat()
+
     async def lock_resource(
         self, session: AsyncSession, key: UUID, resource_id: UUID
     ) -> dict[str, Any]:
@@ -956,6 +1023,31 @@ class Proposals:
         self.notices: list[ActionNotice] = []
         self.action_calls = 0
         self.clarifications = 0
+
+    def record_meeting_choices(self, data: dict[str, Any]) -> None:
+        cutoff = clock.now() + self.settings.assistant_action_ttl
+        choices = [
+            AssistantMeetingChoice.model_validate(
+                {
+                    **item,
+                    "id": uuid7(),
+                    "expires_at": min(
+                        cutoff, datetime.fromisoformat(item["starts_at"])
+                    ),
+                }
+            )
+            for item in data["items"]
+        ]
+        if choices:
+            self.notices.append(
+                ActionNotice(
+                    text=translate(
+                        N_("Choose a meeting slot, then confirm to book it."),
+                        self.locale,
+                    ),
+                    meeting_choices=choices,
+                )
+            )
 
     def notice(self, text: str, path: str | None = None) -> str:
         self.notices.append(ActionNotice(text=text, path=path))
@@ -1357,15 +1449,64 @@ def _listing_parameters(
     return parameters
 
 
+async def prepare_meeting_choice(
+    request: Request,
+    session: AsyncSession,
+    principal: Principal,
+    turn_id: UUID,
+    choice: AssistantMeetingChoice,
+) -> AssistantAction:
+    """Revalidate the exact room/time stored before the user's choice."""
+    domain = MemberDomain(request, principal.user_id)
+    key = uuid7()
+    savepoint = await session.begin_nested()
+    try:
+        resource = await domain.lock_resource(session, key, choice.resource_id)
+        if resource["version"] != choice.resource_version:
+            raise as_domain_error(request, ProblemError(CHANGED))
+        parameters: dict[str, Any] = {
+            "starts_at": choice.starts_at.astimezone(
+                ZoneInfo(choice.timezone)
+            ).isoformat(),
+            "timezone": choice.timezone,
+            "slot_count": choice.slot_count,
+            "meeting_size": choice.group_size,
+            "meeting_option_id": str(choice.id),
+        }
+        row = AssistantAction(
+            id=key,
+            turn_id=turn_id,
+            operation=BOOK_RESOURCE,
+            parameters=parameters,
+            target_id=choice.resource_id,
+            target_label=choice.resource_name,
+            target_version=choice.resource_version,
+            expires_at=choice.expires_at,
+            state=ActionState.PROPOSED,
+        )
+        await domain.execute(session, row)
+        if datetime.fromisoformat(parameters["meeting_ends_at"]) != choice.ends_at:
+            raise as_domain_error(request, ProblemError(CHANGED))
+    finally:
+        # Capacity, queue and limits are checked through normal booking; release
+        # the test booking and all its transactional jobs before storing a card.
+        await savepoint.rollback()
+    session.add(row)
+    await session.flush()
+    return row
+
+
 async def owned_action(
     session: AsyncSession,
     action_id: UUID,
     user_id: UUID,
     *,
+    meeting_history_cutoff: datetime,
     conversation_id: UUID | None = None,
 ) -> AssistantAction:
     # An explicit conversation binds the active UI's card to that thread.
     # Without it, legacy callers resolve the original owned turn by card UUID.
+    option = AssistantAction.parameters["meeting_option_id"].astext
     statement = (
         select(AssistantAction)
         .join(AssistantTurn, AssistantTurn.id == AssistantAction.turn_id)
@@ -1373,11 +1514,45 @@ async def owned_action(
             AssistantAction.id == action_id,
             AssistantTurn.user_id == user_id,
             AssistantTurn.answer.is_not(None),
+            or_(option.is_(None), AssistantTurn.created_at > meeting_history_cutoff),
         )
         .with_for_update(of=AssistantAction)
     )
     if conversation_id is not None:
-        statement = statement.where(AssistantTurn.conversation_id == conversation_id)
+        active_conversation = (
+            select(AssistantConversation.id)
+            .where(
+                AssistantConversation.id == conversation_id,
+                AssistantConversation.user_id == user_id,
+                AssistantConversation.deleted_at.is_(None),
+            )
+            .scalar_subquery()
+        )
+        statement = statement.where(
+            AssistantTurn.conversation_id == conversation_id,
+            or_(
+                option.is_(None),
+                AssistantTurn.conversation_id == active_conversation,
+            ),
+        )
+    else:
+        # New meeting cards are scoped even when an older client omits the
+        # conversation parameter: omission means its default dialogue only.
+        default_conversation = (
+            select(AssistantConversation.id)
+            .where(
+                AssistantConversation.user_id == user_id,
+                AssistantConversation.is_default.is_(True),
+                AssistantConversation.deleted_at.is_(None),
+            )
+            .scalar_subquery()
+        )
+        statement = statement.where(
+            or_(
+                option.is_(None),
+                AssistantTurn.conversation_id == default_conversation,
+            )
+        )
     row = await session.scalar(statement)
     if row is None:
         raise ProblemError(NOT_FOUND)
@@ -1435,6 +1610,11 @@ async def confirm_action(
     domain = MemberDomain(request, principal.user_id)
     try:
         async with session.begin_nested():
+            if (
+                "meeting_size" in row.parameters
+                and "meeting_option_id" not in row.parameters
+            ):
+                raise as_domain_error(request, ProblemError(CHANGED))
             await _check_confirmation_target(domain, session, row)
             is_photo = row.operation in PHOTO_OPERATIONS
             if row.operation in PHOTO_DRAFT_KINDS:

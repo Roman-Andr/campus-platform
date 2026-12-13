@@ -1276,7 +1276,33 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }) async {
     final session = gallerySession ?? _cancel;
     final privateDraft = assistantPhotoDraftKind(card.operation) != null;
-    final route = privateDraft ? ModalRoute.of(context) : null;
+    final meeting = card.parameters.meetingSize != null;
+    final route = privateDraft || meeting ? ModalRoute.of(context) : null;
+    bool ownsMeeting() =>
+        gallerySession != null &&
+        identical(session, _cancel) &&
+        galleryOwner != null &&
+        identical(galleryOwner, _historyOwner) &&
+        identical(
+          galleryOwner,
+          ref.read(authStorageProvider).current?.sessionIdentity,
+        ) &&
+        _ownsDraftSession(galleryOwner) &&
+        galleryConversation != null &&
+        galleryConversation == _activeConversation &&
+        _anchor == null &&
+        _exchanges.any(
+          (exchange) =>
+              exchange.actions?.any(
+                (candidate) =>
+                    candidate.id == card.id &&
+                    candidate.operation == card.operation &&
+                    candidate.targetId == card.targetId &&
+                    candidate.parameters.meetingSize ==
+                        card.parameters.meetingSize,
+              ) ??
+              false,
+        );
     bool active() =>
         mounted &&
         !session.isCancelled &&
@@ -1290,6 +1316,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     galleryConversation,
                     card,
                   )
+            : meeting
+            ? ownsMeeting()
             : gallerySession == null ||
                   (galleryConversation ==
                           (_activeConversation ?? widget.conversationId) &&
@@ -1297,7 +1325,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         galleryOwner,
                         ref.read(authStorageProvider).current?.sessionIdentity,
                       )));
-    bool canApply() => active() && (!privateDraft || route?.isCurrent == true);
+    bool canApply() =>
+        active() &&
+        (!(privateDraft || meeting) || route?.isCurrent == true) &&
+        (!meeting ||
+            (WidgetsBinding.instance.lifecycleState ==
+                    AppLifecycleState.resumed &&
+                !_choosingDraftAttachment &&
+                _privateDraftRoute == null &&
+                _sharedDocumentPreviewCancel == null &&
+                !_pickingPhotos &&
+                !_editingPhoto &&
+                _uploadCancel == null));
     if (!canApply() || _busy || !ref.read(networkStatusProvider)) return false;
     final l10n = context.l10n;
     _start();
@@ -1399,6 +1438,103 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           false,
     );
     if (completed) refreshListings(ref);
+  }
+
+  Future<void> _selectMeetingOption(
+    AssistantExchange exchange,
+    AssistantMeetingChoice choice,
+  ) async {
+    if (_busy ||
+        _anchor != null ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _uploadCancel != null ||
+        _choosingDraftAttachment ||
+        _privateDraftRoute != null ||
+        _sharedDocumentPreviewCancel != null ||
+        !choice.expiresAt.isAfter(DateTime.now()) ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
+    if (_clearForeignDraft(ref.read(authStatusProvider).asData?.value)) return;
+    final session = _cancel;
+    final owner = _historyOwner;
+    final conversation = _activeConversation;
+    final route = ModalRoute.of(context);
+    bool ownsSelection() =>
+        mounted &&
+        !session.isCancelled &&
+        identical(session, _cancel) &&
+        owner != null &&
+        identical(owner, _historyOwner) &&
+        identical(
+          owner,
+          ref.read(authStorageProvider).current?.sessionIdentity,
+        ) &&
+        _ownsDraftSession(owner) &&
+        conversation != null &&
+        conversation == _activeConversation &&
+        _anchor == null &&
+        _exchanges.any(
+          (item) =>
+              item.id == exchange.id &&
+              (item.actionNotices?.any(
+                    (notice) =>
+                        notice.meetingChoices?.any(
+                          (option) => option.id == choice.id,
+                        ) ??
+                        false,
+                  ) ??
+                  false),
+        );
+    bool visible() =>
+        ownsSelection() &&
+        route?.isCurrent == true &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    if (!visible()) return;
+    _watchContentSession();
+    final key = '$conversation/${exchange.id}/meeting/${choice.id}';
+    _start();
+    try {
+      final card = await ref
+          .read(assistantApiProvider)
+          .selectMeetingOption(
+            exchange.id,
+            choice.id,
+            _actionKeys.of(key),
+            session,
+            conversationId: conversation,
+          );
+      if (!visible() ||
+          card.operation != 'book_resource_slot' ||
+          card.parameters.meetingSize != choice.groupSize ||
+          card.targetId != choice.resourceId) {
+        return;
+      }
+      _actionKeys.done(key);
+      setState(() {
+        final index = _exchanges.indexWhere((item) => item.id == exchange.id);
+        if (index < 0) return;
+        final current = _exchanges[index];
+        _exchanges[index] = AssistantExchange.fromJson({
+          ...current.toJson(),
+          'actions': [
+            for (final existing
+                in current.actions ?? const <AssistantActionCard>[])
+              if (existing.id != card.id) existing.toJson(),
+            card.toJson(),
+          ],
+        });
+      });
+    } on Object catch (error) {
+      if (visible()) {
+        setState(() => _error = error);
+      }
+    } finally {
+      if (ownsSelection()) {
+        setState(() => _busy = false);
+      }
+    }
   }
 
   Future<void> _editAction(AssistantActionCard card) async {
@@ -2297,6 +2433,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             AssistantNoticeView(
                               notice: note,
                               onChoice: canCompose ? _selectOption : null,
+                              onMeetingChoice: canCompose
+                                  ? (choice) =>
+                                        _selectMeetingOption(exchange, choice)
+                                  : null,
+                              showMeetingChoices:
+                                  !(exchange.actions?.any(
+                                        (card) =>
+                                            card.parameters.meetingSize != null,
+                                      ) ??
+                                      false),
                             ),
                           for (final card
                               in exchange.actions ??
@@ -2315,6 +2461,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                           : AssistantDecision.confirm,
                                       gallerySession:
                                           card.parameters.gallery == null &&
+                                              card.parameters.meetingSize ==
+                                                  null &&
                                               assistantPhotoDraftKind(
                                                     card.operation,
                                                   ) ==
@@ -2331,6 +2479,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       AssistantDecision.reject,
                                       gallerySession:
                                           card.parameters.gallery == null &&
+                                              card.parameters.meetingSize ==
+                                                  null &&
                                               assistantPhotoDraftKind(
                                                     card.operation,
                                                   ) ==
@@ -2358,7 +2508,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               onOpenDraft: online && !_busy
                                   ? () => _openPhotoDraft(card)
                                   : null,
-                              onEdit: canCompose
+                              onEdit:
+                                  canCompose &&
+                                      card.parameters.meetingSize == null
                                   ? () => _editAction(card)
                                   : null,
                             ),

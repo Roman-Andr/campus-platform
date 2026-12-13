@@ -77,6 +77,7 @@ it('creates a bilingual resource with hours and an idempotency key', async () =>
   await user.type(form.getByRole('textbox', { name: labels.name_ru }), resource.name_ru);
   await user.type(form.getByRole('textbox', { name: labels.name_en }), resource.name_en);
   await user.type(form.getByRole('textbox', { name: labels.description }), 'Ground floor');
+  await user.type(form.getByRole('textbox', { name: labels.meeting_capacity }), '8');
   await user.click(form.getByRole('combobox', { name: labels.city }));
   await user.click(screen.getByRole('option', { name: city.name }));
   await user.type(form.getByRole('textbox', { name: labels.slot_minutes }), '30');
@@ -92,6 +93,7 @@ it('creates a bilingual resource with hours and an idempotency key', async () =>
     name_en: resource.name_en,
     name_ru: resource.name_ru,
     description: 'Ground floor',
+    meeting_capacity: 8,
     hours: resource.hours,
     slot_minutes: 30,
     daily_limit: 3,

@@ -9,6 +9,7 @@ import 'models/list_managed_booking_resources_area_kind.dart'
     as models
     show ListManagedBookingResourcesAreaKind;
 import 'models/managed_resources.dart' as models show ManagedResources;
+import 'models/meeting_options.dart' as models show MeetingOptions;
 import 'models/my_bookings.dart' as models show MyBookings;
 import 'models/queue_reply.dart' as models show QueueReply;
 import 'models/queue_reply_result.dart' as models show QueueReplyResult;
@@ -138,6 +139,56 @@ class BookingClient {
       cancelToken: cancelToken,
     );
     return models.ManagedResources.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Find Meeting Options
+  ///
+  /// Find up to three available, verified rooms at the user's campus.
+  Future<models.MeetingOptions> findMeetingOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required int groupSize,
+
+    /// Local campus date in YYYY-MM-DD, today, or tomorrow.
+    required String day,
+
+    /// Earliest local start, minutes after midnight.
+    int? afterMinute,
+
+    /// Latest local end, minutes after midnight.
+    int? beforeMinute,
+    int? durationMinutes,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/resources/meeting-options",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "group_size": groupSize,
+        "day": day,
+        if (afterMinute != null) "after_minute": afterMinute,
+        if (beforeMinute != null) "before_minute": beforeMinute,
+        if (durationMinutes != null) "duration_minutes": durationMinutes,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.MeetingOptions.fromJson(
       response.data as Map<String, Object?>,
     );
   }

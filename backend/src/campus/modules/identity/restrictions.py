@@ -77,6 +77,7 @@ DELETION_RESTRICTED_ROUTES = frozenset(
         "confirm_assistant_photo_draft",
         "confirm_assistant_help_photo_draft",
         "confirm_assistant_listing_edit",
+        "select_assistant_meeting_option",
         "send_assistant_draft",
         "select_assistant_gallery_order",
         "confirm_assistant_gallery_edit",

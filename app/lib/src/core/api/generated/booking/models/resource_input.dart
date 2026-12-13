@@ -16,6 +16,9 @@ class ResourceInput {
     required this.nameRu,
     required this.nameEn,
     this.description,
+
+    /// Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+    this.meetingCapacity,
     this.active = true,
     this.additionalProperties = const {},
   });
@@ -38,6 +41,11 @@ class ResourceInput {
     nameEn: json["name_en"] as String,
     description: json.containsKey("description")
         ? json["description"] as String?
+        : null,
+    meetingCapacity: json.containsKey("meeting_capacity")
+        ? json["meeting_capacity"] == null
+              ? null
+              : _readJsonInteger(json["meeting_capacity"])
         : null,
     active: json.containsKey("active") ? json["active"] as bool : true,
     additionalProperties: {
@@ -67,6 +75,9 @@ class ResourceInput {
 
   final String? description;
 
+  /// Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+  final int? meetingCapacity;
+
   final bool active;
 
   static const _knownKeys = <String>{
@@ -80,6 +91,7 @@ class ResourceInput {
     "name_ru",
     "name_en",
     "description",
+    "meeting_capacity",
     "active",
   };
 
@@ -98,6 +110,7 @@ class ResourceInput {
     "name_ru": this.nameRu,
     "name_en": this.nameEn,
     if (this.description != null) "description": this.description,
+    if (this.meetingCapacity != null) "meeting_capacity": this.meetingCapacity,
     "active": this.active,
   };
 }

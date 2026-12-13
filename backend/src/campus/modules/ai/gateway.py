@@ -440,7 +440,12 @@ class AiGateway:
         if reads is not None:
             tools.extend(
                 Tool.from_schema(
-                    self._read_tool(reads, name, prepared.aliases),
+                    self._read_tool(
+                        reads,
+                        name,
+                        prepared.aliases,
+                        None if reference_mode else proposals,
+                    ),
                     name,
                     operation.description,
                     operation.schema,
@@ -602,7 +607,11 @@ class AiGateway:
         return answer
 
     def _read_tool(
-        self, reads: MemberReads, name: str, aliases: Pseudonyms
+        self,
+        reads: MemberReads,
+        name: str,
+        aliases: Pseudonyms,
+        proposals: Proposals | None,
     ) -> Callable[..., Awaitable[ToolReturn[str]]]:
         async def read(**arguments: Any) -> ToolReturn[str]:
             async with self._sessions() as session:
@@ -613,6 +622,9 @@ class AiGateway:
                     session=session,
                     aliases=aliases,
                     limit=self._settings.assistant_read_result_bytes,
+                    on_result=proposals.record_meeting_choices
+                    if name == "find_meeting_options" and proposals is not None
+                    else None,
                 )
             return ToolReturn(result, metadata=targets)
 

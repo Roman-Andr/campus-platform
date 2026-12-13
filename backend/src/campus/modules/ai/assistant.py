@@ -65,6 +65,7 @@ from campus.modules.ai.actions import (
     confirm_action,
     expire_action,
     owned_action,
+    prepare_meeting_choice,
 )
 from campus.modules.ai.attachments import (
     AssistantPhotoOutput,
@@ -259,6 +260,13 @@ INSTRUCTIONS = (
     "For an explicit request to attach a photo to an existing live listing, "
     "use my_listings to identify the user's own listing, then attach_assistant_photo. "
     "Do not invent a photo ID or claim that the photo was attached. "
+    "For organising a group meeting, ask for missing group size or day, use "
+    "find_meeting_options with the actual group size and time. Do not assume "
+    "a room's capacity and do not call book_resource_slot in a meeting flow; "
+    "instead direct the user to the room buttons, then the separate Confirm "
+    "button. Do not treat a text reply as the choice or confirmation. If a "
+    "room became unavailable, look up fresh choices only when the user asks. "
+    "Never claim it was booked or send an invitation. "
     "If a read is unavailable, say so without inventing results."
 )
 READ_LIMIT = N_(
@@ -1259,7 +1267,12 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     photo_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     row = await owned_action(
-        session, action_id, principal.user_id, conversation_id=conversation_id
+        session,
+        action_id,
+        principal.user_id,
+        meeting_history_cutoff=clock.now()
+        - request.app.state.settings.assistant_history_retention,
+        conversation_id=conversation_id,
     )
     guarded_operation = (
         row.operation
@@ -1394,6 +1407,65 @@ async def _confirm_exact_photo(  # noqa: PLR0913 - route, scope and operation
 
 
 @action_router.post(
+    MESSAGES + "/{turn_id}/meeting-options/{choice_id}",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def select_assistant_meeting_option(  # noqa: PLR0913 - path and private route scope
+    turn_id: UUID,
+    choice_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    *,
+    conversation_id: UUID | None = None,
+) -> AssistantActionCard | Response:
+    """Select one offered room and time; this does not book it."""
+    from campus.modules.identity import lock_account_access  # noqa: PLC0415
+
+    user_id = principal.user_id
+    await lock_account_access(session, user_id)
+    await lock_assistant_owner(session, user_id)
+    await require_active_owner(session, user_id)
+    active = await _listing_editor_conversation(session, user_id, conversation_id)
+    turn = await session.scalar(
+        _completed(user_id, request.app.state.settings)
+        .where(AssistantTurn.id == turn_id, AssistantTurn.conversation_id == active)
+        .with_for_update(of=AssistantTurn)
+    )
+    if turn is None:
+        raise ProblemError(NOT_FOUND)
+    choice = next(
+        (
+            choice
+            for notice in map(ActionNotice.model_validate, turn.action_notices)
+            for choice in notice.meeting_choices or ()
+            if choice.id == choice_id
+        ),
+        None,
+    )
+    if choice is None:
+        raise ProblemError(NOT_FOUND)
+    existing = await session.scalar(
+        select(AssistantAction).where(
+            AssistantAction.turn_id == turn.id,
+            AssistantAction.parameters["meeting_option_id"].astext.is_not(None),
+        )
+    )
+    if existing is not None:
+        if existing.parameters["meeting_option_id"] != str(choice.id):
+            raise ProblemError(TERMINAL)
+        return action_card(existing, request)
+    if choice.expires_at <= clock.now():
+        raise ProblemError(EXPIRED)
+    try:
+        row = await prepare_meeting_choice(request, session, principal, turn.id, choice)
+    except DomainError as exc:
+        return _action_problem(exc.problem, exc.headers)
+    return action_card(row, request)
+
+
+@action_router.post(
     ACTIONS + "/confirm", response_model=AssistantActionCard, responses=ACTION_ERRORS
 )
 async def confirm_assistant_action(
@@ -1490,7 +1562,12 @@ async def select_assistant_gallery_order(  # noqa: PLR0913 - scoped route contex
         session, principal.user_id, conversation_id
     )
     row = await owned_action(
-        session, action_id, principal.user_id, conversation_id=active
+        session,
+        action_id,
+        principal.user_id,
+        meeting_history_cutoff=clock.now()
+        - request.app.state.settings.assistant_history_retention,
+        conversation_id=active,
     )
     if row.operation != EDIT_GALLERY:
         raise ProblemError(NOT_FOUND)

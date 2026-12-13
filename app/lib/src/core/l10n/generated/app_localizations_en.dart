@@ -6415,6 +6415,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantOpenListing => 'Open listing';
 
   @override
+  String assistantMeetingGroupSize(int size) {
+    return 'Group size: $size';
+  }
+
+  @override
+  String assistantMeetingEnds(String end, String zone) {
+    return 'Ends: $end ($zone)';
+  }
+
+  @override
+  String get assistantMeetingInvitation => 'Meeting invitation';
+
+  @override
+  String get assistantMeetingInvitationDraft => 'Invitation draft';
+
+  @override
+  String get assistantMeetingInvitationCopy => 'Copy invitation';
+
+  @override
+  String get assistantMeetingInvitationCopied => 'Invitation copied';
+
+  @override
+  String get assistantMeetingInvitationCopyFailed =>
+      'Could not copy the invitation';
+
+  @override
+  String assistantMeetingInvitationText(
+    String room,
+    String start,
+    String end,
+    String url,
+  ) {
+    return 'Join our meeting at $room.\nFrom $start to $end.\nRoom schedule (Campus members only): $url';
+  }
+
+  @override
   String get assistantActionEdit => 'Edit';
 
   @override
@@ -6853,6 +6889,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resourceManagementDescription => 'Description';
+
+  @override
+  String get resourceManagementMeetingCapacity => 'Verified meeting-room seats';
+
+  @override
+  String get resourceManagementMeetingCapacityHint =>
+      'Leave blank for equipment or an unverified room.';
+
+  @override
+  String get resourceManagementMeetingCapacityInvalid =>
+      'Enter a positive whole number of seats.';
 
   @override
   String get resourceManagementArea => 'Area';

@@ -2304,3 +2304,15 @@ msgstr ""
 
 msgid "Only you can see this draft. Edit and publish it separately."
 msgstr ""
+
+msgid "Find verified rooms for a meeting"
+msgstr ""
+
+msgid "This room is not available for a meeting of this size."
+msgstr ""
+
+msgid "Choose another verified room from the meeting options."
+msgstr ""
+
+msgid "Choose a meeting slot, then confirm to book it."
+msgstr ""

@@ -6414,6 +6414,42 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantOpenListing => 'Открыть объявление';
 
   @override
+  String assistantMeetingGroupSize(int size) {
+    return 'Размер группы: $size';
+  }
+
+  @override
+  String assistantMeetingEnds(String end, String zone) {
+    return 'Окончание: $end ($zone)';
+  }
+
+  @override
+  String get assistantMeetingInvitation => 'Приглашение на встречу';
+
+  @override
+  String get assistantMeetingInvitationDraft => 'Черновик приглашения';
+
+  @override
+  String get assistantMeetingInvitationCopy => 'Скопировать приглашение';
+
+  @override
+  String get assistantMeetingInvitationCopied => 'Приглашение скопировано';
+
+  @override
+  String get assistantMeetingInvitationCopyFailed =>
+      'Не удалось скопировать приглашение';
+
+  @override
+  String assistantMeetingInvitationText(
+    String room,
+    String start,
+    String end,
+    String url,
+  ) {
+    return 'Приглашаю на встречу: $room.\nС $start до $end.\nРасписание комнаты для участников Кампуса: $url';
+  }
+
+  @override
   String get assistantActionEdit => 'Изменить';
 
   @override
@@ -6855,6 +6891,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resourceManagementDescription => 'Описание';
+
+  @override
+  String get resourceManagementMeetingCapacity =>
+      'Подтверждённое число мест в переговорной';
+
+  @override
+  String get resourceManagementMeetingCapacityHint =>
+      'Оставьте пустым для оборудования или непроверенной комнаты.';
+
+  @override
+  String get resourceManagementMeetingCapacityInvalid =>
+      'Введите целое положительное число мест.';
 
   @override
   String get resourceManagementArea => 'Область';

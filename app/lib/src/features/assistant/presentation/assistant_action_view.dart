@@ -8,9 +8,11 @@ import '../../../core/api/api_client.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/time/city_time.dart';
 import '../../listings/presentation/components/food_time_left.dart';
 import '../data/assistant_api.dart';
 import 'assistant_gallery_view.dart';
+import 'assistant_meeting_invitation.dart';
 import 'assistant_photo_view.dart';
 import 'assistant_publication_view.dart';
 
@@ -140,6 +142,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
             if (data.foodExpiresAt case final deadline?) FoodTimeLeft(deadline),
             if (data.slotCount case final count?)
               Text(l10n.bookingSlotCount(count)),
+            if (data.meetingSize case final size?)
+              Text(l10n.assistantMeetingGroupSize(size)),
             if (data.units case final units?)
               Text(l10n.assistantActionUnits(units)),
             if (data.joinQueue case final joinQueue?)
@@ -150,6 +154,11 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               ),
             if ((data.startsAt, data.timezone) case (final start?, final zone?))
               Text(l10n.assistantActionStart(start, zone)),
+            if ((data.meetingEndsAt, data.timezone) case (
+              final end?,
+              final zone?,
+            ))
+              Text(l10n.assistantMeetingEnds(end, zone)),
             if (data.interactionId case final interaction?)
               SelectableText(l10n.assistantActionInteraction(interaction)),
             if (data.text case final draftText? when listingPreview == null)
@@ -188,6 +197,11 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                     context.push('/chats/${Uri.encodeComponent(chatId)}'),
                 child: Text(l10n.assistantActionOpenChat),
               ),
+            if ((state, card.meetingInvitation) case (
+              ActionState.executed,
+              final invitation?,
+            ))
+              AssistantMeetingInvitationButton(invitation),
             if (state == ActionState.proposed)
               Wrap(
                 spacing: CampusSpace.xs,
@@ -212,7 +226,9 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                         _ => l10n.assistantActionConfirm,
                       }),
                     ),
-                  if (!galleryAction && !privateDraft)
+                  if (!galleryAction &&
+                      !privateDraft &&
+                      data.meetingSize == null)
                     TextButton(
                       onPressed: widget.onEdit,
                       child: Text(l10n.assistantActionEdit),
@@ -268,16 +284,37 @@ class _ListingEditDiff extends StatelessWidget {
 }
 
 class AssistantNoticeView extends StatelessWidget {
-  const AssistantNoticeView({required this.notice, this.onChoice, super.key});
+  const AssistantNoticeView({
+    required this.notice,
+    this.onChoice,
+    this.onMeetingChoice,
+    this.showMeetingChoices = true,
+    super.key,
+  });
 
   final ActionNotice notice;
   final ValueChanged<AssistantOption>? onChoice;
+  final ValueChanged<AssistantMeetingChoice>? onMeetingChoice;
+  final bool showMeetingChoices;
+
+  String _meetingLabel(AppLocalizations l, AssistantMeetingChoice choice) {
+    String wallTime(DateTime at) => formatCityTime(
+      at,
+      timezone: choice.timezone,
+      city: choice.timezone,
+      l10n: l,
+      includeDate: true,
+      alwaysShowZone: true,
+    );
+    return '${choice.resourceName} · ${l.bookingTimeRange(wallTime(choice.startsAt), wallTime(choice.endsAt))}';
+  }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(notice.text),
+      if (showMeetingChoices || notice.meetingChoices == null)
+        Text(notice.text),
       if (notice.path case final path?)
         TextButton(
           onPressed: () => context.push(path),
@@ -288,6 +325,17 @@ class AssistantNoticeView extends StatelessWidget {
           onPressed: onChoice == null ? null : () => onChoice!(option),
           child: Text(option.title),
         ),
+      if (showMeetingChoices)
+        for (final choice
+            in notice.meetingChoices ?? const <AssistantMeetingChoice>[])
+          OutlinedButton(
+            onPressed:
+                onMeetingChoice == null ||
+                    !choice.expiresAt.isAfter(DateTime.now())
+                ? null
+                : () => onMeetingChoice!(choice),
+            child: Text(_meetingLabel(context.l10n, choice)),
+          ),
     ],
   );
 }

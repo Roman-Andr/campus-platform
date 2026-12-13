@@ -31,6 +31,7 @@ const resource = {
   'id': resourceId,
   'name_en': 'Meeting room',
   'name_ru': 'Переговорная',
+  'meeting_capacity': 5,
   'active': true,
   'version': 1,
 };
@@ -131,9 +132,11 @@ void main() {
       }
       if (writes == 2) {
         expect(body['consecutive_limit'], 1);
+        expect(body['meeting_capacity'], 0);
         saved = {
           ...resource,
           'version': 2,
+          'meeting_capacity': null,
           'pending_change': {
             'effective_at': '2026-12-18T07:00:00Z',
             'settings': {...settings, 'consecutive_limit': 1},
@@ -143,6 +146,7 @@ void main() {
         expect(request.queryParameters, {'version': 2, 'defer': false});
         expect(body['active'], isFalse);
         expect(body['consecutive_limit'], 2);
+        expect(body.containsKey('meeting_capacity'), isFalse);
         saved = {...resource, 'active': false, 'version': 3};
       }
       handler.resolve(Response(requestOptions: request, data: saved));
@@ -152,6 +156,12 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Server limit error'), findsOneWidget);
+    final seats = find.widgetWithText(
+      TextFormField,
+      'Verified meeting-room seats',
+    );
+    expect(tester.widget<TextFormField>(seats).initialValue, '5');
+    await tester.enterText(seats, '');
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Consecutive slots per person'),
