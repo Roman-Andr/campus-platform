@@ -1004,6 +1004,7 @@
 
 - [AssistantScreen](../../../app/lib/src/features/assistant/presentation/assistant_screen.dart)
 - [TemporaryAssistantScreen](../../../app/lib/src/features/assistant/presentation/assistant_temporary.dart)
+- [AssistantBookmarksScreen](../../../app/lib/src/features/assistant/presentation/assistant_bookmarks.dart)
 
 **Задачи.** #113, #792.
 

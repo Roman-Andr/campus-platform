@@ -34,6 +34,7 @@ import '../data/assistant_pins_api.dart';
 import '../data/assistant_quotes_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
+import 'assistant_bookmarks.dart';
 import 'assistant_consent.dart';
 import 'assistant_context.dart';
 import 'assistant_conversations.dart';
@@ -46,10 +47,18 @@ import 'assistant_photo_view.dart';
 import 'assistant_quote.dart';
 import 'assistant_read_aloud.dart';
 
+typedef AssistantHistoryOrigin = ({String turnId, AssistantMessagePart part});
+
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({this.conversationId, this.initialContext, super.key});
+  const AssistantScreen({
+    this.conversationId,
+    this.initialContext,
+    this.initialOrigin,
+    super.key,
+  });
 
   final String? conversationId;
+  final AssistantHistoryOrigin? initialOrigin;
 
   final AssistantContextTarget? initialContext;
 
@@ -89,7 +98,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Route<dynamic>? _privateDraftRoute;
   String? _cursor;
   AssistantPins? _pins;
-  AssistantPin? _anchor;
+  AssistantHistoryOrigin? _anchor;
   String? _activeConversation;
   String? _conversationTitle;
   String? _prompt;
@@ -99,6 +108,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   bool _generationAllowsEdit = false;
   int? _limit;
   bool _busy = false;
+  bool _savedOriginUnavailable = false;
   bool _consentRequired = false;
   Object? _error;
 
@@ -106,7 +116,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void initState() {
     super.initState();
     _selectedContext = widget.initialContext;
-    unawaited(_load());
+    unawaited(_load(anchor: widget.initialOrigin));
   }
 
   @override
@@ -167,9 +177,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _start() => setState(() {
     _busy = true;
     _error = null;
+    _savedOriginUnavailable = false;
   });
 
-  Future<void> _load({String? cursor, AssistantPin? anchor}) async {
+  Future<void> _load({String? cursor, AssistantHistoryOrigin? anchor}) async {
     if (_busy) return;
     final session = _cancel;
     final owner = ref.read(authStorageProvider).current?.sessionIdentity;
@@ -178,7 +189,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final page = anchor != null
           ? await ref
                 .read(assistantPinsApiProvider)
-                .jump(anchor, session, conversationId: widget.conversationId)
+                .jump(
+                  anchor.turnId,
+                  session,
+                  conversationId: widget.conversationId,
+                )
           : await ref
                 .read(assistantApiProvider)
                 .history(
@@ -233,6 +248,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final failure = ApiFailure.from(error);
       setState(() {
         _error = error;
+        _savedOriginUnavailable =
+            anchor != null &&
+            anchor == widget.initialOrigin &&
+            failure is ProblemFailure &&
+            failure.status == 404;
         if (anchor != null &&
             failure is ProblemFailure &&
             failure.status == 404) {
@@ -530,7 +550,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return PopupMenuButton<AssistantPin>(
       enabled: enabled,
       tooltip: l10n.assistantPinnedMessages,
-      onSelected: (pin) => _load(anchor: pin),
+      onSelected: (pin) => _load(anchor: (turnId: pin.turnId, part: pin.part)),
       itemBuilder: (context) => [
         for (final pin in pins.items)
           PopupMenuItem(
@@ -1592,6 +1612,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final l10n = context.l10n;
     final error = _error;
     final online = ref.watch(networkStatusProvider);
+    final bookmarkOwner = assistantBookmarkOwner(ref);
     final shared = ref.watch(assistantSharedDraftProvider);
     final documentOwner = _shareOwner(
       ref.watch(authStatusProvider).asData?.value,
@@ -1671,6 +1692,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     _busy ||
                     _pickingPhotos ||
                     _editingPhoto ||
+                    _choosingDraftAttachment ||
+                    bookmarkOwner == null
+                ? null
+                : () => context.push(
+                    AppRoutes.assistantSaved,
+                    extra: bookmarkOwner,
+                  ),
+            icon: const Icon(Icons.bookmarks_outlined),
+            tooltip: l10n.assistantBookmarks,
+          ),
+          IconButton(
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
                     _choosingDraftAttachment
                 ? null
                 : _chooseConversation,
@@ -1718,10 +1755,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
             if (error != null)
               InlineNotice(
-                message: _failureMessage(l10n, error),
+                message: _savedOriginUnavailable
+                    ? l10n.assistantBookmarkUnavailable
+                    : _failureMessage(l10n, error),
                 tone: NoticeTone.error,
                 action: online && _limit == null
-                    ? TextButton(onPressed: _load, child: Text(l10n.errorRetry))
+                    ? TextButton(
+                        onPressed: _savedOriginUnavailable
+                            ? _load
+                            : () => _load(anchor: widget.initialOrigin),
+                        child: Text(
+                          _savedOriginUnavailable
+                              ? l10n.assistantBookmarkLatest
+                              : l10n.errorRetry,
+                        ),
+                      )
                     : null,
               ),
             Expanded(
@@ -1763,6 +1811,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 exchange.id,
                                 AssistantMessagePart.answer,
                                 online && !_busy,
+                              ),
+                        promptBookmark:
+                            exchange.prompt.trim().isEmpty &&
+                                (exchange.photoIds?.isEmpty ?? true)
+                            ? null
+                            : AssistantBookmarkButton(
+                                turnId: exchange.id,
+                                part: AssistantBookmarkPart.prompt,
+                                enabled: online && !_busy,
+                              ),
+                        answerBookmark:
+                            exchange.prompt.trim().isEmpty ||
+                                exchange.answer.trim().isEmpty
+                            ? null
+                            : AssistantBookmarkButton(
+                                turnId: exchange.id,
+                                part: AssistantBookmarkPart.answer,
+                                enabled: online && !_busy,
                               ),
                         selectedPart: _anchor?.turnId == exchange.id
                             ? _anchor?.part
@@ -2112,6 +2178,8 @@ class _ExchangeView extends StatelessWidget {
     this.details = const [],
     this.promptPin,
     this.answerPin,
+    this.promptBookmark,
+    this.answerBookmark,
     this.selectedPart,
     this.selectedPartKey,
   });
@@ -2127,6 +2195,8 @@ class _ExchangeView extends StatelessWidget {
   final List<Widget> details;
   final Widget? promptPin;
   final Widget? answerPin;
+  final Widget? promptBookmark;
+  final Widget? answerBookmark;
   final AssistantMessagePart? selectedPart;
   final Key? selectedPartKey;
 
@@ -2135,6 +2205,7 @@ class _ExchangeView extends StatelessWidget {
     String title,
     AssistantMessagePart part,
     Widget? pin,
+    Widget? bookmark,
   ) {
     final theme = Theme.of(context);
     return ColoredBox(
@@ -2149,6 +2220,7 @@ class _ExchangeView extends StatelessWidget {
         children: [
           Text(title, style: theme.textTheme.labelLarge),
           ?pin,
+          ?bookmark,
         ],
       ),
     );
@@ -2167,6 +2239,7 @@ class _ExchangeView extends StatelessWidget {
             l10n.assistantYou,
             AssistantMessagePart.prompt,
             promptPin,
+            promptBookmark,
           ),
           if (prompt.isNotEmpty)
             SelectableText(prompt, textAlign: TextAlign.end),
@@ -2186,13 +2259,15 @@ class _ExchangeView extends StatelessWidget {
               readCalls.isNotEmpty ||
               listingIds.isNotEmpty ||
               details.isNotEmpty ||
-              answerPin != null) ...[
+              answerPin != null ||
+              answerBookmark != null) ...[
             const SizedBox(height: CampusSpace.md),
             _label(
               context,
               l10n.assistantTitle,
               AssistantMessagePart.answer,
               answerPin,
+              answerBookmark,
             ),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) ...[
