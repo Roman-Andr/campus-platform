@@ -35,6 +35,7 @@ from tests.test_assistant import (
 from tests.test_assistant_photos import photo_message, storage_config, upload
 from tests.test_listings import auth, borrower, owner, places, publish
 from tests.test_listings_help import help_request
+from tests.test_listings_skills import publish_skill
 from tests.test_profile import Account
 
 __all__ = ["auth", "borrower", "owner", "places"]
@@ -91,13 +92,19 @@ async def work(account: Account, action: str, attempt: int = 1) -> None:
     await account.auth.db.commit()
 
 
-@pytest.mark.parametrize("kind", ["giveaway", "help"])
+@pytest.mark.parametrize("kind", ["giveaway", "help", "skill"])
 async def test_confirmed_photo_copy_retries_and_survives_chat_clear(  # noqa: PLR0915 - end-to-end authorization, retry, and retention
     owner: Account, borrower: Account, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
     auth = owner.auth
     storage_config(auth)
-    listing = await help_request(owner) if kind == "help" else await publish(owner)
+    if kind == "skill":
+        listing = await publish_skill(owner)
+        assert listing["expires_at"] is None
+    elif kind == "help":
+        listing = await help_request(owner)
+    else:
+        listing = await publish(owner)
     photo = await upload(owner)
     exchange = await propose(owner, listing["id"], [photo], monkeypatch)
     [card] = exchange["actions"]
