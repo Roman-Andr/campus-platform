@@ -95,6 +95,7 @@ class AssistantConversation(Entity):
     is_default: Mapped[bool]
     create_key: Mapped[UUID | None]
     deleted_at: Mapped[datetime | None]
+    branch_key_digest: Mapped[str | None] = mapped_column(String(64))
 
 
 class AssistantTurn(Entity):
@@ -137,6 +138,9 @@ class AssistantTurn(Entity):
     answer_pinned_at: Mapped[datetime | None]
     tokens: Mapped[int | None] = mapped_column(BigInteger)
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
+    reused_photo_ids: Mapped[list[UUID]] = mapped_column(
+        ARRAY(Uuid), server_default="{}"
+    )
     listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     read_calls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 

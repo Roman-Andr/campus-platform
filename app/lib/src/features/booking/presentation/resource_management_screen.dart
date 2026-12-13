@@ -171,6 +171,7 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
       'name_ru': resource?.nameRu ?? '',
       'name_en': resource?.nameEn ?? '',
       'description': resource?.description ?? '',
+      'meeting_capacity': resource?.meetingCapacity?.toString() ?? '',
       'slot_minutes':
           (pending?.slotMinutes ?? resource?.slotMinutes)?.toString() ?? '',
       'consecutive_limit':
@@ -211,6 +212,7 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
         nameRu: resource.nameRu,
         nameEn: resource.nameEn,
         description: resource.description,
+        meetingCapacity: resource.meetingCapacity,
         hours: resource.hours,
         slotMinutes: resource.slotMinutes,
         consecutiveLimit: resource.consecutiveLimit,
@@ -235,6 +237,7 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
         nameRu: _fields['name_ru']!.trim(),
         nameEn: _fields['name_en']!.trim(),
         description: _fields['description']!.trim(),
+        meetingCapacity: int.tryParse(_fields['meeting_capacity']!.trim()) ?? 0,
         slotMinutes: int.parse(_fields['slot_minutes']!),
         consecutiveLimit: int.parse(_fields['consecutive_limit']!),
         dailyLimit: int.parse(_fields['daily_limit']!),
@@ -316,13 +319,20 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
 
   Widget _field(String name, String label, {bool number = false}) {
     final l10n = context.l10n;
-    final optional = name == 'description';
+    final description = name == 'description';
+    final capacity = name == 'meeting_capacity';
     return TextFormField(
       initialValue: _fields[name],
-      decoration: InputDecoration(labelText: label, errorText: _errors[name]),
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: capacity
+            ? l10n.resourceManagementMeetingCapacityHint
+            : null,
+        errorText: _errors[name],
+      ),
       enabled: !_saving,
       keyboardType: number ? TextInputType.number : TextInputType.text,
-      maxLines: optional ? 3 : 1,
+      maxLines: description ? 3 : 1,
       onChanged: (value) => setState(() {
         _fields[name] = value;
         _errors.remove(name);
@@ -332,11 +342,17 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
         if (name == 'daily_limit') _errors.remove('consecutive_limit');
       }),
       validator: (value) {
-        if (optional) return null;
+        if (description || (capacity && (value ?? '').trim().isEmpty)) {
+          return null;
+        }
         if (value == null || value.trim().isEmpty) {
           return l10n.resourceManagementRequired;
         }
-        if (number && int.tryParse(value) == null) {
+        final parsed = int.tryParse(value.trim());
+        if (capacity && (parsed == null || parsed < 1 || parsed > 0x7fffffff)) {
+          return l10n.resourceManagementMeetingCapacityInvalid;
+        }
+        if (number && parsed == null) {
           return l10n.resourceManagementInteger;
         }
         return null;
@@ -413,6 +429,11 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
               _field('name_ru', l10n.resourceManagementNameRu),
               _field('name_en', l10n.resourceManagementNameEn),
               _field('description', l10n.resourceManagementDescription),
+              _field(
+                'meeting_capacity',
+                l10n.resourceManagementMeetingCapacity,
+                number: true,
+              ),
               DropdownButtonFormField<ManagedArea>(
                 isExpanded: true,
                 initialValue: _area,

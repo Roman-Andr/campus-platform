@@ -767,3 +767,56 @@ async def test_assistant_refuses_stale_resource_cancellation(
     assert (await row_for(borrower, resource, start))["available"] is (
         change == "manual-cancel"
     )
+
+
+async def test_verified_meeting_capacity_is_optional_and_manager_owned(
+    owner: Account,
+    borrower: Account,
+    places: Places,
+    resource: str,
+    start: datetime,
+) -> None:
+    original = await call(borrower, "GET", resource)
+    assert original.status_code == 200
+    assert "meeting_capacity" not in original.json()
+
+    denied = await call(borrower, "PUT", resource, settings(places, meeting_capacity=8))
+    assert denied.status_code == 403
+    for invalid in (-1, 2**31, True, "8"):
+        rejected = await call(
+            owner, "PUT", resource, settings(places, meeting_capacity=invalid)
+        )
+        assert rejected.status_code == 422, rejected.text
+
+    managed = await call(owner, "PUT", resource, settings(places, meeting_capacity=8))
+    assert managed.status_code == 200
+    assert managed.json()["meeting_capacity"] == 8
+    snapshot = await call(borrower, "GET", resource)
+    assert snapshot.json()["meeting_capacity"] == 8
+
+    stale_client = await call(owner, "PUT", resource, settings(places))
+    assert stale_client.status_code == 200
+    assert stale_client.json()["meeting_capacity"] == 8
+    assert stale_client.json()["version"] == managed.json()["version"]
+
+    # Removing eligibility is not a schedule change and does not erase bookings
+    # or prevent ordinary use of the resource.
+    assert (await book(borrower, resource, start)).status_code == 201
+    cleared = await call(
+        owner, "PUT", resource, settings(places, meeting_capacity=None)
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["meeting_capacity"] is None
+    assert (await row_for(borrower, resource, start))["booked_by_me"]
+    assert (
+        await book(borrower, resource, start + timedelta(minutes=30))
+    ).status_code == 201
+
+    configured = await call(
+        owner, "PUT", resource, settings(places, meeting_capacity=4)
+    )
+    assert configured.json()["meeting_capacity"] == 4
+    zero_clear = await call(
+        owner, "PUT", resource, settings(places, meeting_capacity=0)
+    )
+    assert zero_clear.json()["meeting_capacity"] is None

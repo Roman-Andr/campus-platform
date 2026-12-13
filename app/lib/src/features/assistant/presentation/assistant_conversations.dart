@@ -15,9 +15,10 @@ import '../data/assistant_conversation_api.dart';
 typedef AssistantConversationChoice = ({String? id, bool deleted});
 
 class AssistantConversations extends ConsumerStatefulWidget {
-  const AssistantConversations({this.currentId, super.key});
+  const AssistantConversations({this.currentId, this.deleteCurrent, super.key});
 
   final String? currentId;
+  final Future<void> Function(String id, String key)? deleteCurrent;
 
   @override
   ConsumerState<AssistantConversations> createState() =>
@@ -140,9 +141,14 @@ class _AssistantConversationsState
     if (!mounted || confirmed != true) return;
     final intent = 'delete:${row.id}';
     await _run(() async {
-      await _api.delete(row.id, _keys.of(intent), _cancel);
+      final deleteCurrent = widget.deleteCurrent;
+      if (row.id == widget.currentId && deleteCurrent != null) {
+        await deleteCurrent(row.id, _keys.of(intent));
+      } else {
+        await _api.delete(row.id, _keys.of(intent), _cancel);
+      }
       _keys.done(intent);
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       if (row.id == widget.currentId) {
         Navigator.of(context)
             .pop<AssistantConversationChoice>((id: null, deleted: true));

@@ -109,13 +109,20 @@ def _docx_parts(data: bytes, limits: Limits) -> Iterator[str]:
             yield item.text
 
 
-def _checked(parts: Iterable[str], max_chars: int) -> Iterator[str]:
+def _checked(
+    parts: Iterable[str], max_chars: int, *, pages: bool = False
+) -> Iterator[str]:
     remaining = max_chars
     for part in parts:
         text = part.strip()
         if any(not char.isprintable() and not char.isspace() for char in text):
             raise RejectedDocumentError
-        remaining -= len(text) + 1
+        # PDF keeps a slot per page. TXT and DOCX join only non-empty parts.
+        if not pages and not text:
+            continue
+        if pages or remaining < max_chars:
+            remaining -= 1
+        remaining -= len(text)
         if remaining < 0:
             raise RejectedDocumentError
         yield text
@@ -128,7 +135,7 @@ def preview_sections(
         raise RejectedDocumentError
     if file_format == _PDF:
         # Preserve true PDF page numbers even when a page contains no text.
-        texts = _checked(_pdf_parts(data, limits), limits.chars)
+        texts = _checked(_pdf_parts(data, limits), limits.chars, pages=True)
         sections: list[dict[str, int | str]] = [
             {"page": page, "text": text} for page, text in enumerate(texts, 1)
         ]
@@ -139,7 +146,7 @@ def preview_sections(
             else data.decode("utf-8-sig").splitlines()
         )
         texts = _checked(parts, limits.chars)
-        sections = [{"text": "\n".join(text for text in texts if text)}]
+        sections = [{"text": "\n".join(texts)}]
     else:
         raise RejectedDocumentError
     if not any(section["text"] for section in sections):

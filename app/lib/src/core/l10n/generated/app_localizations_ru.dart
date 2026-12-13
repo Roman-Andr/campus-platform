@@ -1098,6 +1098,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingCancel => 'Отменить объявление';
 
   @override
+  String get helpDraftDiscard => 'Удалить закрытый черновик';
+
+  @override
+  String get helpDraftDiscardTitle => 'Удалить закрытый черновик?';
+
+  @override
+  String get helpDraftDiscardBody =>
+      'Черновик и его фотографии будут удалены. Объявление не будет опубликовано.';
+
+  @override
   String get listingCancelTitle => 'Отменить объявление?';
 
   @override
@@ -6234,6 +6244,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantBookmarksEarlier => 'Более ранние закладки';
 
   @override
+  String get assistantBranch => 'Создать ветку отсюда';
+
+  @override
+  String get assistantBranchHelp =>
+      'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. Ассистент не получит нового запроса.';
+
+  @override
+  String get assistantBranchTitle => 'Название нового чата (необязательно)';
+
+  @override
+  String get assistantBranchCreate => 'Создать ветку';
+
+  @override
+  String get assistantSavedPhotos => 'Фото в этом диалоге';
+
+  @override
+  String get assistantAttachmentsEmpty =>
+      'В этом диалоге нет сохранённых фото.';
+
+  @override
+  String get assistantAttachmentReuse => 'Прикрепить к черновику';
+
+  @override
+  String get assistantAttachmentUnavailable =>
+      'Сохранённое фото больше недоступно. Удалите его и попробуйте снова.';
+
+  @override
   String get assistantBookmarkLatest => 'К последним сообщениям';
 
   @override
@@ -6341,6 +6378,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantTemporaryEnd => 'Завершить временный чат';
 
   @override
+  String get assistantTemporaryRetryWarning =>
+      'При повторной отправке квота может списаться ещё раз. Это будет новый запрос.';
+
+  @override
   String get assistantTemporaryNotice =>
       'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.';
 
@@ -6375,6 +6416,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantOpenListing => 'Открыть объявление';
+
+  @override
+  String assistantMeetingGroupSize(int size) {
+    return 'Размер группы: $size';
+  }
+
+  @override
+  String assistantMeetingEnds(String end, String zone) {
+    return 'Окончание: $end ($zone)';
+  }
+
+  @override
+  String get assistantMeetingInvitation => 'Приглашение на встречу';
+
+  @override
+  String get assistantMeetingInvitationDraft => 'Черновик приглашения';
+
+  @override
+  String get assistantMeetingInvitationCopy => 'Скопировать приглашение';
+
+  @override
+  String get assistantMeetingInvitationCopied => 'Приглашение скопировано';
+
+  @override
+  String get assistantMeetingInvitationCopyFailed =>
+      'Не удалось скопировать приглашение';
+
+  @override
+  String assistantMeetingInvitationText(
+    String room,
+    String start,
+    String end,
+    String url,
+  ) {
+    return 'Приглашаю на встречу: $room.\nС $start до $end.\nРасписание комнаты для участников Кампуса: $url';
+  }
 
   @override
   String get assistantActionEdit => 'Изменить';
@@ -6818,6 +6895,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resourceManagementDescription => 'Описание';
+
+  @override
+  String get resourceManagementMeetingCapacity =>
+      'Подтверждённое число мест в переговорной';
+
+  @override
+  String get resourceManagementMeetingCapacityHint =>
+      'Оставьте пустым для оборудования или непроверенной комнаты.';
+
+  @override
+  String get resourceManagementMeetingCapacityInvalid =>
+      'Введите целое положительное число мест.';
 
   @override
   String get resourceManagementArea => 'Область';

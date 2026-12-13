@@ -196,6 +196,7 @@ class Settings(BaseSettings):
     assistant_action_limit: int = Field(default=3, gt=0)
     assistant_clarification_limit: int = Field(default=3, gt=0)
     assistant_read_calls: int = Field(default=4, gt=0)
+    assistant_meeting_room_scan_limit: int = Field(default=32, ge=1, le=100)
     assistant_read_result_bytes: int = Field(default=4096, ge=128)
     assistant_guard_phrases: PhraseRules = Field(
         default_factory=DEFAULT_PHRASE_RULES.copy,

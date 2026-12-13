@@ -1944,6 +1944,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/resources/meeting-options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Find Meeting Options
+     * @description Find up to three available, verified rooms at the user's campus.
+     */
+    get: operations['find_meeting_options'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/resources/{resource_id}': {
     parameters: {
       query?: never;
@@ -2892,6 +2912,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/listings/{listing_id}/publish-help-draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish Help Draft
+     * @description Publish an owned private Help draft with its explicit relevance deadline.
+     */
+    post: operations['publish_help_draft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings/lost-and-found': {
     parameters: {
       query?: never;
@@ -3193,6 +3233,26 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{listing_id}/help-draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Discard Private Help Draft
+     * @description Discard an owned Help draft without changing a published listing.
+     */
+    delete: operations['discard_private_help_draft'];
     options?: never;
     head?: never;
     patch?: never;
@@ -6273,6 +6333,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/conversations/{conversation_id}/branches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Branch Assistant Conversation
+     * @description Copy the retained text through a selected completed exchange.
+     */
+    post: operations['branch_assistant_conversation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/assistant/pins/{turn_id}/{part}': {
     parameters: {
       query?: never;
@@ -6462,6 +6542,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/photos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Assistant Photos
+     * @description Page through the photos retained in the selected owned conversation.
+     */
+    get: operations['list_assistant_photos'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/assistant/photos/{photo_id}': {
     parameters: {
       query?: never;
@@ -6556,6 +6656,46 @@ export interface paths {
      * @description Confirm the sealed photo for one new private Giveaway draft.
      */
     post: operations['confirm_assistant_photo_draft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/me/assistant/actions/{action_id}/confirm-help-photo-draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm Assistant Help Photo Draft
+     * @description Confirm the sealed photo for one new private Help draft.
+     */
+    post: operations['confirm_assistant_help_photo_draft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/me/assistant/messages/{turn_id}/meeting-options/{choice_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Select Assistant Meeting Option
+     * @description Select one offered room and time; this does not book it.
+     */
+    post: operations['select_assistant_meeting_option'];
     delete?: never;
     options?: never;
     head?: never;
@@ -6737,6 +6877,10 @@ export interface components {
       path?: string | null;
       /** Options */
       options?: components['schemas']['AssistantOption'][];
+      /** Document Excluded */
+      document_excluded?: boolean;
+      /** Meeting Choices */
+      meeting_choices?: components['schemas']['AssistantMeetingChoice'][];
     };
     /**
      * ActionState
@@ -7736,6 +7880,8 @@ export interface components {
       failure_text?: string | null;
       /** Listing Preview */
       listing_preview?: components['schemas']['AssistantListingPreview'];
+      /** Meeting Invitation */
+      meeting_invitation?: components['schemas']['AssistantMeetingInvitation'];
     };
     /** AssistantActionParameters */
     AssistantActionParameters: {
@@ -7757,10 +7903,16 @@ export interface components {
       interaction_id?: string | null;
       /** Photo Id */
       photo_id?: string | null;
+      /** Listing Version */
+      listing_version?: number;
       /** Gallery */
       gallery?: components['schemas']['AssistantGalleryPreview'];
       /** Listing Edit */
       listing_edit?: components['schemas']['AssistantListingEditPreview'];
+      /** Meeting Size */
+      meeting_size?: number | null;
+      /** Meeting Ends At */
+      meeting_ends_at?: string | null;
     };
     /** AssistantBookmarkLabel */
     AssistantBookmarkLabel: {
@@ -7799,6 +7951,16 @@ export interface components {
      * @enum {string}
      */
     AssistantBookmarkPart: 'prompt' | 'answer';
+    /** AssistantBranchRequest */
+    AssistantBranchRequest: {
+      /**
+       * Turn Id
+       * Format: uuid
+       */
+      turn_id: string;
+      /** Title */
+      title?: string | null;
+    };
     /**
      * AssistantContextKind
      * @enum {string}
@@ -7943,6 +8105,8 @@ export interface components {
       text: string;
       /** Photo Ids */
       photo_ids?: string[];
+      /** Reused Photo Ids */
+      reused_photo_ids?: string[];
       /** Context */
       context?: components['schemas']['AssistantContextRef'];
       /** Document Excerpt */
@@ -7996,6 +8160,73 @@ export interface components {
       title: string;
       /** Description */
       description: string;
+    };
+    /** AssistantMeetingChoice */
+    AssistantMeetingChoice: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Resource Id
+       * Format: uuid
+       */
+      resource_id: string;
+      /** Resource Name */
+      resource_name: string;
+      /** Timezone */
+      timezone: string;
+      /** Meeting Capacity */
+      meeting_capacity: number;
+      /** Group Size */
+      group_size: number;
+      /** Resource Version */
+      resource_version: number;
+      /**
+       * Starts At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      ends_at: string;
+      /** Slot Count */
+      slot_count: number;
+      /**
+       * Expires At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      expires_at: string;
+    };
+    /** AssistantMeetingInvitation */
+    AssistantMeetingInvitation: {
+      /**
+       * Resource Id
+       * Format: uuid
+       */
+      resource_id: string;
+      /** Resource Name */
+      resource_name: string;
+      /** Timezone */
+      timezone: string;
+      /**
+       * Starts At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      ends_at: string;
     };
     /**
      * AssistantMessagePart
@@ -8091,6 +8322,20 @@ export interface components {
       version: 'v1';
       /** Fragments */
       fragments: components['schemas']['AssistantQuoteFragment'][];
+    };
+    /** AssistantRetainedPhoto */
+    AssistantRetainedPhoto: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Created At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      created_at: string;
     };
     /** AssistantTemporaryContext */
     AssistantTemporaryContext: {
@@ -8455,6 +8700,8 @@ export interface components {
        * @default 1
        */
       slot_count: number;
+      /** Meeting Size */
+      meeting_size?: number | null;
     };
     /** BookingOutput */
     BookingOutput: {
@@ -10815,6 +11062,46 @@ export interface components {
        */
       status: 'ok';
     };
+    /** HelpDraftPublicationInput */
+    HelpDraftPublicationInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** @default city */
+      visibility: components['schemas']['Visibility'];
+      /** @default students */
+      audience: components['schemas']['Audience'];
+      /** Category Id */
+      category_id?: string | null;
+      /**
+       * Points Duration Minutes
+       * @description Duration for paid help or lessons in minutes. Null means free.
+       */
+      points_duration_minutes?: number | null;
+      /**
+       * Actual Until
+       * Format: date-time
+       * @description When the request stops being relevant; not after its lifetime.
+       */
+      actual_until: string;
+      /**
+       * Help Location
+       * @description Optional location suggested by the author.
+       */
+      help_location?: string | null;
+      /** Version */
+      version: number;
+      /** Expected Area Id */
+      expected_area_id?: string | null;
+    };
     /**
      * HelpRequestInput
      * @description A help request stays relevant only until its author-set deadline.
@@ -11563,6 +11850,48 @@ export interface components {
     MeetingAcceptInput: {
       /** Version */
       version: number;
+    };
+    /** MeetingOption */
+    MeetingOption: {
+      /**
+       * Resource Id
+       * Format: uuid
+       */
+      resource_id: string;
+      /** Resource Name */
+      resource_name: string;
+      /** Timezone */
+      timezone: string;
+      /** Meeting Capacity */
+      meeting_capacity: number;
+      /** Group Size */
+      group_size: number;
+      /** Resource Version */
+      resource_version: number;
+      /**
+       * Starts At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      ends_at: string;
+      /** Slot Count */
+      slot_count: number;
+    };
+    /** MeetingOptions */
+    MeetingOptions: {
+      /** Items */
+      items: components['schemas']['MeetingOption'][];
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated: boolean;
     };
     /**
      * MeetingOutput
@@ -12517,6 +12846,16 @@ export interface components {
     Page_AssistantConversationOutput_: {
       /** Items */
       items: components['schemas']['AssistantConversationOutput'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AssistantRetainedPhoto] */
+    Page_AssistantRetainedPhoto_: {
+      /** Items */
+      items: components['schemas']['AssistantRetainedPhoto'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -13506,6 +13845,7 @@ export interface components {
         | 'block_self'
         | 'booking_already_cancelled'
         | 'booking_invalid_slot'
+        | 'booking_meeting_room_unavailable'
         | 'booking_offer_missing'
         | 'booking_queue_duplicate'
         | 'booking_queue_free'
@@ -14716,6 +15056,11 @@ export interface components {
       /** Description */
       description?: string | null;
       /**
+       * Meeting Capacity
+       * @description Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+       */
+      meeting_capacity?: number | null;
+      /**
        * Active
        * @default true
        */
@@ -14755,6 +15100,11 @@ export interface components {
       name_en: string;
       /** Description */
       description?: string | null;
+      /**
+       * Meeting Capacity
+       * @description Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+       */
+      meeting_capacity?: number | null;
       /**
        * Active
        * @default true
@@ -14819,6 +15169,11 @@ export interface components {
       consecutive_limit: number;
       /** Version */
       version: number;
+      /**
+       * Meeting Capacity
+       * @description Verified number of seats for a meeting room, if configured.
+       */
+      meeting_capacity?: number | null;
     };
     /** ReviewDay */
     ReviewDay: {
@@ -26761,6 +27116,94 @@ export interface operations {
       };
     };
   };
+  find_meeting_options: {
+    parameters: {
+      query: {
+        group_size: number;
+        /** @description Local campus date in YYYY-MM-DD, today, or tomorrow. */
+        day: string;
+        /** @description Earliest local start, minutes after midnight. */
+        after_minute?: number;
+        /** @description Latest local end, minutes after midnight. */
+        before_minute?: number;
+        duration_minutes?: number | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MeetingOptions'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   get_booking_resource: {
     parameters: {
       query?: never;
@@ -32149,6 +32592,120 @@ export interface operations {
       };
     };
   };
+  publish_help_draft: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        listing_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HelpDraftPublicationInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   publish_lost_and_found: {
     parameters: {
       query?: never;
@@ -33954,6 +34511,114 @@ export interface operations {
         content: {
           'application/json': components['schemas']['InteractionCancellationPreview'];
         };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  discard_private_help_draft: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        listing_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
       400: {
@@ -52590,6 +53255,111 @@ export interface operations {
       };
     };
   };
+  branch_assistant_conversation: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        conversation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantBranchRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantConversationOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   pin_assistant_message: {
     parameters: {
       query?: {
@@ -53820,9 +54590,105 @@ export interface operations {
       };
     };
   };
+  list_assistant_photos: {
+    parameters: {
+      query?: {
+        conversation_id?: string | null;
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_AssistantRetainedPhoto_'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   get_assistant_photo: {
     parameters: {
-      query?: never;
+      query?: {
+        conversation_id?: string | null;
+      };
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];
@@ -54191,6 +55057,215 @@ export interface operations {
         'application/json': components['schemas']['AttachmentApproval'];
       };
     };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantActionCard'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  confirm_assistant_help_photo_draft: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        action_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AttachmentApproval'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantActionCard'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  select_assistant_meeting_option: {
+    parameters: {
+      query?: {
+        conversation_id?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        turn_id: string;
+        choice_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {

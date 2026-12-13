@@ -1,8 +1,9 @@
 """Resource management, booking, and slot waitlist endpoints."""
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -30,11 +31,20 @@ from campus.core.web.problems import (
 from campus.core.web.routing import member_action_actor
 from campus.modules.booking import queue
 from campus.modules.booking.grid import (
+    MAX_MEETING_CAPACITY,
     MINUTES_PER_DAY,
     ResourceInput,
     ResourceSchedule,
     Slot,
     slots_for_day,
+)
+from campus.modules.booking.meeting import (
+    MEETING_OPTION_LIMIT,
+    MEETING_ROOM_UNAVAILABLE,
+    MeetingOption,
+    MeetingOptions,
+    MeetingSearch,
+    shared_room,
 )
 from campus.modules.booking.models import (
     ACTIVE_QUEUE,
@@ -47,14 +57,17 @@ from campus.modules.booking.models import (
 from campus.modules.booking.service import (
     BUSY,
     INVALID_SLOT,
+    LIMIT,
     add_booking,
     cancel_booking,
+    check_limits,
     occupied_slots,
     owned_bookings,
     permitted_areas,
     require_bookable,
     resource_and_zone,
     select_slots,
+    user_booked_slots,
 )
 from campus.modules.identity import (
     PermissionContext,
@@ -90,6 +103,11 @@ class ResourceSummary(BaseModel):
     timezone: str
     consecutive_limit: int
     version: int
+    meeting_capacity: int | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Verified number of seats for a meeting room, if configured.",
+    )
 
 
 class ResourceCatalog(BaseModel):
@@ -161,6 +179,18 @@ class SlotSelection(BaseModel):
 
 class BookSlots(SlotSelection):
     slot_count: Annotated[int, Field(gt=0, le=MINUTES_PER_DAY)] = 1
+    meeting_size: (
+        Annotated[
+            int,
+            Field(
+                strict=True,
+                ge=1,
+                le=MAX_MEETING_CAPACITY,
+                description="Book a shared campus meeting room for this many people.",
+            ),
+        ]
+        | None
+    ) = None
 
 
 class QueueReply(SlotSelection):
@@ -191,6 +221,7 @@ def summary(resource: Resource, zone: ZoneInfo, request: Request) -> ResourceSum
         timezone=zone.key,
         consecutive_limit=resource.consecutive_limit,
         version=resource.version,
+        meeting_capacity=resource.meeting_capacity,
     )
 
 
@@ -304,6 +335,110 @@ async def member_resource(
     resource, zone = await resource_and_zone(session, resource_id, lock=lock)
     await require_bookable(session, principal.user_id, resource)
     return resource, zone
+
+
+@router.get("/resources/meeting-options")
+async def find_meeting_options(
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    search: Annotated[MeetingSearch, Query()],
+) -> MeetingOptions:
+    """Find up to three available, verified rooms at the user's campus."""
+    access = await permitted_areas(session, principal.user_id)
+    user = await session.get(User, principal.user_id)
+    if user is None or user.city_id is None:
+        return MeetingOptions(items=[])
+    limit = request.app.state.settings.assistant_meeting_room_scan_limit
+    rooms = (
+        await session.execute(
+            select(Resource, City.timezone)
+            .join(City, City.id == Resource.city_id)
+            .where(
+                access,
+                Resource.active.is_(True),
+                Resource.city_id == user.city_id,
+                Resource.dormitory_id.is_(None),
+                Resource.faculty_id.is_(None),
+                Resource.meeting_capacity >= search.group_size,
+            )
+            .order_by(Resource.meeting_capacity, Resource.id)
+            .limit(limit + 1)
+        )
+    ).all()
+    now = clock.now()
+    candidates: list[MeetingOption] = []
+    for resource, timezone in rooms[:limit]:
+        zone = ZoneInfo(timezone)
+        try:
+            day = search.local_day(now, zone)
+        except OverflowError:
+            continue
+        if day < now.astimezone(zone).date():
+            continue
+        count = search.slot_count(resource)
+        if not 0 < count <= resource.consecutive_limit:
+            continue
+        grid = await resource_slot_grid(
+            request, session, principal, resource, zone, day
+        )
+        existing = await user_booked_slots(session, resource.id, principal.user_id)
+        suitable = []
+        for option, slots in meeting_candidates(grid, resource, search, zone, count):
+            try:
+                check_limits(resource, zone, slots, existing)
+            except ProblemError as exc:
+                if exc.problem_type is not LIMIT:
+                    raise
+                continue
+            suitable.append(option)
+            if len(suitable) == MEETING_OPTION_LIMIT:
+                break
+        candidates.extend(suitable)
+
+    candidates.sort(
+        key=lambda option: (
+            option.starts_at,
+            option.meeting_capacity,
+            option.resource_id,
+        )
+    )
+    return MeetingOptions(
+        items=candidates[:MEETING_OPTION_LIMIT], truncated=len(rooms) > limit
+    )
+
+
+def meeting_candidates(
+    grid: SlotGrid,
+    resource: Resource,
+    search: MeetingSearch,
+    zone: ZoneInfo,
+    count: int,
+) -> Iterable[tuple[MeetingOption, list[Slot]]]:
+    assert resource.meeting_capacity is not None  # noqa: S101 - SQL eligibility
+    for index, slot in enumerate(grid.slots):
+        available = grid.slots[index : index + count]
+        if len(available) != count or not all(item.available for item in available):
+            continue
+        selection = [Slot(item.starts_at, item.ends_at) for item in available]
+        if not all(
+            left.ends_at == right.starts_at for left, right in pairwise(selection)
+        ) or not search.within(selection, zone):
+            continue
+        yield (
+            MeetingOption(
+                resource_id=resource.id,
+                resource_name=grid.resource.name,
+                timezone=zone.key,
+                meeting_capacity=resource.meeting_capacity,
+                group_size=search.group_size,
+                resource_version=resource.version,
+                starts_at=slot.starts_at,
+                ends_at=selection[-1].ends_at,
+                slot_count=count,
+            ),
+            selection,
+        )
 
 
 @router.get("/resources/{resource_id}")
@@ -516,8 +651,10 @@ async def update_booking_resource(  # noqa: PLR0913, PLR0917 - request inputs
     validate_schedule(request, body)
     await validate_area(session, body)
     values = body.model_dump()
-    if "description" not in body.model_fields_set:
-        values.pop("description")
+    # Preserve optional metadata when older clients replace the schedule.
+    for field in ("description", "meeting_capacity"):
+        if field not in body.model_fields_set:
+            values.pop(field)
     changes = {
         key: value for key, value in values.items() if getattr(resource, key) != value
     }
@@ -601,6 +738,20 @@ async def get_resource_slots(  # noqa: PLR0913, PLR0917 - request inputs
 ) -> SlotGrid:
     """Read the local-day grid, optionally limiting it to free future slots."""
     resource, zone = await member_resource(session, resource_id, principal)
+    grid = await resource_slot_grid(request, session, principal, resource, zone, day)
+    if available_only:
+        grid.slots = [slot for slot in grid.slots if slot.available]
+    return grid
+
+
+async def resource_slot_grid(  # noqa: PLR0913, PLR0917 - slot query context
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    resource: Resource,
+    zone: ZoneInfo,
+    day: date | None,
+) -> SlotGrid:
     now = clock.now()
     day = day or now.astimezone(zone).date()
     try:
@@ -637,7 +788,7 @@ async def get_resource_slots(  # noqa: PLR0913, PLR0917 - request inputs
     return SlotGrid(
         resource=summary(resource, zone, request),
         day=day,
-        slots=[slot for slot in result if slot.available] if available_only else result,
+        slots=result,
     )
 
 
@@ -651,6 +802,10 @@ async def book_resource_slot(
 ) -> BookingOutput:
     """Atomically book one or more consecutive slots starting at an explicit instant."""
     resource, zone = await member_resource(session, resource_id, principal, lock=True)
+    if body.meeting_size is not None:
+        user = await session.get(User, principal.user_id)
+        if user is None or not shared_room(resource, user.city_id, body.meeting_size):
+            raise ProblemError(MEETING_ROOM_UNAVAILABLE)
     slots = select_slots(resource, zone, body.starts_at, body.slot_count)
     timing = queue.offer_timing(request.app.state.settings)
     for slot in slots:

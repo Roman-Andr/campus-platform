@@ -505,6 +505,15 @@ class _AssistantFixture implements AssistantApi {
   });
 
   @override
+  Future<AssistantActionCard> selectMeetingOption(
+    String turnId,
+    String choiceId,
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) async => throw UnimplementedError();
+
+  @override
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
@@ -525,6 +534,7 @@ class _AssistantFixture implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,

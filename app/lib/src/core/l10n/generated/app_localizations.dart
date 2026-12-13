@@ -2000,6 +2000,24 @@ abstract class AppLocalizations {
   /// **'Отменить объявление'**
   String get listingCancel;
 
+  /// No description provided for @helpDraftDiscard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить закрытый черновик'**
+  String get helpDraftDiscard;
+
+  /// No description provided for @helpDraftDiscardTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить закрытый черновик?'**
+  String get helpDraftDiscardTitle;
+
+  /// No description provided for @helpDraftDiscardBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик и его фотографии будут удалены. Объявление не будет опубликовано.'**
+  String get helpDraftDiscardBody;
+
   /// Title of the cancellation dialog.
   ///
   /// In ru, this message translates to:
@@ -10880,6 +10898,54 @@ abstract class AppLocalizations {
   /// **'Более ранние закладки'**
   String get assistantBookmarksEarlier;
 
+  /// No description provided for @assistantBranch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ветку отсюда'**
+  String get assistantBranch;
+
+  /// No description provided for @assistantBranchHelp.
+  ///
+  /// In ru, this message translates to:
+  /// **'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. Ассистент не получит нового запроса.'**
+  String get assistantBranchHelp;
+
+  /// No description provided for @assistantBranchTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название нового чата (необязательно)'**
+  String get assistantBranchTitle;
+
+  /// No description provided for @assistantBranchCreate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ветку'**
+  String get assistantBranchCreate;
+
+  /// No description provided for @assistantSavedPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото в этом диалоге'**
+  String get assistantSavedPhotos;
+
+  /// No description provided for @assistantAttachmentsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом диалоге нет сохранённых фото.'**
+  String get assistantAttachmentsEmpty;
+
+  /// No description provided for @assistantAttachmentReuse.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить к черновику'**
+  String get assistantAttachmentReuse;
+
+  /// No description provided for @assistantAttachmentUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранённое фото больше недоступно. Удалите его и попробуйте снова.'**
+  String get assistantAttachmentUnavailable;
+
   /// No description provided for @assistantBookmarkLatest.
   ///
   /// In ru, this message translates to:
@@ -11078,6 +11144,12 @@ abstract class AppLocalizations {
   /// **'Завершить временный чат'**
   String get assistantTemporaryEnd;
 
+  /// No description provided for @assistantTemporaryRetryWarning.
+  ///
+  /// In ru, this message translates to:
+  /// **'При повторной отправке квота может списаться ещё раз. Это будет новый запрос.'**
+  String get assistantTemporaryRetryWarning;
+
   /// No description provided for @assistantTemporaryNotice.
   ///
   /// In ru, this message translates to:
@@ -11143,6 +11215,59 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открыть объявление'**
   String get assistantOpenListing;
+
+  /// No description provided for @assistantMeetingGroupSize.
+  ///
+  /// In ru, this message translates to:
+  /// **'Размер группы: {size}'**
+  String assistantMeetingGroupSize(int size);
+
+  /// No description provided for @assistantMeetingEnds.
+  ///
+  /// In ru, this message translates to:
+  /// **'Окончание: {end} ({zone})'**
+  String assistantMeetingEnds(String end, String zone);
+
+  /// No description provided for @assistantMeetingInvitation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приглашение на встречу'**
+  String get assistantMeetingInvitation;
+
+  /// No description provided for @assistantMeetingInvitationDraft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик приглашения'**
+  String get assistantMeetingInvitationDraft;
+
+  /// No description provided for @assistantMeetingInvitationCopy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скопировать приглашение'**
+  String get assistantMeetingInvitationCopy;
+
+  /// No description provided for @assistantMeetingInvitationCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приглашение скопировано'**
+  String get assistantMeetingInvitationCopied;
+
+  /// No description provided for @assistantMeetingInvitationCopyFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось скопировать приглашение'**
+  String get assistantMeetingInvitationCopyFailed;
+
+  /// No description provided for @assistantMeetingInvitationText.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приглашаю на встречу: {room}.\nС {start} до {end}.\nРасписание комнаты для участников Кампуса: {url}'**
+  String assistantMeetingInvitationText(
+    String room,
+    String start,
+    String end,
+    String url,
+  );
 
   /// No description provided for @assistantActionEdit.
   ///
@@ -11929,6 +12054,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Описание'**
   String get resourceManagementDescription;
+
+  /// No description provided for @resourceManagementMeetingCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённое число мест в переговорной'**
+  String get resourceManagementMeetingCapacity;
+
+  /// No description provided for @resourceManagementMeetingCapacityHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставьте пустым для оборудования или непроверенной комнаты.'**
+  String get resourceManagementMeetingCapacityHint;
+
+  /// No description provided for @resourceManagementMeetingCapacityInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите целое положительное число мест.'**
+  String get resourceManagementMeetingCapacityInvalid;
 
   /// No description provided for @resourceManagementArea.
   ///

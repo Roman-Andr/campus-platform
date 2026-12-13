@@ -5,6 +5,9 @@ class BookSlots {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.startsAt,
     this.slotCount = 1,
+
+    /// Book a shared campus meeting room for this many people.
+    this.meetingSize,
     this.additionalProperties = const {},
   });
 
@@ -13,6 +16,11 @@ class BookSlots {
     slotCount: json.containsKey("slot_count")
         ? _readJsonInteger(json["slot_count"])
         : 1,
+    meetingSize: json.containsKey("meeting_size")
+        ? json["meeting_size"] == null
+              ? null
+              : _readJsonInteger(json["meeting_size"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -24,7 +32,10 @@ class BookSlots {
 
   final int slotCount;
 
-  static const _knownKeys = <String>{"starts_at", "slot_count"};
+  /// Book a shared campus meeting room for this many people.
+  final int? meetingSize;
+
+  static const _knownKeys = <String>{"starts_at", "slot_count", "meeting_size"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -33,6 +44,7 @@ class BookSlots {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "starts_at": this.startsAt.toUtc().toIso8601String(),
     "slot_count": this.slotCount,
+    if (this.meetingSize != null) "meeting_size": this.meetingSize,
   };
 }
 

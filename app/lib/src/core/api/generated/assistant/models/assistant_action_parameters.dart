@@ -16,8 +16,11 @@ class AssistantActionParameters {
     this.timezone,
     this.interactionId,
     this.photoId,
+    this.listingVersion,
     this.gallery,
     this.listingEdit,
+    this.meetingSize,
+    this.meetingEndsAt,
     this.additionalProperties = const {},
   });
 
@@ -51,6 +54,9 @@ class AssistantActionParameters {
         ? json["interaction_id"] as String?
         : null,
     photoId: json.containsKey("photo_id") ? json["photo_id"] as String? : null,
+    listingVersion: json.containsKey("listing_version")
+        ? _readJsonInteger(json["listing_version"])
+        : null,
     gallery: json.containsKey("gallery")
         ? AssistantGalleryPreview.fromJson(
             json["gallery"] as Map<String, Object?>,
@@ -60,6 +66,14 @@ class AssistantActionParameters {
         ? AssistantListingEditPreview.fromJson(
             json["listing_edit"] as Map<String, Object?>,
           )
+        : null,
+    meetingSize: json.containsKey("meeting_size")
+        ? json["meeting_size"] == null
+              ? null
+              : _readJsonInteger(json["meeting_size"])
+        : null,
+    meetingEndsAt: json.containsKey("meeting_ends_at")
+        ? json["meeting_ends_at"] as String?
         : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -86,9 +100,15 @@ class AssistantActionParameters {
 
   final String? photoId;
 
+  final int? listingVersion;
+
   final AssistantGalleryPreview? gallery;
 
   final AssistantListingEditPreview? listingEdit;
+
+  final int? meetingSize;
+
+  final String? meetingEndsAt;
 
   static const _knownKeys = <String>{
     "text",
@@ -100,8 +120,11 @@ class AssistantActionParameters {
     "timezone",
     "interaction_id",
     "photo_id",
+    "listing_version",
     "gallery",
     "listing_edit",
+    "meeting_size",
+    "meeting_ends_at",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -119,8 +142,11 @@ class AssistantActionParameters {
     if (this.timezone != null) "timezone": this.timezone,
     if (this.interactionId != null) "interaction_id": this.interactionId,
     if (this.photoId != null) "photo_id": this.photoId,
+    if (this.listingVersion != null) "listing_version": this.listingVersion,
     if (this.gallery != null) "gallery": this.gallery?.toJson(),
     if (this.listingEdit != null) "listing_edit": this.listingEdit?.toJson(),
+    if (this.meetingSize != null) "meeting_size": this.meetingSize,
+    if (this.meetingEndsAt != null) "meeting_ends_at": this.meetingEndsAt,
   };
 }
 

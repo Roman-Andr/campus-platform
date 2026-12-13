@@ -17,6 +17,32 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('a broken temporary response warns before another request', (
+    tester,
+  ) async {
+    final api = _TemporaryFixture();
+    await _mount(tester, api);
+    final pending = StreamController<AssistantUpdate>();
+    api.pending = pending;
+    await tester.enterText(find.byType(TextField), 'Question');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send message'));
+    pending.add(const AssistantDelta('Partial'));
+    await tester.pump();
+    pending.addError(const FormatException());
+    await pending.close();
+    await tester.pumpAndSettle();
+    expect(find.text('Question'), findsOneWidget);
+    expect(find.textContaining('quota again'), findsOneWidget);
+    expect(api.contexts, hasLength(1));
+    api.pending = null;
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(api.contexts.last, isEmpty);
+    expect(find.text('Answer to Question'), findsOneWidget);
+    expect(find.textContaining('quota again'), findsNothing);
+  });
+
   testWidgets('evicts the oldest visible temporary exchange', (tester) async {
     final api = _TemporaryFixture();
     await _mount(tester, api);

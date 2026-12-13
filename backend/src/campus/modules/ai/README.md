@@ -219,3 +219,39 @@ clear and expiry hide originals and their pointers; physical turn/user
 deletion cascades to bookmarks. Temporary sessions don't persist turns and
 can't be saved. In the app, opening a bookmark uses the same owner-scoped
 history anchor as pins, but bookmarks don't consume the per-thread pin limit.
+
+### Branching a conversation
+
+A branch creates a new private conversation containing the retained, completed
+text up to a selected exchange. The API accepts a conversation ID and a turn
+ID, and optionally a title. It rechecks both IDs under the owner's assistant lock.
+The exact selected exchange must still have both usable text parts; there is
+no fallback to an earlier exchange. Copies keep their
+original retention timestamps and contain no action proposals, citations,
+photos, document attachments, pin state, or stored request keys. Text lines
+with link-like syntax are omitted rather than reconstructing link targets.
+The branch and its source have independent history and can be deleted
+independently. Creation uses the same account conversation cap and stores a
+keyed owner/source/anchor/title binding only for the idempotency window. No provider is
+called when making a branch.
+
+### Retained photo library
+
+The retained-photo API for a saved conversation lists only unique, ready,
+unexpired photos referenced by its completed retained turns, newest upload
+first. The optional conversation scope on photo reads reauthorizes that
+reference before signing the existing short-lived private URLs, capping them
+at that dialogue's last retained claim and the file's own expiry. Legacy
+owner-wide explicit photo links keep their existing scope and signing policy.
+A client can add a retained photo to a draft without sending it. Sending the draft supplies ordered scoped reuse references
+separately from fresh/legacy photo IDs; the server verifies every reused
+reference again under the owner and file locks. The two ordered groups are
+part of the existing request replay binding. Clearing or expiring turns does
+not create any second copy of their files. The library does not claim to list
+documents: transient analysis excerpts are not saved original documents.
+A document variant would require a separate explicit save choice, with the
+filename and expiry shown before saving. Do not derive this from a previously
+sent excerpt: a saved original must be a private owned asset tied to the
+ordinary conversation, with its lifetime capped by both document TTL and
+conversation retention. Reusing it would reopen the excerpt picker without
+sending to the model; the user must still confirm exactly what text to send.

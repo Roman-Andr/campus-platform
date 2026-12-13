@@ -134,26 +134,27 @@ async def has_occupied_slot(
     return (await session.scalar(query.limit(1))) is not None
 
 
-async def enforce_limits(
-    session: AsyncSession,
-    resource: Resource,
-    user_id: UUID,
-    zone: ZoneInfo,
-    slots: list[Slot],
-) -> None:
-    start, end = slots[0].starts_at, slots[-1].ends_at
-    day = start.astimezone(zone).date()
-    existing = list(
+async def user_booked_slots(
+    session: AsyncSession, resource_id: UUID, user_id: UUID
+) -> list[BookedSlot]:
+    return list(
         await session.scalars(
             select(BookedSlot)
             .join(Booking, Booking.id == BookedSlot.booking_id)
             .where(
-                BookedSlot.resource_id == resource.id,
+                BookedSlot.resource_id == resource_id,
                 BookedSlot.active.is_(True),
                 Booking.user_id == user_id,
             )
         )
     )
+
+
+def check_limits(
+    resource: Resource, zone: ZoneInfo, slots: list[Slot], existing: list[BookedSlot]
+) -> None:
+    start, end = slots[0].starts_at, slots[-1].ends_at
+    day = start.astimezone(zone).date()
     daily = len(slots) + sum(
         slot.starts_at.astimezone(zone).date() == day for slot in existing
     )
@@ -170,6 +171,17 @@ async def enforce_limits(
         consecutive += 1
     if consecutive > resource.consecutive_limit:
         raise ProblemError(LIMIT)
+
+
+async def enforce_limits(
+    session: AsyncSession,
+    resource: Resource,
+    user_id: UUID,
+    zone: ZoneInfo,
+    slots: list[Slot],
+) -> None:
+    existing = await user_booked_slots(session, resource.id, user_id)
+    check_limits(resource, zone, slots, existing)
 
 
 async def add_booking(  # noqa: PLR0913, PLR0917 - booking context

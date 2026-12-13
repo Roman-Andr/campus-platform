@@ -673,6 +673,11 @@ msgstr ""
 msgid "Internal error"
 msgstr ""
 
+msgid ""
+"In official reference mode, the selected excerpt was not sent to the "
+"model."
+msgstr ""
+
 msgid "Invalid Telegram launch data"
 msgstr ""
 
@@ -2294,5 +2299,20 @@ msgstr ""
 msgid "Create a private giveaway draft with this photo"
 msgstr ""
 
+msgid "Create a private help request draft with this photo"
+msgstr ""
+
 msgid "Only you can see this draft. Edit and publish it separately."
+msgstr ""
+
+msgid "Find verified rooms for a meeting"
+msgstr ""
+
+msgid "This room is not available for a meeting of this size."
+msgstr ""
+
+msgid "Choose another verified room from the meeting options."
+msgstr ""
+
+msgid "Choose a meeting slot, then confirm to book it."
 msgstr ""

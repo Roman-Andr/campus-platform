@@ -187,6 +187,7 @@ void main() {
       final runtime = await _mount(
         tester,
         startOutside: true,
+        withBranchHistory: true,
         documentPreview:
             ({required fileFormat, required body, cancelToken}) async {
               previews++;
@@ -203,6 +204,11 @@ void main() {
       unawaited(runtime.router.push<void>(AppRoutes.assistantFor('planning')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'keep this draft');
+      final branch = find.byTooltip(
+        'Branch from this message',
+        skipOffstage: false,
+      );
+      expect(branch, findsOneWidget);
       runtime.native.pending = _documentOffer;
       runtime.native.documentReply = {
         'mime': 'text/plain',
@@ -228,6 +234,7 @@ void main() {
         runtime.native.activations.last,
       );
       expect(previews, 1);
+      expect(branch, findsNothing);
       await tester.tap(find.text('Use this whole text'));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -235,6 +242,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byTooltip('Remove document excerpt'), findsOneWidget);
+      expect(branch, findsOneWidget);
       expect(find.text('keep this draft'), findsOneWidget);
       expect(runtime.api.sent.map((request) => request.method), ['GET']);
       expect(runtime.api.sent.single.query['conversation_id'], 'planning');
@@ -796,6 +804,7 @@ _mount(
   AssistantDocumentPreviewer? documentPreview,
   VoidCallback? onDocumentPick,
   ValueNotifier<bool>? showAssistant,
+  bool withBranchHistory = false,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -822,7 +831,19 @@ _mount(
   }
   final api = FakeHttpAdapter()
     ..reply(200, {
-      'items': <Object?>[],
+      if (withBranchHistory) 'conversation_id': 'planning',
+      'items': <Object?>[
+        if (withBranchHistory)
+          {
+            'id': 'completed-shared-source-turn',
+            'created_at': '2026-12-12T10:00:00Z',
+            'prompt': 'Existing question',
+            'answer': 'Existing answer',
+            'tokens': 12,
+            'listing_ids': <String>[],
+            'read_calls': <String>[],
+          },
+      ],
       'next_page': null,
       'provider_consent_required': false,
       'message_max_chars': 2000,

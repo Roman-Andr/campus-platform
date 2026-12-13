@@ -264,6 +264,158 @@ void main() {
     expect(find.textContaining('choose another photo'), findsOneWidget);
   });
 
+  testWidgets('photo replacement and removal bind the interrupted retry', (
+    tester,
+  ) async {
+    const thread = 'planning';
+    const prompt = 'Unsent text';
+    const photo = 'photo-2';
+    const messages = '/api/v1/me/assistant/messages';
+    final api = FakeHttpAdapter();
+    final storage = await _attachPhoto(tester, api, conversationId: thread);
+    final send = find.byTooltip('Send message');
+    final stop = find.widgetWithIcon(IconButton, Icons.stop);
+    final edit = find.text('Edit and retry');
+    List<SentRequest> sends() => api.sent
+        .where((call) => call.method == 'POST' && call.path == messages)
+        .toList();
+
+    Future<void> waitForAttempt(int count) async {
+      for (var i = 0; i < 25 && sends().length < count; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(sends(), hasLength(count));
+      await tester.pump();
+    }
+
+    api
+      ..reply(201, _form)
+      ..reply(202, _file('rejected'));
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(sends(), isEmpty);
+    expect(storage.sent, hasLength(1));
+    expect(find.textContaining('choose another photo'), findsOneWidget);
+    final beforeBlockedTap = api.sent.length;
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(api.sent, hasLength(beforeBlockedTap));
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pumpAndSettle();
+    expect(find.text(prompt), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Attach photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('source-with-private-name.jpg'));
+    await _waitForRaster(tester, (image) => image.width == 8);
+    await tester.tap(find.text('Rotate right'));
+    await _waitForRaster(tester, (image) => image.width == 6);
+    await tester.tap(find.text('Use edited photo'));
+    await _pumpUntil(
+      tester,
+      () => find.text('assistant-photo.png').evaluate().isNotEmpty,
+    );
+    expect(storage.sent, hasLength(1));
+    expect(sends(), isEmpty);
+
+    Map<String, Object?> exchange(String id, String answer) => {
+      'id': id,
+      'created_at': '2026-12-03T10:00:00Z',
+      'prompt': prompt,
+      'answer': answer,
+      'tokens': 12,
+      'listing_ids': <String>[],
+      'read_calls': <String>[],
+    };
+    final ready = {..._file('ready'), 'id': photo};
+    final first = StreamController<Uint8List>();
+    final second = StreamController<Uint8List>();
+    addTearDown(() {
+      if (!first.isClosed) unawaited(first.close());
+      if (!second.isClosed) unawaited(second.close());
+    });
+    final eventHeaders = {
+      Headers.contentTypeHeader: ['text/event-stream'],
+    };
+    api
+      ..reply(201, {..._form, 'file_id': photo})
+      ..reply(202, ready)
+      ..route((_) => ResponseBody(first.stream, 200, headers: eventHeaders));
+    await tester.tap(send);
+    await waitForAttempt(1);
+    final original = sends().single;
+    expect(original.json['photo_ids'], [photo]);
+    expect(original.query['conversation_id'], thread);
+    final key = original.headers['Idempotency-Key'];
+    expect(key, isNotEmpty);
+    final upload = storage.sent.last.data! as FormData;
+    expect(upload.files.single.value.filename, 'assistant-photo.png');
+    expect(storage.sent, hasLength(2));
+    first.add(utf8.encode('event: delta\ndata: {"text":"Partial"}\n\n'));
+    await tester.pump();
+    await tester.tap(stop);
+    await tester.pumpAndSettle();
+
+    api.reply(200, {
+      'items': [exchange('other-tab', 'Partial from another tab')],
+      'next_page': null,
+      'photo_limit': 3,
+      'provider_consent_required': false,
+      'message_max_chars': 2000,
+      'conversation_id': thread,
+    });
+    unawaited(
+      tester.state<RefreshIndicatorState>(find.byType(RefreshIndicator)).show(),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pump();
+    api
+      ..reply(200, ready)
+      ..route((_) => ResponseBody(second.stream, 200, headers: eventHeaders));
+    await tester.tap(send);
+    await waitForAttempt(2);
+    final retry = sends().last;
+    expect(retry.json, original.json);
+    expect(retry.query, original.query);
+    expect(retry.headers['Idempotency-Key'], key);
+    expect(storage.sent, hasLength(2));
+    first.add(
+      utf8.encode(
+        'event: done\ndata: ${jsonEncode({'exchange': exchange('stale', 'Stale receipt')})}\n\n',
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Stale receipt'), findsNothing);
+
+    await tester.tap(stop);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pumpAndSettle();
+    api.route(
+      (_) => ResponseBody.fromString(
+        'event: done\ndata: ${jsonEncode({'exchange': exchange('final', 'Final text reply')})}\n\n',
+        200,
+        headers: eventHeaders,
+      ),
+    );
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(sends(), hasLength(3));
+    final changed = sends().last;
+    expect(changed.json['text'], prompt);
+    expect(changed.json.containsKey('photo_ids'), isFalse);
+    expect(changed.headers['Idempotency-Key'], isNot(key));
+    expect(changed.query['conversation_id'], thread);
+    expect(storage.sent, hasLength(2));
+    expect(find.text('Final text reply'), findsOneWidget);
+    expect(find.text('Stale receipt'), findsNothing);
+  });
+
   testWidgets('temporary failure resumes the same upload before rejection', (
     tester,
   ) async {
@@ -679,10 +831,12 @@ Future<FakeHttpAdapter> _attachPhoto(
   WidgetTester tester,
   FakeHttpAdapter api, {
   String text = 'Unsent text',
+  String? conversationId,
   Future<Uint8List> Function(ui.Image, int)? encode,
 }) async {
   api.reply(200, {
     'items': <Object?>[],
+    'conversation_id': conversationId,
     'next_page': null,
     'photo_limit': 3,
     'provider_consent_required': false,
@@ -712,7 +866,7 @@ Future<FakeHttpAdapter> _attachPhoto(
         locale: const Locale('en'),
         routes: {
           '/': (_) => const SizedBox(),
-          '/chat': (_) => const AssistantScreen(),
+          '/chat': (_) => AssistantScreen(conversationId: conversationId),
         },
         initialRoute: '/chat',
       ),

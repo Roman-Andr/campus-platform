@@ -1,16 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/interceptors.dart';
+import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/data/assistant_conversation_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_conversations.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
@@ -35,6 +42,122 @@ const _exchange = {
 };
 
 void main() {
+  testWidgets(
+    'closing the picker during delete recovers from missing history',
+    (tester) async {
+      final api = _ConversationsFixture();
+      final adapter = FakeHttpAdapter();
+      adapter.reply(200, {
+        ..._history,
+        'items': [_exchange],
+      });
+      adapter.route(
+        (_) => api.deleted.isCompleted
+            ? problemBody(404, 'not_found')
+            : jsonBody(200, _history),
+      );
+      adapter.reply(200, {
+        ..._history,
+        'conversation_id': 'main',
+        'conversation_title': null,
+      });
+      final dio = Dio()..httpClientAdapter = adapter;
+      addTearDown(() => dio.close(force: true));
+      final router = GoRouter(
+        initialLocation: '/chats/assistant?conversation=thread-1',
+        routes: [
+          GoRoute(
+            path: '/chats/assistant',
+            builder: (_, state) {
+              final id = state.uri.queryParameters['conversation'];
+              return AssistantScreen(key: ValueKey(id), conversationId: id);
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            assistantConversationApiProvider.overrideWithValue(api),
+            assistantApiProvider.overrideWithValue(
+              AssistantApi(CampusApi(dio).assistant),
+            ),
+            networkStatusProvider.overrideWithValue(true),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reply'), findsOneWidget);
+      await tester.tap(find.byTooltip('Assistant conversations'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete conversation'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Delete conversation'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(AssistantConversations), findsNothing);
+      api.deleted.complete();
+      await tester.pumpAndSettle();
+      expect(adapter.sent.map((r) => r.query['conversation_id']), [
+        'thread-1',
+        'thread-1',
+        null,
+      ]);
+      expect(find.text('Reply'), findsNothing);
+      expect(
+        tester
+            .widget<AssistantScreen>(find.byType(AssistantScreen))
+            .conversationId,
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'typed branch request carries only source, anchor and an optional title',
+    () async {
+      final adapter = FakeHttpAdapter()
+        ..reply(201, {
+          'id': 'branch-1',
+          'created_at': '2026-12-12T10:00:00Z',
+          'title': 'Independent draft',
+          'is_default': false,
+        });
+      final dio = Dio()..httpClientAdapter = adapter;
+      addTearDown(() => dio.close(force: true));
+      final api = AssistantConversationApi(CampusApi(dio).assistant);
+      final branch = await api.branch(
+        conversationId: 'thread-1',
+        turnId: 'exchange-1',
+        title: 'Independent draft',
+        key: 'branch-retry-test',
+        cancel: CancelToken(),
+      );
+      expect(branch.id, 'branch-1');
+      final request = adapter.sent.single;
+      expect(request.method, 'POST');
+      expect(request.path, endsWith('/conversations/thread-1/branches'));
+      expect(request.json, {
+        'turn_id': 'exchange-1',
+        'title': 'Independent draft',
+      });
+      expect(request.headers[idempotencyKeyHeader], 'branch-retry-test');
+    },
+  );
+
   test(
     'threads every assistant request but preserves the legacy default',
     () async {
@@ -207,6 +330,19 @@ class _ConversationsFixture implements AssistantConversationApi {
       throw UnimplementedError();
 
   @override
-  Future<void> delete(String id, String key, CancelToken cancel) =>
-      throw UnimplementedError();
+  Future<AssistantConversationOutput> branch({
+    required String conversationId,
+    required String turnId,
+    required String key,
+    required CancelToken cancel,
+    String? title,
+  }) => throw StateError('Branching is not enabled in this UI.');
+
+  @override
+  Future<void> delete(String id, String key, CancelToken cancel) async {
+    await deleted.future;
+    if (cancel.isCancelled) throw cancel.cancelError!;
+  }
+
+  final deleted = Completer<void>();
 }

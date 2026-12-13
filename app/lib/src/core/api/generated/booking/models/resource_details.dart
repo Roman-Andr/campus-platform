@@ -17,6 +17,9 @@ class ResourceDetails {
     required this.nameRu,
     required this.nameEn,
     this.description,
+
+    /// Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+    this.meetingCapacity,
     this.active = true,
     required this.id,
     required this.version,
@@ -43,6 +46,11 @@ class ResourceDetails {
         nameEn: json["name_en"] as String,
         description: json.containsKey("description")
             ? json["description"] as String?
+            : null,
+        meetingCapacity: json.containsKey("meeting_capacity")
+            ? json["meeting_capacity"] == null
+                  ? null
+                  : _readJsonInteger(json["meeting_capacity"])
             : null,
         active: json.containsKey("active") ? json["active"] as bool : true,
         id: json["id"] as String,
@@ -81,6 +89,9 @@ class ResourceDetails {
 
   final String? description;
 
+  /// Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+  final int? meetingCapacity;
+
   final bool active;
 
   final String id;
@@ -100,6 +111,7 @@ class ResourceDetails {
     "name_ru",
     "name_en",
     "description",
+    "meeting_capacity",
     "active",
     "id",
     "version",
@@ -121,6 +133,7 @@ class ResourceDetails {
     "name_ru": this.nameRu,
     "name_en": this.nameEn,
     if (this.description != null) "description": this.description,
+    if (this.meetingCapacity != null) "meeting_capacity": this.meetingCapacity,
     "active": this.active,
     "id": this.id,
     "version": this.version,

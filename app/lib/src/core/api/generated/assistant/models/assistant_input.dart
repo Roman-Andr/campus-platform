@@ -7,6 +7,7 @@ class AssistantInput {
   const AssistantInput({
     required this.text,
     this.photoIds,
+    this.reusedPhotoIds,
     this.context,
     this.documentExcerpt,
 
@@ -19,6 +20,11 @@ class AssistantInput {
     text: json["text"] as String,
     photoIds: json.containsKey("photo_ids")
         ? (json["photo_ids"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
+        : null,
+    reusedPhotoIds: json.containsKey("reused_photo_ids")
+        ? (json["reused_photo_ids"] as List<Object?>)
               .map((item) => item as String)
               .toList()
         : null,
@@ -41,6 +47,8 @@ class AssistantInput {
 
   final List<String>? photoIds;
 
+  final List<String>? reusedPhotoIds;
+
   final AssistantContextRef? context;
 
   final String? documentExcerpt;
@@ -51,6 +59,7 @@ class AssistantInput {
   static const _knownKeys = <String>{
     "text",
     "photo_ids",
+    "reused_photo_ids",
     "context",
     "document_excerpt",
     "quote",
@@ -64,6 +73,8 @@ class AssistantInput {
     "text": this.text,
     if (this.photoIds != null)
       "photo_ids": this.photoIds?.map((item) => item).toList(),
+    if (this.reusedPhotoIds != null)
+      "reused_photo_ids": this.reusedPhotoIds?.map((item) => item).toList(),
     if (this.context != null) "context": this.context?.toJson(),
     if (this.documentExcerpt != null) "document_excerpt": this.documentExcerpt,
     if (this.quote != null) "quote": this.quote?.toJson(),

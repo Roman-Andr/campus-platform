@@ -461,6 +461,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         "my_waitlist": "/listings/waitlist/mine",
         "get_my_points": "/me/points",
         "list_booking_resources": "/resources",
+        "find_meeting_options": "/resources/meeting-options",
         "get_resource_slots": "/resources/{resource_id}/slots",
         "my_resource_bookings": "/me/resource-bookings",
         "my_campus_day": "/me/assistant/day",
@@ -475,6 +476,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         "get_public_profile": "privacy settings request",
         "list_booking_resources": "schedulable campus rooms and shared equipment",
         "get_resource_slots": "local with an offset",
+        "find_meeting_options": "actual group size and date",
     }
 
     def resolve(schema: Any) -> Any:

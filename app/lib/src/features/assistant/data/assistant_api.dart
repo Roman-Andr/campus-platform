@@ -12,6 +12,13 @@ final assistantApiProvider = Provider<AssistantApi>(
 );
 
 const assistantGiveawayPhotoDraftOperation = 'create_giveaway_photo_draft';
+const assistantHelpPhotoDraftOperation = 'create_help_photo_draft';
+
+String? assistantPhotoDraftKind(String operation) => switch (operation) {
+  assistantGiveawayPhotoDraftOperation => 'giveaway',
+  assistantHelpPhotoDraftOperation => 'help',
+  _ => null,
+};
 
 class AssistantApi {
   const AssistantApi(this._client);
@@ -38,6 +45,20 @@ class AssistantApi {
     options: Options(headers: {idempotencyKeyHeader: key}),
   );
 
+  Future<AssistantActionCard> selectMeetingOption(
+    String turnId,
+    String choiceId,
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => _client.selectAssistantMeetingOption(
+    turnId: turnId,
+    choiceId: choiceId,
+    conversationId: conversationId,
+    cancelToken: cancel,
+    options: Options(headers: {idempotencyKeyHeader: key}),
+  );
+
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
@@ -48,7 +69,7 @@ class AssistantApi {
     final options = Options(headers: {idempotencyKeyHeader: key});
     if (decision == AssistantDecision.confirm &&
         (card.operation == 'attach_assistant_photo' ||
-            card.operation == assistantGiveawayPhotoDraftOperation)) {
+            assistantPhotoDraftKind(card.operation) != null)) {
       final photoId = card.parameters.photoId;
       if (photoId == null || conversationId == null) {
         throw StateError('Photo preview or conversation is missing');
@@ -57,19 +78,28 @@ class AssistantApi {
         conversationId: conversationId,
         photoId: photoId,
       );
-      return card.operation == assistantGiveawayPhotoDraftOperation
-          ? _client.confirmAssistantPhotoDraft(
-              actionId: card.id,
-              body: body,
-              options: options,
-              cancelToken: cancel,
-            )
-          : _client.confirmAssistantPhoto(
-              actionId: card.id,
-              body: body,
-              options: options,
-              cancelToken: cancel,
-            );
+      return switch (card.operation) {
+        assistantHelpPhotoDraftOperation =>
+          _client.confirmAssistantHelpPhotoDraft(
+            actionId: card.id,
+            body: body,
+            options: options,
+            cancelToken: cancel,
+          ),
+        assistantGiveawayPhotoDraftOperation =>
+          _client.confirmAssistantPhotoDraft(
+            actionId: card.id,
+            body: body,
+            options: options,
+            cancelToken: cancel,
+          ),
+        _ => _client.confirmAssistantPhoto(
+          actionId: card.id,
+          body: body,
+          options: options,
+          cancelToken: cancel,
+        ),
+      };
     }
     return switch (decision) {
       AssistantDecision.confirm
@@ -113,6 +143,7 @@ class AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
@@ -126,6 +157,7 @@ class AssistantApi {
         photoIds: photoIds.isEmpty ? null : photoIds,
         documentExcerpt: documentExcerpt,
         quote: quote,
+        reusedPhotoIds: reusedPhotoIds.isEmpty ? null : reusedPhotoIds,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})
         ..disableRetry = true,

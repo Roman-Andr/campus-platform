@@ -1,10 +1,17 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:clock/clock.dart';
+import 'package:dio/dio.dart' show CancelToken, DioException, Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
+import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
@@ -22,6 +29,7 @@ import 'components/listing_editor_sections.dart';
 import 'components/listing_trust.dart';
 import 'components/service_editor_draft.dart';
 import 'components/service_points_fields.dart';
+import 'listing_photos.dart' show ListingGallery;
 import 'listings_screens.dart' show scopeName;
 
 /// Composes the publication editor for a help request.
@@ -31,31 +39,180 @@ class CreateHelpScreen extends StatelessWidget {
     this.assistantDraftId,
     this.assistantPreview,
     super.key,
-  });
+  }) : _photoSession = null;
+
+  const CreateHelpScreen.forPhotoDraft(
+    ListingOutput draft,
+    CancelToken session, {
+    super.key,
+  }) : initial = draft,
+       _photoSession = session,
+       assistantDraftId = null,
+       assistantPreview = null;
 
   final ListingOutput? initial;
   final String? assistantDraftId;
   final AssistantListingPreview? assistantPreview;
+  final CancelToken? _photoSession;
 
   @override
-  Widget build(BuildContext context) => ServiceEditorEntry(
-    entry:
-        AssistantListingSeed.entryFor('help', assistantDraftId) ??
-        ['help', ?initial?.id].join('/'),
-    builder: (draft) => _HelpEditor(
-      initial: initial,
-      draft: draft,
-      assistantPreview: assistantPreview,
-    ),
-  );
+  Widget build(BuildContext context) => _photoSession != null
+      ? _HelpEditor(initial: initial, photoSession: _photoSession)
+      : ServiceEditorEntry(
+          entry:
+              AssistantListingSeed.entryFor('help', assistantDraftId) ??
+              ['help', ?initial?.id].join('/'),
+          builder: (draft) => _HelpEditor(
+            initial: initial,
+            draft: draft,
+            assistantPreview: assistantPreview,
+          ),
+        );
+}
+
+/// Manage a private server-side Help draft without an assistant conversation.
+class HelpDraftOwnerActions extends ConsumerStatefulWidget {
+  const HelpDraftOwnerActions({required this.listing, super.key});
+
+  final ListingOutput listing;
+
+  @override
+  ConsumerState<HelpDraftOwnerActions> createState() =>
+      _HelpDraftOwnerActionsState();
+}
+
+class _HelpDraftOwnerActionsState extends ConsumerState<HelpDraftOwnerActions> {
+  final _session = CancelToken();
+  late final _owner = ref.read(authStorageProvider).current?.sessionIdentity;
+  bool _busy = false;
+  bool _failed = false;
+
+  bool _ownsSession() =>
+      mounted &&
+      !_session.isCancelled &&
+      _owner != null &&
+      identical(_owner, ref.read(authStorageProvider).current?.sessionIdentity);
+
+  @override
+  void dispose() {
+    _session.cancel();
+    super.dispose();
+  }
+
+  Future<void> _act({required bool discard}) async {
+    if (_busy || !_ownsSession()) return;
+    final l = context.l10n;
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    final listing = widget.listing;
+    bool active() => _ownsSession() && route?.isCurrent == true;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    try {
+      final api = ref.read(campusApiProvider);
+      if (discard) {
+        final approved = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l.helpDraftDiscardTitle),
+            content: Text(l.helpDraftDiscardBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l.listingCancelKeep),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l.helpDraftDiscard),
+              ),
+            ],
+          ),
+        );
+        if (approved != true || !active()) return;
+        await api.listings.discardPrivateHelpDraft(
+          listingId: listing.id,
+          cancelToken: _session,
+        );
+        if (active()) {
+          refreshListings(ref);
+          ref.invalidate(listingProvider(listing.id));
+        }
+        return;
+      }
+      final viewer = await api.profile.getMe(cancelToken: _session);
+      if (!active()) return;
+      final current = await api.listings.getListing(
+        listingId: listing.id,
+        cancelToken: _session,
+      );
+      if (!active()) return;
+      if (current.id != listing.id ||
+          current.authorId != viewer.id ||
+          current.kind != 'help' ||
+          current.status != ListingStatus.draft ||
+          current.previewUrl == null) {
+        setState(() => _failed = true);
+        return;
+      }
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            allowSnapshotting: false,
+            builder: (_) => FutureBuilder<DioException>(
+              future: _session.whenCancel,
+              builder: (context, _) => _ownsSession()
+                  ? CreateHelpScreen.forPhotoDraft(current, _session)
+                  : Scaffold(appBar: AppBar(leading: const BackButton())),
+            ),
+          ),
+        ),
+      );
+    } on Object {
+      if (active()) setState(() => _failed = true);
+    } finally {
+      if (_ownsSession()) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final active = _ownsSession();
+    ref.listen(authStatusProvider, (_, _) {
+      if (!_ownsSession() && !_session.isCancelled) _session.cancel();
+    });
+    final available = active && !_busy && ref.watch(networkStatusProvider);
+    return Wrap(
+      spacing: 8,
+      children: [
+        TextButton(
+          onPressed: available ? () => _act(discard: false) : null,
+          child: Text(l.listingEditDraft),
+        ),
+        TextButton(
+          onPressed: available ? () => _act(discard: true) : null,
+          child: Text(l.helpDraftDiscard),
+        ),
+        if (_failed) Text(l.assistantPhotoDraftUnavailable),
+      ],
+    );
+  }
 }
 
 class _HelpEditor extends ConsumerStatefulWidget {
-  const _HelpEditor({this.initial, this.draft, this.assistantPreview});
+  const _HelpEditor({
+    this.initial,
+    this.draft,
+    this.assistantPreview,
+    this.photoSession,
+  });
 
   final ListingOutput? initial;
   final ServiceListingDraft? draft;
   final AssistantListingPreview? assistantPreview;
+  final CancelToken? photoSession;
 
   @override
   ConsumerState<_HelpEditor> createState() => _HelpEditorState();
@@ -64,6 +221,8 @@ class _HelpEditor extends ConsumerStatefulWidget {
 class _HelpEditorState extends ConsumerState<_HelpEditor>
     with ServiceEditorDraftActions<_HelpEditor> {
   final _form = GlobalKey<FormState>();
+  final _photoPublishKeys = MutationKeys();
+  bool get _editing => widget.initial != null && widget.photoSession == null;
   @override
   late final localDraft = widget.draft;
   late final Map<String, Object?> _restored = switch (localDraft?.restored) {
@@ -150,7 +309,16 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
     final l = context.l10n;
     final initial = widget.initial;
     final viewer = ref.read(myProfileProvider).value;
-    if (initial == null &&
+    final session = widget.photoSession;
+    if (session != null &&
+        (session.isCancelled ||
+            initial?.status != ListingStatus.draft ||
+            initial?.kind != 'help' ||
+            viewer == null ||
+            viewer.id != initial?.authorId)) {
+      return;
+    }
+    if (!_editing &&
         localDraft?.pending == null &&
         !listingEditorScopes(viewer).contains(body.visibility)) {
       setState(() => errorMessage = l.itemEditorUnavailableScope);
@@ -164,7 +332,37 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
     });
     try {
       final publisher = ref.read(listingPublisherProvider);
-      if (initial != null) {
+      if (session != null && initial != null && viewer != null) {
+        final publication = HelpDraftPublicationInput(
+          title: body.title,
+          description: body.description,
+          version: initial.version,
+          visibility: body.visibility,
+          audience: body.audience,
+          categoryId: body.categoryId,
+          actualUntil: body.actualUntil,
+          helpLocation: body.helpLocation,
+          pointsDurationMinutes: body.pointsDurationMinutes,
+          trustMinCompleted: body.trustMinCompleted,
+          trustNoUncontestedNoShows: body.trustNoUncontestedNoShows,
+          expectedAreaId: switch (body.visibility) {
+            Visibility.city => viewer.cityId,
+            Visibility.faculty => viewer.facultyId,
+            Visibility.dormitory => viewer.dormitoryId,
+            _ => null,
+          },
+        );
+        final intent = jsonEncode(publication.toJson());
+        await publisher.publishHelpDraft(
+          initial.id,
+          publication,
+          options: Options(
+            headers: {idempotencyKeyHeader: _photoPublishKeys.of(intent)},
+          ),
+          cancelToken: session,
+        );
+        _photoPublishKeys.done(intent);
+      } else if (initial != null) {
         await publisher.edit(
           initial.id,
           ListingEdit(
@@ -191,17 +389,15 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
       } else {
         await publisher.publishHelpRequest(body);
       }
-      if (!mounted) return;
+      if (!mounted || session?.isCancelled == true) return;
       Navigator.of(context).pop();
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
-            initial == null ? l.helpPublished : l.serviceListingSaved,
-          ),
+          content: Text(_editing ? l.serviceListingSaved : l.helpPublished),
         ),
       );
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted || session?.isCancelled == true) return;
       setState(() {
         errorMessage = error is ServiceDraftWriteFailure
             ? l.itemDraftWriteFailed
@@ -216,7 +412,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final editing = widget.initial != null;
+    final editing = _editing;
     final online = ref.watch(networkStatusProvider);
     final pending = localDraft?.pendingBody;
     final config = ref.watch(helpConfigProvider);
@@ -267,6 +463,8 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
       title: editing ? l.itemEditorEdit : l.helpCreateTitle,
       busy: busy || pending != null,
       sections: [
+        if (widget.initial case final draft? when widget.photoSession != null)
+          ListingGallery(id: draft.id),
         ListingDetailsSection(
           editor: 'help',
           title: _title,

@@ -147,6 +147,7 @@ from campus.modules.listings.service import (
     accepted_interactions,
     active_offer,
     active_waitlist,
+    append_event,
     author_response_due_at,
     cancel_listing_by_author,
     cancel_purchase,
@@ -350,6 +351,11 @@ class HelpRequestInput(TrustThresholdInput):
     help_location: str | None = Field(
         default=None, description="Optional location suggested by the author."
     )
+
+
+class HelpDraftPublicationInput(HelpRequestInput):
+    version: int = Field(ge=1)
+    expected_area_id: UUID | None = None
 
 
 class LostAndFoundInput(BaseModel):
@@ -1157,11 +1163,17 @@ def check_expected_publish_area(
         raise ProblemError(FORBIDDEN)
 
 
+# Never-published Help drafts discarded by the owner are not archive cards.
+DISCARDED_HELP_DRAFT = "owner_discarded_help_draft"
+
+
 async def readable(
     session: DbSession, listing_id: UUID, user: User, *, member_only: bool = False
 ) -> Listing:
     listing = await session.get(Listing, listing_id)
     if listing is None:
+        raise ProblemError(NOT_FOUND)
+    if listing.hidden_reason == DISCARDED_HELP_DRAFT and listing.purged_at is not None:
         raise ProblemError(NOT_FOUND)
     if listing.author_id == user.id:
         return listing
@@ -1301,6 +1313,46 @@ async def publish_loan(
     return ListingOutput.model_validate(listing)
 
 
+async def create_private_help_draft(
+    session: AsyncSession,
+    settings: Settings,
+    owner_id: UUID,
+    title: str,
+    description: str,
+) -> Listing:
+    """Stage a private Help draft in the confirmed photo transaction."""
+    user = await lock_affiliation_user(session, owner_id)
+    if (
+        not user.profile_complete
+        or user.city_id is None
+        or user.deletion_due_at is not None
+    ):
+        raise ProblemError(FORBIDDEN)
+    audience = (
+        Audience.COMMUNITY
+        if user.account_type == AccountType.EMPLOYEE
+        else Audience.STUDENTS
+    )
+    check_text(title, description, settings)
+    await check_publish_access(session, user, Visibility.CITY, audience, draft=True)
+    listing = Listing(
+        author_id=owner_id,
+        author_dormitory_id=user.dormitory_id,
+        kind="help",
+        title=title,
+        description=description,
+        visibility=Visibility.CITY,
+        audience=audience,
+        city_id=user.city_id,
+        status=ListingStatus.DRAFT,
+    )
+    session.add(listing)
+    await session.flush()
+    # History only: no publication quota, public index, notice or deadline.
+    append_event(session, listing, owner_id, "draft_created", None, via_assistant=True)
+    return listing
+
+
 @router.post("/help-requests", status_code=201)
 async def publish_help_request(
     data: HelpRequestInput,
@@ -1316,13 +1368,7 @@ async def publish_help_request(
     """
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
-    check_text(data.title, data.description, settings)
-    await check_publish_access(session, user, data.visibility, data.audience)
-    await check_category(session, data.category_id)
-    location = normalize_help_location(data.help_location, settings)
-    now = clock.now()
-    if data.actual_until <= now or data.actual_until > now + settings.listing_lifetime:
-        raise ProblemError(HELP_DEADLINE_INVALID)
+    location = await validate_help_publication(session, user, data, settings)
     await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
     listing = Listing(
@@ -1351,6 +1397,93 @@ async def publish_help_request(
     await session.flush()
     record(session, listing, user.id, "published", None)
     await expiry_deadline(session, listing)
+    return ListingOutput.model_validate(listing)
+
+
+async def validate_help_publication(
+    session: DbSession, user: User, data: HelpRequestInput, settings: Settings
+) -> str | None:
+    check_text(data.title, data.description, settings)
+    await check_publish_access(session, user, data.visibility, data.audience)
+    await check_category(session, data.category_id, kind="help")
+    location = normalize_help_location(data.help_location, settings)
+    check_help_deadline(data.actual_until, settings)
+    return location
+
+
+def check_help_deadline(until: datetime, settings: Settings) -> None:
+    now = clock.now()
+    if not now < until <= now + settings.listing_lifetime:
+        raise ProblemError(HELP_DEADLINE_INVALID)
+
+
+@router.post("/{listing_id}/publish-help-draft", response_model=ListingOutput)
+async def publish_help_draft(
+    listing_id: UUID,
+    data: HelpDraftPublicationInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput | ProblemResponse:
+    """Publish an owned private Help draft with its explicit relevance deadline."""
+    listing = await session.scalar(
+        select(Listing)
+        .where(
+            Listing.id == listing_id,
+            Listing.author_id == principal.user_id,
+            Listing.kind == "help",
+        )
+        .with_for_update(of=Listing)
+    )
+    if listing is None:
+        raise ProblemError(NOT_FOUND)
+    if listing.status != ListingStatus.DRAFT or listing.purged_at is not None:
+        raise ProblemError(CONFLICT)
+    if listing.version != data.version:
+        return problem_response(
+            request,
+            STALE,
+            params={"version": listing.version},
+            current_version=listing.version,
+        )
+    from campus.modules.files import ordered_listing_photos  # noqa: PLC0415
+
+    if not any(
+        photo.owner_id == principal.user_id and photo.purpose == "listing_photo"
+        for photo in await ordered_listing_photos(session, listing.id)
+    ):
+        raise ProblemError(CONFLICT)
+    user = await lock_affiliation_user(session, principal.user_id)
+    settings: Settings = request.app.state.settings
+    location = await validate_help_publication(session, user, data, settings)
+    check_expected_publish_area(user, data.visibility, data.expected_area_id)
+    await publication_quota(session, user.id, settings)
+    assert user.city_id is not None  # noqa: S101 - ProfiledUser
+    city = await session.get(City, user.city_id)
+    assert city is not None  # noqa: S101 - city foreign key
+    # The quota lock may wait longer than the remaining relevance window.
+    check_help_deadline(data.actual_until, settings)
+    listing.title = data.title
+    listing.description = data.description
+    listing.help_location = location
+    listing.points_duration_minutes = data.points_duration_minutes
+    listing.visibility = data.visibility
+    listing.audience = data.audience
+    listing.city_id = user.city_id
+    listing.city = city
+    listing.author_dormitory_id = user.dormitory_id
+    listing.faculty_id = (
+        user.faculty_id if data.visibility == Visibility.FACULTY else None
+    )
+    listing.dormitory_id = (
+        user.dormitory_id if data.visibility == Visibility.DORMITORY else None
+    )
+    listing.category_id = data.category_id
+    listing.expires_at = data.actual_until
+    data.apply_trust_threshold(listing)
+    change_listing(session, listing, ListingStatus.ACTIVE, user.id, "published")
+    await expiry_deadline(session, listing)
+    await session.flush()
     return ListingOutput.model_validate(listing)
 
 
@@ -1739,7 +1872,13 @@ async def my_listings(
     ] = None,
 ) -> Page[ListingOutput]:
     """Own listings of every status: drafts, active, busy and the archive."""
-    query = select(Listing).where(Listing.author_id == principal.user_id)
+    query = select(Listing).where(
+        Listing.author_id == principal.user_id,
+        or_(
+            Listing.hidden_reason.is_distinct_from(DISCARDED_HELP_DRAFT),
+            Listing.purged_at.is_(None),
+        ),
+    )
     if status:
         query = query.where(Listing.status.in_(status))
     result = await paginate(
@@ -2156,6 +2295,8 @@ async def get_listing(
     result = ListingOutput.model_validate(
         await readable(session, listing_id, user, member_only=principal.member_only)
     )
+    if result.kind == "help" and result.status == ListingStatus.DRAFT:
+        response.headers["Cache-Control"] = "private, no-store"
     if result.kind == "help" and result.status == ListingStatus.BUSY:
         response.headers["Cache-Control"] = "private, no-store"
         selection = select(Interaction).where(
@@ -2208,6 +2349,8 @@ async def apply_listing_edit(
     session: AsyncSession,
     actor_id: UUID,
 ) -> ListingOutput | ProblemResponse:
+    if listing.kind == "help" and listing.status == ListingStatus.DRAFT:
+        raise ProblemError(CONFLICT)
     if listing.version != data.version:
         return problem_response(
             request,
@@ -2309,10 +2452,8 @@ async def listing_cancellation_preview(
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
     accepted = await accepted_interactions(session, listing.id)
-    can_cancel = listing.status in (
-        ListingStatus.DRAFT,
-        ListingStatus.ACTIVE,
-        ListingStatus.BUSY,
+    can_cancel = listing.status in (ListingStatus.ACTIVE, ListingStatus.BUSY) or (
+        listing.status == ListingStatus.DRAFT and listing.kind != "help"
     )
     refunds_required = listing.kind == "purchase" and await purchase_has_marked_payment(
         session, listing.id
@@ -2368,6 +2509,38 @@ async def interaction_cancellation_preview(
     )
 
 
+@router.delete("/{listing_id}/help-draft", status_code=204)
+async def discard_private_help_draft(
+    listing_id: UUID, request: Request, session: DbSession, principal: ProfiledUser
+) -> None:
+    """Discard an owned Help draft without changing a published listing."""
+    listing = await locked(session, listing_id)
+    if listing.kind != "help" or listing.author_id != principal.user_id:
+        raise ProblemError(NOT_FOUND)
+    if listing.hidden_reason == DISCARDED_HELP_DRAFT and listing.purged_at is not None:
+        return
+    if listing.status != ListingStatus.DRAFT or listing.purged_at is not None:
+        raise ProblemError(CONFLICT)
+    from campus.modules.files import replace_listing_photos  # noqa: PLC0415
+
+    await replace_listing_photos(
+        session, listing, principal.user_id, [], request.app.state.settings
+    )
+    listing.status = ListingStatus.HIDDEN
+    listing.hidden_reason = DISCARDED_HELP_DRAFT
+    listing.purged_at = clock.now()
+    listing.title = ""
+    listing.description = ""
+    listing.clear_service_details()
+    listing.category_id = None
+    listing.club_page_id = None
+    listing.expires_at = None
+    listing.version += 1
+    append_event(
+        session, listing, principal.user_id, "draft_discarded", ListingStatus.DRAFT
+    )
+
+
 @router.post("/{listing_id}/cancel")
 async def cancel_listing(  # noqa: PLR0913, PLR0917 - route fields
     listing_id: UUID,
@@ -2384,6 +2557,8 @@ async def cancel_listing(  # noqa: PLR0913, PLR0917 - route fields
         and any(role.role == Role.ADMINISTRATOR for role in permissions.roles)
     ):
         raise ProblemError(FORBIDDEN)
+    if listing.kind == "help" and listing.status == ListingStatus.DRAFT:
+        raise ProblemError(CONFLICT)
     if listing.status != ListingStatus.DRAFT:
         require_live(listing)
     settings: Settings = request.app.state.settings
@@ -3311,6 +3486,8 @@ async def publish_listing(
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
     if listing.kind in PERMANENT_KINDS:
+        raise ProblemError(CONFLICT)
+    if listing.kind == "help" and listing.status == ListingStatus.DRAFT:
         raise ProblemError(CONFLICT)
     if (
         listing.status not in (ListingStatus.DRAFT, ListingStatus.EXPIRED)

@@ -41,6 +41,7 @@ class _AssistantApi implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
@@ -56,6 +57,15 @@ class _AssistantApi implements AssistantApi {
     CancelToken cancel, {
     String? conversationId,
   }) => throw UnimplementedError();
+
+  @override
+  Future<AssistantActionCard> selectMeetingOption(
+    String turnId,
+    String choiceId,
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) async => throw UnimplementedError();
 
   @override
   Future<AssistantActionCard> resolve(

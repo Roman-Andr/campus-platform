@@ -24,7 +24,8 @@ import { isProblemDetails } from '../../providers/problemDetails';
 import { useIdempotentMutation } from '../moderation/useIdempotentMutation';
 import { formatResourceDate, placeOptions } from './resourcePresentation';
 
-const numberFields = ['slot_minutes', 'consecutive_limit', 'daily_limit'] as const;
+const scheduleNumbers = ['slot_minutes', 'consecutive_limit', 'daily_limit'] as const;
+const numberFields = [...scheduleNumbers, 'meeting_capacity'] as const;
 const textFields = ['name_ru', 'name_en', 'description'] as const;
 type Field = (typeof textFields)[number] | (typeof numberFields)[number];
 interface HoursRow {
@@ -72,6 +73,7 @@ export function ResourceForm({
     name_ru: resource?.name_ru ?? '',
     name_en: resource?.name_en ?? '',
     description: resource?.description ?? '',
+    meeting_capacity: String(resource?.meeting_capacity ?? ''),
     slot_minutes: String(settings?.slot_minutes ?? ''),
     consecutive_limit: String(settings?.consecutive_limit ?? ''),
     daily_limit: String(settings?.daily_limit ?? ''),
@@ -112,9 +114,9 @@ export function ResourceForm({
     update();
   }
 
-  function feedback(field: string, fallback?: string) {
+  function feedback(field: string, fallback?: string, help?: string) {
     const message = errorAt(field) ?? (fallback === undefined ? undefined : errorAt(fallback));
-    return { error: Boolean(message), helperText: message, disabled: blocked };
+    return { error: Boolean(message), helperText: message ?? help, disabled: blocked };
   }
 
   function draftInput(field: Field) {
@@ -133,7 +135,11 @@ export function ResourceForm({
             setDraft({ ...draft, [field]: event.target.value });
           });
         }}
-        {...feedback(field)}
+        {...feedback(
+          field,
+          undefined,
+          field === 'meeting_capacity' ? label('meetingCapacityHint') : undefined,
+        )}
       />
     );
   }
@@ -162,10 +168,15 @@ export function ResourceForm({
     for (const field of ['name_ru', 'name_en'] as const) {
       if (!draft[field].trim()) errors[field] = label('required');
     }
-    for (const field of numberFields) {
+    for (const field of scheduleNumbers) {
       if (!/^-?\d+$/.test(draft[field].trim()) || !Number.isSafeInteger(Number(draft[field]))) {
         errors[field] = label('integer');
       }
+    }
+    const capacity = draft.meeting_capacity.trim();
+    const seats = capacity === '' ? null : Number(capacity);
+    if (seats !== null && (!/^\d+$/.test(capacity) || seats < 1 || seats > 0x7fffffff)) {
+      errors.meeting_capacity = label('meetingCapacityInvalid');
     }
     const windows = hours.map(({ opens, closes, weekday }, index) => {
       const start = parseTime(opens);
@@ -186,6 +197,7 @@ export function ResourceForm({
         name_ru: draft.name_ru.trim(),
         name_en: draft.name_en.trim(),
         description: draft.description.trim(),
+        meeting_capacity: seats,
         slot_minutes: Number(draft.slot_minutes),
         consecutive_limit: Number(draft.consecutive_limit),
         daily_limit: Number(draft.daily_limit),
@@ -207,6 +219,7 @@ export function ResourceForm({
         name_ru: resource.name_ru,
         name_en: resource.name_en,
         description: resource.description,
+        meeting_capacity: resource.meeting_capacity,
         hours: resource.hours,
         slot_minutes: resource.slot_minutes,
         consecutive_limit: resource.consecutive_limit,
@@ -256,6 +269,7 @@ export function ResourceForm({
                 </Alert>
               )}
               {textFields.map(draftInput)}
+              {draftInput('meeting_capacity')}
               <TextField
                 select
                 label={label('city')}
@@ -289,7 +303,7 @@ export function ResourceForm({
                 <MenuItem value="university">{label('university')}</MenuItem>
                 {placeOptions(places, city)}
               </TextField>
-              {numberFields.map(draftInput)}
+              {scheduleNumbers.map(draftInput)}
               <Typography variant="subtitle1">
                 {label('hours')}
                 {zone ? ` (${zone})` : ''}

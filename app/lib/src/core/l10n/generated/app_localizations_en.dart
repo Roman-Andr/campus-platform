@@ -1097,6 +1097,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingCancel => 'Cancel listing';
 
   @override
+  String get helpDraftDiscard => 'Discard private draft';
+
+  @override
+  String get helpDraftDiscardTitle => 'Discard this private draft?';
+
+  @override
+  String get helpDraftDiscardBody =>
+      'The draft and its listing photos will be removed. It will not be published.';
+
+  @override
   String get listingCancelTitle => 'Cancel the listing?';
 
   @override
@@ -6235,6 +6245,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantBookmarksEarlier => 'Earlier bookmarks';
 
   @override
+  String get assistantBranch => 'Branch from this message';
+
+  @override
+  String get assistantBranchHelp =>
+      'The new private chat copies available text up to this message, without photos or actions. Nothing is sent to the AI.';
+
+  @override
+  String get assistantBranchTitle => 'New chat name (optional)';
+
+  @override
+  String get assistantBranchCreate => 'Create branch';
+
+  @override
+  String get assistantSavedPhotos => 'Photos in this conversation';
+
+  @override
+  String get assistantAttachmentsEmpty =>
+      'There are no saved photos in this conversation.';
+
+  @override
+  String get assistantAttachmentReuse => 'Attach to draft';
+
+  @override
+  String get assistantAttachmentUnavailable =>
+      'A saved photo is no longer available. Remove it and try again.';
+
+  @override
   String get assistantBookmarkLatest => 'Show latest messages';
 
   @override
@@ -6342,6 +6379,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantTemporaryEnd => 'End temporary chat';
 
   @override
+  String get assistantTemporaryRetryWarning =>
+      'Sending again starts a new request and may use your quota again.';
+
+  @override
   String get assistantTemporaryNotice =>
       'Text only, without Campus lookups, actions or attachments. This chat is not added to your history and is cleared when you leave the screen or background the app. The AI provider processes the text and may retain it under its policy. Campus keeps usage and short-lived retry data.';
 
@@ -6376,6 +6417,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantOpenListing => 'Open listing';
+
+  @override
+  String assistantMeetingGroupSize(int size) {
+    return 'Group size: $size';
+  }
+
+  @override
+  String assistantMeetingEnds(String end, String zone) {
+    return 'Ends: $end ($zone)';
+  }
+
+  @override
+  String get assistantMeetingInvitation => 'Meeting invitation';
+
+  @override
+  String get assistantMeetingInvitationDraft => 'Invitation draft';
+
+  @override
+  String get assistantMeetingInvitationCopy => 'Copy invitation';
+
+  @override
+  String get assistantMeetingInvitationCopied => 'Invitation copied';
+
+  @override
+  String get assistantMeetingInvitationCopyFailed =>
+      'Could not copy the invitation';
+
+  @override
+  String assistantMeetingInvitationText(
+    String room,
+    String start,
+    String end,
+    String url,
+  ) {
+    return 'Join our meeting at $room.\nFrom $start to $end.\nRoom schedule (Campus members only): $url';
+  }
 
   @override
   String get assistantActionEdit => 'Edit';
@@ -6816,6 +6893,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resourceManagementDescription => 'Description';
+
+  @override
+  String get resourceManagementMeetingCapacity => 'Verified meeting-room seats';
+
+  @override
+  String get resourceManagementMeetingCapacityHint =>
+      'Leave blank for equipment or an unverified room.';
+
+  @override
+  String get resourceManagementMeetingCapacityInvalid =>
+      'Enter a positive whole number of seats.';
 
   @override
   String get resourceManagementArea => 'Area';
