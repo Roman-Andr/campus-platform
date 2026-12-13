@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import false, true
-from sqlalchemy.dialects import postgresql
+from sqlalchemy import Delete, Insert, false, true
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.web import ProblemError
@@ -84,11 +84,14 @@ async def test_desired_state_updates_only_the_actor_and_same_value_is_noop() -> 
             db, post, actor, audience=true, kind=kind
         )
 
-    insert_sql = str(
-        db.scalar.await_args_list[0].args[0].compile(dialect=postgresql.dialect())
-    )
+    insert_statement = db.scalar.await_args_list[0].args[0]
+    delete_statement = db.scalar.await_args_list[2].args[0]
+    assert isinstance(insert_statement, Insert)
+    assert isinstance(delete_statement, Delete)
+    dialect = make_url("postgresql://").get_dialect()()
+    insert_sql = str(insert_statement.compile(dialect=dialect))
     assert "ON CONFLICT (publication_id, user_id) DO UPDATE" in insert_sql
     assert "publication_reaction.kind != excluded.kind" in insert_sql
-    removal = db.scalar.await_args_list[2].args[0].compile(dialect=postgresql.dialect())
+    removal = delete_statement.compile(dialect=dialect)
     assert set(removal.params.values()) == {post, actor}
     assert "AND publication_reaction.user_id" in str(removal)
