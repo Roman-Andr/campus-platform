@@ -57,6 +57,7 @@ from campus.modules.ai.read_tools import MemberReads, ReadTargets, read_result
 from campus.modules.ai.reference_grounding import (
     REFERENCE_READ,
     ReferenceEvidence,
+    ReferenceTargets,
     uses_official_reference,
 )
 from campus.modules.ai.usage import Reservation, reserve, settle
@@ -449,7 +450,7 @@ class AiGateway:
             )
         agent = _agent(prepared.model, tools=tools)
         output_tokens = prepared.reservation.output_tokens
-        reference: ReferenceEvidence | None = None
+        reference: ReferenceTargets | None = None
         calls_left = self._settings.assistant_read_calls
         other_calls = (
             self._settings.assistant_action_limit
@@ -557,12 +558,12 @@ class AiGateway:
                                 yield ReadCalled(event.part.tool_name)
                             elif isinstance(event, FunctionToolResultEvent):
                                 if proposals is not None and isinstance(
-                                    event.part.metadata, ReferenceEvidence
+                                    event.part.metadata, ReferenceTargets
                                 ):
                                     reference = event.part.metadata
-                                    if not reference.excerpts:
+                                    if not reference.ids:
                                         yield self._reference_reply(
-                                            reference, "", proposals
+                                            ReferenceEvidence(()), "", proposals
                                         )
                                         return
                                 elif isinstance(event.part.metadata, ReadTargets):
@@ -571,16 +572,13 @@ class AiGateway:
                             return
 
     async def _current_reference(
-        self, reference: ReferenceEvidence
+        self, reference: ReferenceTargets
     ) -> ReferenceEvidence:
-        from campus.modules.reference import official_fragments_current  # noqa: PLC0415 - reference uses the AI gateway
+        from campus.modules.reference import current_official_fragments  # noqa: PLC0415 - reference uses the AI gateway
 
         async with self._sessions() as session:
-            if await official_fragments_current(
-                session, {excerpt.id for excerpt in reference.excerpts}
-            ):
-                return reference
-        return ReferenceEvidence(())
+            current = await current_official_fragments(session, set(reference.ids))
+        return reference.resolve(current)
 
     @staticmethod
     def _reference_reply(

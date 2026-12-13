@@ -114,6 +114,60 @@ Map<String, Object?> _pollPost({
 };
 
 void main() {
+  test('comment choices preserve the server policy', () {
+    for (final value in ['everyone', 'subscribers', 'nobody']) {
+      expect(
+        CommentSettings(policy: CommentSettingsPolicy.fromJson(value)).toJson(),
+        {'policy': value},
+      );
+    }
+  });
+
+  for (final owner in [true, false]) {
+    testWidgets('personal page opens empty with owner=$owner', (tester) async {
+      var policy = 'everyone';
+      final adapter = FakeHttpAdapter()
+        ..route((options) {
+          if (options.method == 'PUT') {
+            expect(options.headers['Idempotency-Key'], isNotEmpty);
+            if (options.path.endsWith('/comments')) {
+              policy = SentRequest(options).json['policy'] as String;
+              return ResponseBody.fromString('', 204);
+            }
+            expect(options.path, endsWith('/personal/person'));
+          }
+          if (options.path.endsWith('/posts')) {
+            return jsonBody(200, {'items': <Object?>[]});
+          }
+          return jsonBody(200, {
+            ..._pollPage,
+            'kind': 'personal',
+            'name': 'Alex',
+            'can_publish': owner,
+            'comment_policy': policy,
+          });
+        });
+      await tester.pumpWidget(
+        _app(_dio(adapter), const PersonalPageEntry(ownerId: 'person')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('No posts yet'), findsOneWidget);
+      expect(find.text('New post'), owner ? findsOneWidget : findsNothing);
+      expect(
+        find.text('Who can comment'),
+        owner ? findsOneWidget : findsNothing,
+      );
+      if (owner) {
+        await tester.tap(find.text('Everyone'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Subscribers').last);
+        await tester.pumpAndSettle();
+        expect(policy, 'subscribers');
+      }
+    });
+  }
+
   test('single-option drafts replace and multiple-option drafts toggle', () {
     expect(selectPollOption({'a'}, 'b', multiple: false), {'b'});
     expect(selectPollOption({'a'}, 'b', multiple: true), {'a', 'b'});
