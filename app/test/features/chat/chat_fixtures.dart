@@ -28,6 +28,7 @@ MessageOutput messageJson({
   String? replyToId,
   MessageOutputReplyTo? replyTo,
   List<String>? photoIds,
+  MessageOutputVoice? voice,
 }) => MessageOutput(
   id: id ?? 'server-$sequence',
   chatId: chatId,
@@ -39,6 +40,7 @@ MessageOutput messageJson({
   replyToId: replyToId,
   replyTo: replyTo,
   photoIds: photoIds,
+  voice: voice,
   createdAt: createdAt ?? DateTime.utc(2026, 11, 14, 12, sequence),
 );
 

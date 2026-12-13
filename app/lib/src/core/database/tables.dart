@@ -73,6 +73,10 @@ class ChatMessages extends Table {
   /// Ordered authorized document metadata, as JSON (never document bytes).
   TextColumn get documents => text().nullable()();
 
+  // Only opaque IDs and bounded frame counts; audio never goes to SQLite.
+  TextColumn get voiceId => text().nullable()();
+  IntColumn get voiceFrames => integer().nullable()();
+
   /// Local revision of [replyToPayload].
   ///
   /// A reply keeps its own server version when the quoted message is edited

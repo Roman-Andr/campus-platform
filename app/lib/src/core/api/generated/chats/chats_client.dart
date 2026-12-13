@@ -55,6 +55,8 @@ import 'models/presence_output.dart' as models show PresenceOutput;
 import 'models/presence_state_output.dart' as models show PresenceStateOutput;
 import 'models/read_receipt_input.dart' as models show ReadReceiptInput;
 import 'models/read_receipt_output.dart' as models show ReadReceiptOutput;
+import 'models/voice_declaration.dart' as models show VoiceDeclaration;
+import 'models/voice_receipt.dart' as models show VoiceReceipt;
 
 class ChatsClient {
   ChatsClient(this._transport);
@@ -676,6 +678,225 @@ class ChatsClient {
     );
     return models.ChatForwardReceipt.fromJson(
       response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Reserve Chat Voice Upload
+  Future<models.VoiceReceipt> reserveChatVoiceUpload({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required models.VoiceDeclaration body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" + Uri.encodeComponent(chatId) + "/voice-uploads",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.VoiceReceipt.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Cancel Chat Voice Upload
+  Future<void> cancelChatVoiceUpload({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String voiceId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(voiceId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/voice-uploads/" +
+          Uri.encodeComponent(voiceId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Put Chat Voice Content
+  Future<models.VoiceReceipt> putChatVoiceContent({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String voiceId,
+    required List<int> body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(voiceId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/octet-stream",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/voice-uploads/" +
+          Uri.encodeComponent(voiceId) +
+          "/content",
+      options: _options,
+      data: Uint8List.fromList(body),
+      cancelToken: cancelToken,
+    );
+    return models.VoiceReceipt.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Download Chat Voice
+  Future<List<int>> downloadChatVoice({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String messageId,
+    required String voiceId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(messageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(voiceId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "audio/wav"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/messages/" +
+          Uri.encodeComponent(messageId) +
+          "/voice/" +
+          Uri.encodeComponent(voiceId) +
+          "/content",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await (response.data as ResponseBody).stream
+        .expand((chunk) => chunk)
+        .toList();
+  }
+
+  /// Head Chat Voice
+  Future<void> headChatVoice({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required String messageId,
+    required String voiceId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(messageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(voiceId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "HEAD",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/messages/" +
+          Uri.encodeComponent(messageId) +
+          "/voice/" +
+          Uri.encodeComponent(voiceId) +
+          "/content",
+      options: _options,
+      cancelToken: cancelToken,
     );
   }
 

@@ -2632,6 +2632,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSend => 'Send';
 
   @override
+  String get chatVoiceRecord => 'Record voice message';
+
+  @override
+  String get chatVoicePermission => 'Allow microphone access';
+
+  @override
+  String get chatVoicePermissionWait => 'Waiting for microphone permission';
+
+  @override
+  String get chatVoiceStart => 'Starting recording…';
+
+  @override
+  String get chatVoiceStop => 'Stop recording';
+
+  @override
+  String get chatVoiceStopWait => 'Finishing recording…';
+
+  @override
+  String get chatVoiceType => 'Voice message';
+
+  @override
+  String get chatVoicePlay => 'Play voice message';
+
+  @override
+  String get chatVoicePause => 'Pause voice message';
+
+  @override
+  String get chatVoicePosition => 'Playback position';
+
+  @override
+  String get chatVoiceDiscard => 'Discard recording';
+
+  @override
+  String get chatVoiceRetry => 'Try again';
+
+  @override
+  String get chatVoiceUnavailable => 'Voice message is unavailable. Try again.';
+
+  @override
+  String get chatVoiceSending => 'Sending voice message…';
+
+  @override
+  String get chatVoiceNotDelivered =>
+      'Delivery was not confirmed. You can retry.';
+
+  @override
   String get chatMessageEmpty => 'Enter a message.';
 
   @override

@@ -1,12 +1,15 @@
 BEGIN TRANSACTION READ ONLY;
 
 -- Ready photos use two deterministic variants. A ready data export is a
--- single JSON object. Pending uploads and staging objects are transient.
-SELECT key || '/photo' FROM file WHERE status = 'ready' AND purpose <> 'data_export'
+-- single JSON object; linked ready voices use a single raw PCM object.
+-- Pending uploads and unlinked voice drafts are transient.
+SELECT key || '/photo' FROM file WHERE status = 'ready' AND purpose NOT IN ('data_export', 'chat_voice')
 UNION
-SELECT key || '/preview' FROM file WHERE status = 'ready' AND purpose <> 'data_export'
+SELECT key || '/preview' FROM file WHERE status = 'ready' AND purpose NOT IN ('data_export', 'chat_voice')
 UNION
 SELECT key FROM file WHERE status = 'ready' AND purpose = 'data_export'
+UNION
+SELECT key FROM file WHERE status = 'ready' AND purpose = 'chat_voice' AND message_id IS NOT NULL
 UNION
 SELECT 'reference/' || upload.document_id || '/' || upload.id || '/source'
 FROM reference_upload AS upload

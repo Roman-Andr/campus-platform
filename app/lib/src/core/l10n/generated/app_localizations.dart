@@ -4700,6 +4700,96 @@ abstract class AppLocalizations {
   /// **'Отправить'**
   String get chatSend;
 
+  /// Ordinary chat voice message control or status: Record.
+  ///
+  /// In ru, this message translates to:
+  /// **'Записать голосовое'**
+  String get chatVoiceRecord;
+
+  /// Ordinary chat voice message control or status: Permission.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешить доступ к микрофону'**
+  String get chatVoicePermission;
+
+  /// Ordinary chat voice message control or status: PermissionWait.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидаем разрешение на микрофон'**
+  String get chatVoicePermissionWait;
+
+  /// Ordinary chat voice message control or status: Start.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начинаем запись…'**
+  String get chatVoiceStart;
+
+  /// Ordinary chat voice message control or status: Stop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить запись'**
+  String get chatVoiceStop;
+
+  /// Ordinary chat voice message control or status: StopWait.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершаем запись…'**
+  String get chatVoiceStopWait;
+
+  /// Label of a voice attachment in ordinary chat history.
+  ///
+  /// In ru, this message translates to:
+  /// **'Голосовое сообщение'**
+  String get chatVoiceType;
+
+  /// Ordinary chat voice message control or status: Play.
+  ///
+  /// In ru, this message translates to:
+  /// **'Воспроизвести голосовое'**
+  String get chatVoicePlay;
+
+  /// Ordinary chat voice message control or status: Pause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приостановить голосовое'**
+  String get chatVoicePause;
+
+  /// Ordinary chat voice message control or status: Position.
+  ///
+  /// In ru, this message translates to:
+  /// **'Позиция воспроизведения'**
+  String get chatVoicePosition;
+
+  /// Ordinary chat voice message control or status: Discard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить запись'**
+  String get chatVoiceDiscard;
+
+  /// Ordinary chat voice message control or status: Retry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get chatVoiceRetry;
+
+  /// Ordinary chat voice message control or status: Unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Голосовое недоступно. Попробуйте ещё раз.'**
+  String get chatVoiceUnavailable;
+
+  /// Ordinary chat voice message control or status: Sending.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправляем голосовое…'**
+  String get chatVoiceSending;
+
+  /// Ordinary chat voice message control or status: NotDelivered.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправка не подтверждена. Можно повторить.'**
+  String get chatVoiceNotDelivered;
+
   /// Текст сообщения пуст.
   ///
   /// In ru, this message translates to:

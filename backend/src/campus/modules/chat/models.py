@@ -223,11 +223,26 @@ class ChatMessageDedup(Base):
 
 def _message_table_args(
     table: str,
-) -> tuple[PrimaryKeyConstraint, CheckConstraint, CheckConstraint, Index, Index]:
+) -> tuple[
+    PrimaryKeyConstraint,
+    CheckConstraint,
+    CheckConstraint,
+    CheckConstraint,
+    Index,
+    Index,
+]:
     return (
         PrimaryKeyConstraint("id", "created_at", name=f"pk_{table}"),
         CheckConstraint("sequence > 0", name="sequence_positive"),
-        CheckConstraint("length(text) > 0 OR has_documents", name="text_not_empty"),
+        CheckConstraint(
+            "length(text) > 0 OR has_documents OR has_voice", name="text_not_empty"
+        ),
+        CheckConstraint(
+            "NOT has_voice OR (NOT has_documents AND NOT forwarded "
+            "AND NOT via_assistant AND reply_to_id IS NULL "
+            "AND (text = '' OR (deleted_at IS NOT NULL AND text = ' ')))",
+            name="voice_only",
+        ),
         Index(f"ix_{table}_chat_id_sequence", "chat_id", "sequence"),
         Index(
             f"ix_{table}_search",
@@ -251,6 +266,7 @@ class _PartitionedMessage:
     via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     has_documents: Mapped[bool] = mapped_column(server_default=text("false"))
     forwarded: Mapped[bool] = mapped_column(server_default=text("false"))
+    has_voice: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     # The message this one quotes; validated to be in the same chat and
     # visible when the reply is sent. No FK: messages are partitioned.
@@ -323,6 +339,7 @@ class ChatMessageHistory(Base):
     via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     has_documents: Mapped[bool] = mapped_column(server_default=text("false"))
     forwarded: Mapped[bool] = mapped_column(server_default=text("false"))
+    has_voice: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     reply_to_id: Mapped[UUID | None]
     version: Mapped[int]

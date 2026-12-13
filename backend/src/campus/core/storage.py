@@ -106,10 +106,17 @@ class Storage:
             CacheControl="private, no-store",
         )
 
+    def write_chat_voice(self, key: str, data: bytes) -> None:
+        """Store sealed raw PCM at the key from the locked voice reservation."""
+        self._write_private_bytes(key, data, "application/octet-stream")
+
     def write_reference_document(self, key: str, data: bytes, media_type: str) -> None:
         self.write_private_document(key, data, media_type)
 
     def write_private_document(self, key: str, data: bytes, media_type: str) -> None:
+        self._write_private_bytes(key, data, media_type)
+
+    def _write_private_bytes(self, key: str, data: bytes, media_type: str) -> None:
         self.client.put_object(
             Bucket=self.settings.s3_bucket,
             Key=key,

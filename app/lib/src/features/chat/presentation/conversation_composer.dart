@@ -7,7 +7,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import 'chat_input_limit.dart';
 
-enum _AttachmentSource { gallery, camera, document }
+enum _AttachmentSource { gallery, camera, document, voice }
 
 class ConversationComposer extends StatelessWidget {
   const ConversationComposer({
@@ -20,6 +20,7 @@ class ConversationComposer extends StatelessWidget {
     this.quote,
     this.attachments,
     this.documentAttachment,
+    this.voiceAttachment,
     this.attachTooltip,
     super.key,
   });
@@ -33,6 +34,7 @@ class ConversationComposer extends StatelessWidget {
   final Widget? quote;
   final Widget? attachments;
   final ({String label, VoidCallback onPick})? documentAttachment;
+  final ({String label, VoidCallback onPick})? voiceAttachment;
   final String? attachTooltip;
 
   @override
@@ -107,7 +109,10 @@ class ConversationComposer extends StatelessWidget {
                             shape: controlShape,
                             backgroundColor: colors.surfaceContainerHighest,
                           ),
-                          enabled: canAttach || documentAttachment != null,
+                          enabled:
+                              canAttach ||
+                              documentAttachment != null ||
+                              voiceAttachment != null,
                           onSelected: (source) {
                             switch (source) {
                               case _AttachmentSource.gallery:
@@ -116,6 +121,8 @@ class ConversationComposer extends StatelessWidget {
                                 onAttach(true);
                               case _AttachmentSource.document:
                                 documentAttachment?.onPick();
+                              case _AttachmentSource.voice:
+                                voiceAttachment?.onPick();
                             }
                           },
                           itemBuilder: (context) => [
@@ -150,6 +157,15 @@ class ConversationComposer extends StatelessWidget {
                                     Icons.description_outlined,
                                   ),
                                   title: Text(document.label),
+                                ),
+                              ),
+                            if (voiceAttachment case final voice?)
+                              PopupMenuItem(
+                                key: const Key('chat-attach-voice'),
+                                value: _AttachmentSource.voice,
+                                child: ListTile(
+                                  leading: const Icon(Icons.mic_none),
+                                  title: Text(voice.label),
                                 ),
                               ),
                           ],

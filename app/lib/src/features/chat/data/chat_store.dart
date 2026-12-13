@@ -288,6 +288,7 @@ class ChatStore {
       preferredQuote: preferredQuote,
       hasPreferred: hasPreferred,
     );
+    final voice = chatVoiceOf(message);
     await db
         .into(db.chatMessages)
         .insertOnConflictUpdate(
@@ -318,6 +319,8 @@ class ChatStore {
                       message.documents!.map((doc) => doc.toJson()).toList(),
                     ),
             ),
+            voiceId: Value(voice?.id),
+            voiceFrames: Value(voice?.frameCount),
             createdAt: message.createdAt,
           ),
         );
@@ -406,6 +409,7 @@ class ChatStore {
     version: row.version,
     photoIds: _attachmentIdsOf(row.photoIds),
     documents: _documentsOf(row.documents),
+    voice: chatVoiceMetadata(row.voiceId, row.voiceFrames),
     createdAt: row.createdAt,
   );
 

@@ -98,8 +98,8 @@ class PollResult implements PagePostOutputPoll {
 sealed class PagePostOutputPoll {
   factory PagePostOutputPoll.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches209(json)) "PollResult",
-      if (_matches226(json)) "Null",
+      if (_matches215(json)) "PollResult",
+      if (_matches232(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -124,8 +124,8 @@ class PagePostOutputPollNull implements PagePostOutputPoll {
   Object? toJson() => value;
 }
 
-bool _matches209(Object? value) => (_matches210(value));
-bool _matches210(Object? value) =>
+bool _matches215(Object? value) => (_matches216(value));
+bool _matches216(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("options")) &&
     (value is! Map<String, Object?> || value.containsKey("anonymous")) &&
     (value is! Map<String, Object?> || value.containsKey("multiple")) &&
@@ -137,69 +137,69 @@ bool _matches210(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("can_vote")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("options") ||
-        _matches211(value["options"])) &&
+        _matches217(value["options"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("anonymous") ||
-        _matches212(value["anonymous"])) &&
+        _matches218(value["anonymous"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("multiple") ||
-        _matches213(value["multiple"])) &&
+        _matches219(value["multiple"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("allow_changes") ||
-        _matches214(value["allow_changes"])) &&
+        _matches220(value["allow_changes"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("ends_at") ||
-        _matches215(value["ends_at"])) &&
+        _matches221(value["ends_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("expired") ||
-        _matches216(value["expired"])) &&
+        _matches222(value["expired"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("total_votes") ||
-        _matches217(value["total_votes"])) &&
+        _matches223(value["total_votes"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("my_option_ids") ||
-        _matches218(value["my_option_ids"])) &&
+        _matches224(value["my_option_ids"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("can_vote") ||
-        _matches219(value["can_vote"])) &&
+        _matches225(value["can_vote"])) &&
     ((value is Map<String, Object?>));
-bool _matches211(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches220)) &&
+bool _matches217(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches226)) &&
     ((value is List<Object?>));
-bool _matches220(Object? value) => (_matches222(value));
-bool _matches222(Object? value) =>
+bool _matches226(Object? value) => (_matches228(value));
+bool _matches228(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("label")) &&
     (value is! Map<String, Object?> || value.containsKey("votes")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches223(value["id"])) &&
+        _matches229(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("label") ||
-        _matches224(value["label"])) &&
+        _matches230(value["label"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("votes") ||
-        _matches225(value["votes"])) &&
+        _matches231(value["votes"])) &&
     ((value is Map<String, Object?>));
-bool _matches223(Object? value) => ((value is String));
-bool _matches224(Object? value) => ((value is String));
-bool _matches225(Object? value) =>
+bool _matches229(Object? value) => ((value is String));
+bool _matches230(Object? value) => ((value is String));
+bool _matches231(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches212(Object? value) => ((value is bool));
-bool _matches213(Object? value) => ((value is bool));
-bool _matches214(Object? value) => ((value is bool));
-bool _matches215(Object? value) => ((value is String) || (value == null));
-bool _matches216(Object? value) => ((value is bool));
-bool _matches217(Object? value) =>
-    ((value is num &&
-    (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches218(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches221)) &&
-    ((value is List<Object?>));
-bool _matches221(Object? value) => ((value is String));
+bool _matches218(Object? value) => ((value is bool));
 bool _matches219(Object? value) => ((value is bool));
-bool _matches226(Object? value) => ((value == null));
+bool _matches220(Object? value) => ((value is bool));
+bool _matches221(Object? value) => ((value is String) || (value == null));
+bool _matches222(Object? value) => ((value is bool));
+bool _matches223(Object? value) =>
+    ((value is num &&
+    (value is int || (value.isFinite && value == value.truncateToDouble()))));
+bool _matches224(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches227)) &&
+    ((value is List<Object?>));
+bool _matches227(Object? value) => ((value is String));
+bool _matches225(Object? value) => ((value is bool));
+bool _matches232(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

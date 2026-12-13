@@ -73,6 +73,8 @@ void main() {
     expect(history.createdAt.toUtc(), DateTime.utc(2026, 11, 14, 12));
     expect(draft.createdAt.toUtc(), DateTime.utc(2026, 11, 14, 12));
     expect(history.documents, isNull);
+    expect(history.voiceId, isNull);
+    expect(history.voiceFrames, isNull);
     expect(draft.body, 'old draft');
     expect(draft.documentIds, isNull);
   });

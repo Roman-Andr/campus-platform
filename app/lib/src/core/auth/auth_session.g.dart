@@ -95,7 +95,7 @@ final class AuthStorageProvider
   }
 }
 
-String _$authStorageHash() => r'8053fe3f9b46315901d30fdaffac72881d4503b1';
+String _$authStorageHash() => r'31fc4d7e1bedfe2a7e800f4421128561e17cd84d';
 
 /// The session of the signed-in user: adds the access token to requests
 /// that need it and refreshes it.
@@ -164,7 +164,7 @@ final class AuthSessionProvider
   }
 }
 
-String _$authSessionHash() => r'880e1275ffe65de8eaffcf5ab77fda02cfafd00e';
+String _$authSessionHash() => r'a7508417bba9d1e0baf6ba1c87fe310c9515f9fb';
 
 /// Whether a user is signed in on this device.
 ///

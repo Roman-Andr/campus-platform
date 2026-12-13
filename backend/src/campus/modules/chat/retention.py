@@ -45,7 +45,7 @@ from campus.modules.chat.models import (
     ChatMessageHistory,
     ChatMessageSnapshotPhoto,
 )
-from campus.modules.files import CHAT_DOCUMENT, File
+from campus.modules.files import CHAT_DOCUMENT, CHAT_VOICE, File
 
 logger = structlog.get_logger(__name__)
 
@@ -69,13 +69,15 @@ _ARCHIVE_SQL = text(
                   message.client_id, message.sequence, message.text,
                   message.reply_to_id, message.version, message.deleted_at,
                   message.created_at, message.via_assistant, message.has_documents,
-                  message.forwarded
+                  message.forwarded, message.has_voice
     )
     INSERT INTO chat_message_archive
         (id, chat_id, sender_id, client_id, sequence, text, reply_to_id,
-         version, deleted_at, created_at, via_assistant, has_documents, forwarded)
+         version, deleted_at, created_at, via_assistant, has_documents, forwarded,
+         has_voice)
     SELECT id, chat_id, sender_id, client_id, sequence, text, reply_to_id,
-           version, deleted_at, created_at, via_assistant, has_documents, forwarded
+           version, deleted_at, created_at, via_assistant, has_documents, forwarded,
+           has_voice
     FROM moved
     ON CONFLICT (id, created_at) DO NOTHING
     RETURNING id
@@ -85,7 +87,7 @@ _ARCHIVE_SQL = text(
 _PHOTO_SUFFIXES = ("/source", "/photo", "/preview")
 
 
-async def _purge_photo_objects(
+async def _purge_chat_objects(
     session: AsyncSession, files: list[File], settings: Settings
 ) -> int:
     """Remove objects before deleting their rows; return the evidence count."""
@@ -98,7 +100,7 @@ async def _purge_photo_objects(
     )
     storage = Storage(settings)
     for file in files:
-        if file.purpose == CHAT_DOCUMENT:
+        if file.purpose in (CHAT_DOCUMENT, CHAT_VOICE):
             await storage_io(storage.delete, file.key)
             continue
         # A complaint keeps the processed photo and preview, not the source.
@@ -179,7 +181,7 @@ async def _purge_chat(
         )
     )
     if files:
-        await _purge_photo_objects(session, files, settings)
+        await _purge_chat_objects(session, files, settings)
         for file in files:
             await session.delete(file)
         # File has no relationship object, so make the FK order explicit:
@@ -283,7 +285,7 @@ async def purge_message_versions(
                     )
                 )
                 if files:
-                    protected = await _purge_photo_objects(db, files, settings)
+                    protected = await _purge_chat_objects(db, files, settings)
                     await db.execute(
                         delete(File).where(File.id.in_([file.id for file in files]))
                     )

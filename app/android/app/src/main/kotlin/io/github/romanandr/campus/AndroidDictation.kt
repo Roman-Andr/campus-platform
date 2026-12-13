@@ -24,6 +24,8 @@ internal class AndroidDictation(
     private var permissionLanguage: String? = null
     private var permissionOutstanding = false
     private var resumed = false
+    private val microphone = Any()
+    private var holdsMicrophone = false
 
     init {
         channel.setMethodCallHandler(::handle)
@@ -114,6 +116,11 @@ internal class AndroidDictation(
             finish(error = "unavailable")
             return
         }
+        if (!CampusMicrophoneLease.acquire(microphone)) {
+            finish(error = "unavailable")
+            return
+        }
+        holdsMicrophone = true
         try {
             val active = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
             recognizer = active
@@ -151,27 +158,39 @@ internal class AndroidDictation(
             })
         } catch (_: SecurityException) {
             finish(error = "permission")
-        } catch (_: UnsupportedOperationException) {
+        } catch (_: RuntimeException) {
             finish(error = "unavailable")
         }
     }
 
-    fun cancel() {
-        val active = recognizer
-        recognizer = null
-        active?.cancel()
-        active?.destroy()
-        finish()
-    }
+    fun cancel() = finish(cancelled = true)
 
-    private fun finish(text: String? = null, error: String? = null) {
+    private fun finish(
+        text: String? = null,
+        error: String? = null,
+        cancelled: Boolean = false,
+    ) {
         permissionLanguage = null
         val active = recognizer
         recognizer = null
-        active?.destroy()
         val result = pending
         pending = null
-        if (error != null) result?.error(error, null, null) else result?.success(text)
+        var failure = error
+        try {
+            try {
+                if (cancelled) active?.cancel()
+            } finally {
+                active?.destroy()
+            }
+        } catch (_: RuntimeException) {
+            failure = "unavailable"
+        } finally {
+            if (holdsMicrophone) {
+                holdsMicrophone = false
+                CampusMicrophoneLease.release(microphone)
+            }
+        }
+        if (failure != null) result?.error(failure, null, null) else result?.success(text)
     }
 
     fun dispose() {

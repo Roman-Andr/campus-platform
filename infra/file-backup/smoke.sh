@@ -119,9 +119,11 @@ photo=listing/private-drill-file/photo
 preview=listing/private-drill-file/preview
 document=reference/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002/source
 export_key=data-exports/drill/campus-data.json
+voice=chat-voice/00000000-0000-0000-0000-000000000004/raw.pcm
 head -c $((10 * 1024 * 1024)) /dev/urandom > "$fixture/original"
 printf 'preview fixture\n' > "$fixture/preview"
 printf 'reference fixture\n' > "$fixture/document"
+printf '\001\000' > "$fixture/voice"
 printf '{"export":"drill"}\n' > "$fixture/export"
 source_s3 put-object --bucket campus-source --key "$photo" --body "$fixture/original" \
     --content-type image/jpeg --cache-control 'private, no-store' --metadata variant=original >/dev/null
@@ -131,13 +133,19 @@ source_s3 put-object --bucket campus-source --key "$document" --body "$fixture/d
     --content-type application/pdf >/dev/null
 source_s3 put-object --bucket campus-source --key "$export_key" --body "$fixture/export" \
     --content-type application/json >/dev/null
+source_s3 put-object --bucket campus-source --key "$voice" --body "$fixture/voice" \
+    --content-type application/octet-stream >/dev/null
 
 compose exec -T database psql -X -U postgres -v ON_ERROR_STOP=1 <<SQL
-CREATE TABLE file (key text, purpose text, status text);
+CREATE TABLE file (key text, purpose text, status text, message_id uuid);
 CREATE TABLE reference_document (id uuid, current_version integer, deleted boolean);
 CREATE TABLE reference_upload (id uuid, document_id uuid, version integer);
-INSERT INTO file VALUES ('${photo%/photo}', 'listing_photo', 'ready'),
-  ('$export_key', 'data_export', 'ready'), ('pending/file', 'listing_photo', 'pending');
+INSERT INTO file VALUES ('${photo%/photo}', 'listing_photo', 'ready', NULL),
+  ('$export_key', 'data_export', 'ready', NULL), ('pending/file', 'listing_photo', 'pending', NULL),
+  ('$voice', 'chat_voice', 'ready', '00000000-0000-0000-0000-000000000003'),
+  ('chat-voice/unlinked', 'chat_voice', 'ready', NULL),
+  ('chat-voice/pending', 'chat_voice', 'pending', NULL),
+  ('chat-voice/rejected', 'chat_voice', 'rejected', NULL);
 INSERT INTO reference_document VALUES ('00000000-0000-0000-0000-000000000001', 1, false);
 INSERT INTO reference_upload VALUES ('00000000-0000-0000-0000-000000000002',
   '00000000-0000-0000-0000-000000000001', 1);
@@ -210,4 +218,12 @@ cmp "$fixture/preview" "$fixture/restored-preview"
 source_s3 head-object --bucket campus-recovered --key "$photo" \
     --query '[ContentType, CacheControl, Metadata.variant]' --output text \
     | grep -Fx $'image/jpeg\tprivate, no-store\toriginal'
+source_s3 get-object --bucket campus-recovered --key "$voice" "$fixture/restored-voice" >/dev/null
+cmp "$fixture/voice" "$fixture/restored-voice"
+source_s3 delete-object --bucket campus-recovered --key "$voice" >/dev/null
+if files verify-links > "$fixture/missing-voice" 2>&1; then
+    echo "Expected a missing linked voice reference" >&2
+    exit 1
+fi
+grep -Eq 'Restore is missing 1 of [0-9]+ database references' "$fixture/missing-voice"
 echo "Encrypted RustFS recovery drill passed"

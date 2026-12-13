@@ -1,5 +1,33 @@
 import '../../../core/api/generated/campus_api.dart';
 
+const chatVoiceMaximumFrames = 960000;
+
+final _chatVoiceUuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+bool isChatVoiceId(String id) => _chatVoiceUuid.hasMatch(id);
+
+/// Normalize untrusted history and cached metadata; retain no unknown fields.
+ChatVoiceOutput? chatVoiceMetadata(String? id, int? frames) {
+  if (id == null ||
+      !isChatVoiceId(id) ||
+      frames == null ||
+      frames < 1 ||
+      frames > chatVoiceMaximumFrames) {
+    return null;
+  }
+  return ChatVoiceOutput(id: id, frameCount: frames);
+}
+
+ChatVoiceOutput? chatVoiceOf(MessageOutput message) => switch (message.voice) {
+  ChatVoiceOutput(:final id, :final frameCount) => chatVoiceMetadata(
+    id,
+    frameCount,
+  ),
+  _ => null,
+};
+
 /// State of a message that is still in the device outbox.
 enum OutgoingChatState { pending, failed }
 
@@ -150,6 +178,7 @@ class ChatThreadItem {
     this.replyTo,
     this.photoIds = const [],
     this.documents = const [],
+    this.voice,
     this.outgoing,
     this.viaAssistant = false,
     this.forwarded = false,
@@ -182,6 +211,8 @@ class ChatThreadItem {
   final List<String> photoIds;
 
   final List<ChatDocumentOutput> documents;
+
+  final ChatVoiceOutput? voice;
 
   /// The outbox row when the message has not been delivered yet.
   final OutgoingChatMessage? outgoing;
@@ -230,6 +261,7 @@ List<ChatThreadItem> chatThread({
         replyTo: quoteOf(message),
         photoIds: message.photoIds ?? const [],
         documents: message.documents ?? const [],
+        voice: chatVoiceOf(message),
       ),
     for (final message in pending)
       ChatThreadItem(

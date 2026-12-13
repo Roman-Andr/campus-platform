@@ -78,8 +78,8 @@ class NoShowDisputeOutput
 sealed class EventNoShowOutputDispute {
   factory EventNoShowOutputDispute.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches114(json)) "NoShowDisputeOutput",
-      if (_matches122(json)) "Null",
+      if (_matches120(json)) "NoShowDisputeOutput",
+      if (_matches128(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -107,8 +107,8 @@ class EventNoShowOutputDisputeNull implements EventNoShowOutputDispute {
 sealed class NoShowOutputDispute {
   factory NoShowOutputDispute.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches179(json)) "NoShowDisputeOutput",
-      if (_matches180(json)) "Null",
+      if (_matches185(json)) "NoShowDisputeOutput",
+      if (_matches186(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -133,8 +133,8 @@ class NoShowOutputDisputeNull implements NoShowOutputDispute {
   Object? toJson() => value;
 }
 
-bool _matches114(Object? value) => (_matches115(value));
-bool _matches115(Object? value) =>
+bool _matches120(Object? value) => (_matches121(value));
+bool _matches121(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("status")) &&
     (value is! Map<String, Object?> || value.containsKey("opened_at")) &&
@@ -142,28 +142,28 @@ bool _matches115(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("resolution")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches116(value["id"])) &&
+        _matches122(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("status") ||
-        _matches117(value["status"])) &&
+        _matches123(value["status"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("opened_at") ||
-        _matches118(value["opened_at"])) &&
+        _matches124(value["opened_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("resolved_at") ||
-        _matches119(value["resolved_at"])) &&
+        _matches125(value["resolved_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("resolution") ||
-        _matches120(value["resolution"])) &&
+        _matches126(value["resolution"])) &&
     ((value is Map<String, Object?>));
-bool _matches116(Object? value) => ((value is String));
-bool _matches117(Object? value) => (_matches121(value));
-bool _matches121(Object? value) =>
+bool _matches122(Object? value) => ((value is String));
+bool _matches123(Object? value) => (_matches127(value));
+bool _matches127(Object? value) =>
     (const <Object?>["open", "resolved"].contains(value)) &&
     ((value is String));
-bool _matches118(Object? value) => ((value is String));
-bool _matches119(Object? value) => ((value is String) || (value == null));
-bool _matches120(Object? value) => ((value is String) || (value == null));
-bool _matches122(Object? value) => ((value == null));
-bool _matches179(Object? value) => (_matches115(value));
-bool _matches180(Object? value) => ((value == null));
+bool _matches124(Object? value) => ((value is String));
+bool _matches125(Object? value) => ((value is String) || (value == null));
+bool _matches126(Object? value) => ((value is String) || (value == null));
+bool _matches128(Object? value) => ((value == null));
+bool _matches185(Object? value) => (_matches121(value));
+bool _matches186(Object? value) => ((value == null));

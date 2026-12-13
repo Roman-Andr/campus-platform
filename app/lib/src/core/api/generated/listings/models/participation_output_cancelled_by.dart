@@ -6,8 +6,8 @@ import 'cancellation_actor.dart';
 sealed class ParticipationOutputCancelledBy {
   factory ParticipationOutputCancelledBy.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches227(json)) "CancellationActor",
-      if (_matches228(json)) "Null",
+      if (_matches233(json)) "CancellationActor",
+      if (_matches234(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -44,8 +44,8 @@ class ParticipationOutputCancelledByNull
   Object? toJson() => value;
 }
 
-bool _matches227(Object? value) => (_matches124(value));
-bool _matches124(Object? value) =>
+bool _matches233(Object? value) => (_matches130(value));
+bool _matches130(Object? value) =>
     (const <Object?>["author", "participant", "system"].contains(value)) &&
     ((value is String));
-bool _matches228(Object? value) => ((value == null));
+bool _matches234(Object? value) => ((value == null));

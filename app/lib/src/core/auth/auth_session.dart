@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
 import '../api/interceptors.dart' show idempotencyKeyHeader;
+import '../api/private_document_request.dart' show explicitPrivateRequestExtra;
 import '../telegram/telegram_mini_app.dart';
 import 'account_restriction.dart';
 import 'auth_config.dart';
@@ -31,12 +32,16 @@ final clearNativeSessionDataProvider = Provider<Future<void> Function()?>(
 );
 
 @Riverpod(keepAlive: true)
-AuthStorage authStorage(Ref ref) => AuthStorage(
-  ref.watch(secureStorageProvider),
-  isWeb: kIsWeb,
-  clearSessionData: ref.watch(clearNativeSessionDataProvider),
-  onRestrictionChanged: ref.read(accountRestrictionProvider.notifier).update,
-);
+AuthStorage authStorage(Ref ref) {
+  final storage = AuthStorage(
+    ref.watch(secureStorageProvider),
+    isWeb: kIsWeb,
+    clearSessionData: ref.watch(clearNativeSessionDataProvider),
+    onRestrictionChanged: ref.read(accountRestrictionProvider.notifier).update,
+  );
+  ref.onDispose(storage.dispose);
+  return storage;
+}
 
 /// The session of the signed-in user: adds the access token to requests
 /// that need it and refreshes it.
@@ -60,6 +65,10 @@ Fresh<AuthToken> authSession(Ref ref) {
     isTokenRequired: (options) => options.extra.containsKey(securityExtra),
     shouldRefreshBeforeRequest: (options, token) =>
         token != null && token.needsRefresh(clock.now(), margin),
+    shouldRefresh: (response) =>
+        response != null &&
+        response.statusCode == 401 &&
+        response.requestOptions.extra[explicitPrivateRequestExtra] != true,
     refreshToken: (token, client) async {
       try {
         if (token == null) throw RevokeTokenException();
