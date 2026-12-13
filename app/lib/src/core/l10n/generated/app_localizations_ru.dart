@@ -5942,6 +5942,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось загрузить фотографии. Повторите отправку или уберите файл.';
 
   @override
+  String get assistantPhotoAttaching => 'Прикрепляем фото…';
+
+  @override
+  String get assistantPhotoCheckStatus => 'Проверить статус';
+
+  @override
   String get assistantPrompt => 'Сообщение ассистенту';
 
   @override

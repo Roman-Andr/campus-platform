@@ -81,10 +81,18 @@ async def upload(owner: Account, *, ready_file: bool = True) -> str:
 
 
 async def photo_message(
-    auth: Auth, headers: dict[str, str], ids: list[str], text: str = ""
+    auth: Auth,
+    headers: dict[str, str],
+    ids: list[str],
+    text: str = "",
+    *,
+    conversation_id: str | None = None,
 ) -> dict[str, Any]:
     reply = await auth.client.post(
-        URL, headers=headers, json={"text": text, "photo_ids": ids}
+        URL,
+        headers=headers,
+        json={"text": text, "photo_ids": ids},
+        params={"conversation_id": conversation_id} if conversation_id else None,
     )
     assert reply.status_code == 200, reply.text
     frames = [
