@@ -10460,6 +10460,36 @@ abstract class AppLocalizations {
   /// **'Убрать карточку'**
   String get assistantContextRemove;
 
+  /// No description provided for @assistantQuotePick.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цитировать ответ'**
+  String get assistantQuotePick;
+
+  /// No description provided for @assistantQuoteHelp.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выделите до 400 символов в одном фрагменте. Цитата добавится только в черновик.'**
+  String get assistantQuoteHelp;
+
+  /// No description provided for @assistantQuoteAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить цитату'**
+  String get assistantQuoteAttach;
+
+  /// No description provided for @assistantQuoteRemove.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать цитату'**
+  String get assistantQuoteRemove;
+
+  /// No description provided for @assistantQuoteUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом ответе нет доступных фрагментов для цитирования.'**
+  String get assistantQuoteUnavailable;
+
   /// Assistant document preview or attachment control.
   ///
   /// In ru, this message translates to:

@@ -528,6 +528,7 @@ class _AssistantFixture implements AssistantApi {
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
+    QuoteLocator? quote,
   }) {
     if (prompts.isNotEmpty) {
       unawaited(_updates.close());

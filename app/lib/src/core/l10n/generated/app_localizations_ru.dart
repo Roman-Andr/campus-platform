@@ -5999,6 +5999,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantContextRemove => 'Убрать карточку';
 
   @override
+  String get assistantQuotePick => 'Цитировать ответ';
+
+  @override
+  String get assistantQuoteHelp =>
+      'Выделите до 400 символов в одном фрагменте. Цитата добавится только в черновик.';
+
+  @override
+  String get assistantQuoteAttach => 'Добавить цитату';
+
+  @override
+  String get assistantQuoteRemove => 'Убрать цитату';
+
+  @override
+  String get assistantQuoteUnavailable =>
+      'В этом ответе нет доступных фрагментов для цитирования.';
+
+  @override
   String get assistantDocumentChoose => 'Выбрать документ';
 
   @override

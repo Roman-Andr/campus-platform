@@ -380,6 +380,16 @@ jobs:
         run: |
           docker compose --env-file .env.example -f compose.yaml config --quiet
           docker compose --env-file .env.example config --quiet
+      - name: Check isolated release load ports and API replicas
+        run: |
+          docker compose --env-file .env.example -f compose.yaml \
+            -f compose.metrics.yaml -f load/compose.smoke.yaml \
+            -f release/compose.replicas.yaml.example config --format json |
+            jq -es '
+              length == 1 and (.[0].services.api |
+                .scale == 4 and ([.ports[].target] | sort) == [8000, 9001] and
+                all(.ports[]; .host_ip == "127.0.0.1" and .published == null))
+            '
       - name: Caddyfile
         run: |
           mkdir -p web/student web/admin
