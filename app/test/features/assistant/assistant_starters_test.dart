@@ -62,6 +62,7 @@ class _StarterApi implements AssistantApi {
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
+    QuoteLocator? quote,
   }) {
     prompts.add(text);
     targets.add(context);
