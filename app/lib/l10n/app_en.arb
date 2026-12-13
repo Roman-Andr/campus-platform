@@ -4380,6 +4380,7 @@
   "@telegramSignInUnavailable": {
     "description": "Error when Telegram sign-in is disabled."
   },
+  "foodReplacementLifetime": "New food availability (minutes)",
   "foodLifetime": "Food availability (minutes)",
   "foodLifetimeLimit": "Default and maximum: {minutes} min",
   "@foodLifetimeLimit": {"placeholders": {"minutes": {"type": "int"}}},
@@ -4498,6 +4499,15 @@
   "communityCover": "Choose cover",
   "communityReplaceCover": "Replace cover",
   "communityPosts": "Posts",
+  "personalPageTitle": "Personal page",
+  "pageCommentPolicy": "Who can comment",
+  "pageMorePosts": "Load more posts",
+  "pageEveryone": "Everyone",
+  "pageSubscribers": "Subscribers",
+  "pageNobody": "Nobody",
+  "pageCloseComments": "Close comments",
+  "pageOpenComments": "Reopen comments",
+  "pageUnavailable": "This page is unavailable.",
   "communityNoPosts": "No posts yet",
   "communityListings": "Club listings",
   "communityNoListings": "No active club listings",

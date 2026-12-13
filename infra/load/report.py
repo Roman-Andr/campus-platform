@@ -14,6 +14,7 @@ from plan import (
     BURST_THRESHOLD,
     DEADLINE_THRESHOLD,
     DELIVERY_THRESHOLD,
+    MAX_SCHEDULER_LAG,
     Load,
     save,
 )
@@ -169,7 +170,8 @@ def evaluate(directory, *, smoke=False):
             )
     if not {"search-ru", "search-en"}.issubset({row["operation"] for row in http}):
         errors.append("both RU and EN search measurements are required")
-    sockets = [row["online"] for row in steady if row.get("kind") == "generator"]
+    generator_samples = [row for row in steady if row.get("kind") == "generator"]
+    sockets = [row["online"] for row in generator_samples]
     window = generator.get("steady", {})
     if load:
         duration = load.duration_seconds
@@ -209,7 +211,13 @@ def evaluate(directory, *, smoke=False):
             or window.get("online_max") != load.connections
         ):
             errors.append("authenticated socket target was not maintained")
-        if window.get("scheduler_lag_max_seconds", math.inf) > 0.25:
+        lag = max(
+            (row.get("scheduler_lag_seconds", math.inf) for row in generator_samples),
+            default=math.inf,
+        )
+        if lag != window.get("scheduler_lag_max_seconds"):
+            errors.append("generator scheduling lag disagrees with raw samples")
+        if lag > MAX_SCHEDULER_LAG:
             errors.append("generator scheduling lag exceeds 250ms")
         if generator.get("warmup", {}).get("elapsed_seconds", 0) < load.warmup_seconds:
             errors.append("configured warm-up was not measured")
@@ -341,7 +349,7 @@ def evaluate(directory, *, smoke=False):
         for service in services
     }
     timelines["postgres counters"] = postgres
-    timelines["generator"] = [row for row in steady if row.get("kind") == "generator"]
+    timelines["generator"] = generator_samples
     for name, records in timelines.items():
         times = sorted(
             datetime.fromisoformat(row["at"]).timestamp()
