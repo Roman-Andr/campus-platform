@@ -2295,3 +2295,9 @@ msgstr ""
 
 msgid "Unpin a message before pinning another one."
 msgstr ""
+
+msgid "Create a private giveaway draft with this photo"
+msgstr ""
+
+msgid "Only you can see this draft. Edit and publish it separately."
+msgstr ""

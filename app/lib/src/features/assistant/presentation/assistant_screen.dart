@@ -22,6 +22,7 @@ import '../../../core/router/app_router.dart';
 import '../../booking/application/booking.dart';
 import '../../listings/application/assistant_listing_seed.dart';
 import '../../listings/application/listings.dart';
+import '../../listings/presentation/create_listing_screen.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/assistant_share.dart';
 import '../data/assistant_api.dart';
@@ -915,6 +916,90 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  bool _ownsDraftAction(
+    Object owner,
+    CancelToken session,
+    String conversationId,
+    AssistantActionCard card,
+  ) =>
+      mounted &&
+      !session.isCancelled &&
+      identical(session, _cancel) &&
+      identical(owner, _historyOwner) &&
+      identical(
+        owner,
+        ref.read(authStorageProvider).current?.sessionIdentity,
+      ) &&
+      (_activeConversation ?? widget.conversationId) == conversationId &&
+      _exchanges.any(
+        (exchange) => (exchange.actions ?? const <AssistantActionCard>[]).any(
+          (candidate) =>
+              candidate.id == card.id &&
+              candidate.operation == assistantGiveawayPhotoDraftOperation &&
+              candidate.parameters.photoId == card.parameters.photoId,
+        ),
+      );
+
+  Future<void> _openPhotoDraft(AssistantActionCard original) async {
+    final owner = _historyOwner;
+    final session = _cancel;
+    final conversationId = _activeConversation ?? widget.conversationId;
+    final card = _resolvedActions[original.id] ?? original;
+    if (owner == null ||
+        conversationId == null ||
+        _busy ||
+        !ref.read(networkStatusProvider) ||
+        card.operation != assistantGiveawayPhotoDraftOperation ||
+        card.state != ActionState.executed) {
+      return;
+    }
+    bool owns() => _ownsDraftAction(owner, session, conversationId, card);
+    bool visible() => owns() && ModalRoute.isCurrentOf(context) == true;
+    if (!visible()) return;
+    final l10n = context.l10n;
+    final navigator = Navigator.of(context);
+    _start();
+    try {
+      final api = ref.read(campusApiProvider);
+      final viewer = await api.profile.getMe(cancelToken: session);
+      if (!visible()) return;
+      final listing = await api.listings.getListing(
+        listingId: card.targetId,
+        cancelToken: session,
+      );
+      if (!visible()) return;
+      if (listing.id != card.targetId ||
+          listing.authorId != viewer.id ||
+          listing.kind != 'giveaway' ||
+          listing.status != ListingStatus.draft) {
+        setState(
+          () => _actionErrors[card.id] = l10n.assistantPhotoDraftUnavailable,
+        );
+        return;
+      }
+      setState(() => _actionErrors.remove(card.id));
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            allowSnapshotting: false,
+            builder: (_) => FutureBuilder<DioException>(
+              future: session.whenCancel,
+              builder: (context, _) => owns()
+                  ? CreateListingScreen(initial: listing)
+                  : Scaffold(appBar: AppBar(leading: const BackButton())),
+            ),
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (visible()) {
+        setState(() => _actionErrors[card.id] = _failureMessage(l10n, error));
+      }
+    } finally {
+      if (owns()) setState(() => _busy = false);
+    }
+  }
+
   Future<bool> _resolve(
     AssistantActionCard card,
     AssistantDecision decision, {
@@ -924,20 +1009,35 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     String? galleryConversation,
   }) async {
     final session = gallerySession ?? _cancel;
+    final privateDraft = card.operation == assistantGiveawayPhotoDraftOperation;
+    final route = privateDraft ? ModalRoute.of(context) : null;
     bool active() =>
         mounted &&
         !session.isCancelled &&
-        (gallerySession == null ||
-            (galleryConversation ==
-                    (_activeConversation ?? widget.conversationId) &&
-                identical(
-                  galleryOwner,
-                  ref.read(authStorageProvider).current?.sessionIdentity,
-                )));
-    if (!active() || _busy || !ref.read(networkStatusProvider)) return false;
+        (privateDraft
+            ? galleryOwner != null &&
+                  galleryConversation != null &&
+                  card.parameters.photoId != null &&
+                  _ownsDraftAction(
+                    galleryOwner,
+                    session,
+                    galleryConversation,
+                    card,
+                  )
+            : gallerySession == null ||
+                  (galleryConversation ==
+                          (_activeConversation ?? widget.conversationId) &&
+                      identical(
+                        galleryOwner,
+                        ref.read(authStorageProvider).current?.sessionIdentity,
+                      )));
+    bool canApply() => active() && (!privateDraft || route?.isCurrent == true);
+    if (!canApply() || _busy || !ref.read(networkStatusProvider)) return false;
     final l10n = context.l10n;
     _start();
-    final key = galleryOrder == null
+    final key = privateDraft
+        ? '${card.id}/${decision.name}/$galleryConversation/${card.parameters.photoId}'
+        : galleryOrder == null
         ? '${card.id}/${decision.name}'
         : '${card.id}/gallery/${galleryOrder.join(",")}';
     try {
@@ -964,7 +1064,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                   cancelToken: session,
                 );
-      if (!active()) return false;
+      if (!canApply()) return false;
+      if (privateDraft &&
+          (result.id != card.id ||
+              result.operation != card.operation ||
+              result.parameters.photoId != card.parameters.photoId)) {
+        setState(
+          () => _actionErrors[card.id] = l10n.assistantPhotoDraftUnavailable,
+        );
+        return false;
+      }
       _actionKeys.done(key);
       setState(() {
         _actionErrors.remove(card.id);
@@ -979,6 +1088,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           case 'edit_own_listing_gallery':
             refreshListings(ref);
           case 'draft_message':
+          case assistantGiveawayPhotoDraftOperation:
             break;
           case 'publish_giveaway':
           case 'publish_help_request':
@@ -989,7 +1099,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       return true;
     } on Object catch (error) {
-      if (!active()) return false;
+      if (!canApply()) return false;
       final failure = ApiFailure.from(error);
       final message = failure is ProblemFailure
           ? failure.problem.detail ?? failure.problem.title
@@ -998,7 +1108,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (failure is ProblemFailure) {
         setState(() => _busy = false);
         await _load();
-        if (active()) {
+        if (canApply()) {
           setState(() => _actionErrors[card.id] = message);
         }
       }
@@ -1708,7 +1818,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                           ? AssistantDecision.sendDraft
                                           : AssistantDecision.confirm,
                                       gallerySession:
-                                          card.parameters.gallery == null
+                                          card.parameters.gallery == null &&
+                                              card.operation !=
+                                                  assistantGiveawayPhotoDraftOperation
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
@@ -1720,7 +1832,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       card,
                                       AssistantDecision.reject,
                                       gallerySession:
-                                          card.parameters.gallery == null
+                                          card.parameters.gallery == null &&
+                                              card.operation !=
+                                                  assistantGiveawayPhotoDraftOperation
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
@@ -1737,6 +1851,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       galleryConversation: galleryConversation,
                                     ),
                               onRefresh: online && !_busy ? _load : null,
+                              onOpenDraft: online && !_busy
+                                  ? () => _openPhotoDraft(card)
+                                  : null,
                               onEdit: canCompose
                                   ? () => _editAction(card)
                                   : null,
