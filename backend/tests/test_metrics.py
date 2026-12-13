@@ -294,6 +294,39 @@ async def test_queue_waiting_pending_age_and_ack(redis_url: str) -> None:
             await redis.delete(QUEUE_NAME)
 
 
+@pytest.mark.parametrize("worker", [False, True])
+async def test_rare_task_has_a_baseline_before_its_first_execution(
+    worker: bool,
+) -> None:
+    metrics = Metrics(Settings(), "worker" if worker else "scheduler")
+    broker = InMemoryBroker()
+    broker.is_worker_process = worker
+    middleware = TaskMetricsMiddleware(metrics)
+    broker.add_middlewares(middleware)
+    task = "campus.clubs.mark_inactive"
+    broker.register_task(AsyncMock(), task_name=task)
+    await broker.startup()
+    try:
+        body = await metrics.render()
+        counter = "campus_task_executions_total"
+        if not worker:
+            assert task not in body.decode()
+            return
+        for status in ("success", "error"):
+            assert value(body, counter, task=task, status=status) == 0
+        middleware.post_execute(
+            TaskiqMessage(
+                task_id="probe", task_name=task, labels={}, args=[], kwargs={}
+            ),
+            TaskiqResult[Any](is_err=False, return_value=None, execution_time=0),
+        )
+        body = await metrics.render()
+        assert value(body, counter, task=task, status="success") == 1
+        assert value(body, counter, task=task, status="error") == 0
+    finally:
+        await broker.shutdown()
+
+
 @pytest.mark.parametrize("is_err", [False, True])
 def test_task_attempts_are_separate_from_domain_operations(is_err: bool) -> None:
     metrics = Metrics(Settings(), "worker")

@@ -18,7 +18,7 @@ import contextlib
 from typing import Any
 
 import structlog
-from sqlalchemy import Index, text
+from sqlalchemy import ColumnElement, Index, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core import clock
@@ -56,14 +56,17 @@ def add_message(session: AsyncSession, topic: str, payload: dict[str, Any]) -> N
 
 
 async def process_outbox(
-    sessions: async_sessionmaker[AsyncSession], settings: Settings
+    sessions: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    *criteria: ColumnElement[bool],
 ) -> int:
-    """Run the due outbox messages, at most one batch; return their number."""
+    """Run at most one batch of matching due messages; return their number."""
     return await run_due_jobs(
         sessions,
         OutboxMessage,
         outbox_handlers,
         RetryPolicy.from_settings(settings),
+        *criteria,
         limit=settings.job_batch_size,
     )
 
@@ -72,8 +75,9 @@ async def relay_outbox(
     sessions: async_sessionmaker[AsyncSession],
     settings: Settings,
     stop: asyncio.Event,
+    *criteria: ColumnElement[bool],
 ) -> None:
-    """Process the outbox until ``stop`` is set.
+    """Process matching messages independently until ``stop`` is set.
 
     A full batch is followed by the next one at once; otherwise the relay
     waits for the poll interval.
@@ -81,7 +85,7 @@ async def relay_outbox(
     logger.info("outbox_relay_started")
     while not stop.is_set():
         try:
-            attempted = await process_outbox(sessions, settings)
+            attempted = await process_outbox(sessions, settings, *criteria)
         except Exception:
             # E.g. the database is unavailable: keep polling until it is back.
             logger.exception("outbox_relay_error")

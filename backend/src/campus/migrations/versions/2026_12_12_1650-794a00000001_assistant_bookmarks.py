@@ -1,14 +1,14 @@
 """Save private retained assistant message pointers.
 
 Revision ID: 794a00000001
-Revises: 788caa000001
+Revises: 155ca0000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "794a00000001"
-down_revision = "788caa000001"
+down_revision = "155ca0000001"
 branch_labels = None
 depends_on = None
 
