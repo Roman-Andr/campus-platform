@@ -59,6 +59,9 @@ import 'models/page_assistant_bookmark_output.dart'
 import 'models/page_assistant_conversation_output.dart'
     as models
     show PageAssistantConversationOutput;
+import 'models/page_assistant_retained_photo.dart'
+    as models
+    show PageAssistantRetainedPhoto;
 
 class AssistantClient {
   AssistantClient(this._transport);
@@ -892,6 +895,50 @@ class AssistantClient {
     );
   }
 
+  /// List Assistant Photos
+  ///
+  /// Page through the photos retained in the selected owned conversation.
+  Future<models.PageAssistantRetainedPhoto> listAssistantPhotos({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? conversationId,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/photos",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageAssistantRetainedPhoto.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Get Assistant Photo
   ///
   /// Sign a short-lived image URL only for an owned, retained exchange.
@@ -907,6 +954,7 @@ class AssistantClient {
     CancelToken? cancelToken,
     Options? options,
     required String photoId,
+    String? conversationId,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(photoId))) {
       throw ArgumentError('Invalid path segment.');
@@ -921,6 +969,9 @@ class AssistantClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/me/assistant/photos/" + Uri.encodeComponent(photoId),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
       cancelToken: cancelToken,
     );
     return models.AssistantPhotoOutput.fromJson(

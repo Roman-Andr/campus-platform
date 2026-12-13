@@ -6254,6 +6254,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantBranchCreate => 'Create branch';
 
   @override
+  String get assistantSavedPhotos => 'Photos in this conversation';
+
+  @override
+  String get assistantAttachmentsEmpty =>
+      'There are no saved photos in this conversation.';
+
+  @override
+  String get assistantAttachmentReuse => 'Attach to draft';
+
+  @override
+  String get assistantAttachmentUnavailable =>
+      'A saved photo is no longer available. Remove it and try again.';
+
+  @override
   String get assistantBookmarkLatest => 'Show latest messages';
 
   @override
