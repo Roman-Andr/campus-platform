@@ -775,6 +775,150 @@ void main() {
     expect(calls.last.headers['Authorization'], isNotEmpty);
   });
 
+  testWidgets('comments open scoped edit, owner hide, and own delete', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const base = '/api/v1/community-pages/club';
+    const thread = '$base/posts/poll/comments';
+    const ownPath = '$thread/own';
+    const hidePath = '$thread/other/hide';
+    const fields = {
+      'created_at': '2026-12-13T13:00:00Z',
+      'parent_id': null,
+      'quote': null,
+      'status': 'published',
+      'hide_source': null,
+      'edited_at': null,
+      'can_hide': true,
+    };
+    var ownBody = 'My original comment';
+    var deleted = false;
+    var hidden = false;
+    Map<String, Object?> own() => {
+      ...fields,
+      'id': 'own',
+      'author_id': 'synthetic-reader',
+      'author_name': 'Reader',
+      'body': ownBody,
+      'can_edit': true,
+      'can_delete': true,
+    };
+    const other = {
+      ...fields,
+      'id': 'other',
+      'author_id': 'synthetic-other',
+      'author_name': 'Another reader',
+      'body': 'Comment to hide',
+      'can_edit': false,
+      'can_delete': false,
+    };
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        return switch ((options.path, options.method)) {
+          ('/api/v1/auth/token/refresh', _) => jsonBody(200, tokensJson(1)),
+          (base, 'GET') => jsonBody(200, {
+            ..._pollPage,
+            'kind': 'personal',
+            'owner_id': 'synthetic-reader',
+            'comment_policy': 'everyone',
+          }),
+          ('$base/posts', 'GET') => jsonBody(200, {
+            'items': [
+              {..._pollPost(voted: [], anonymous: true), 'poll': null},
+            ],
+          }),
+          (thread, 'GET') => jsonBody(200, {
+            'items': [if (!deleted) own(), if (!hidden) other],
+            'can_comment': true,
+            'next_offset': null,
+          }),
+          (ownPath, 'PUT') => (() {
+            ownBody = SentRequest(options).json['body'] as String;
+            return jsonBody(200, own());
+          })(),
+          (hidePath, 'PUT') => (() {
+            hidden = true;
+            return ResponseBody.fromString('', 204);
+          })(),
+          (ownPath, 'DELETE') => (() {
+            deleted = true;
+            return ResponseBody.fromString('', 204);
+          })(),
+          _ => jsonBody(200, {'items': <Object?>[], 'next_page': null}),
+        };
+      });
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: adapter,
+    );
+    container.read(appRouterProvider).go(AppRoutes.communityPageOf('club'));
+    await tester.pumpAndSettle();
+    final open = find.byKey(const ValueKey('page-comments:poll'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('page-comment-delete-other')), findsNothing);
+
+    final confirm = find.byKey(const Key('page-comment-manage-confirm'));
+    final cancel = find.byKey(const Key('page-comment-manage-cancel'));
+    await tester.tap(find.byKey(const Key('page-comment-edit-own')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('page-comment-manage-body')),
+      'My revised comment',
+    );
+    await tester.pumpAndSettle();
+    expect(ownBody, 'My original comment');
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('My revised comment'), findsOneWidget);
+
+    final hide = find.byKey(const Key('page-comment-hide-other'));
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Hide this comment from other readers?'),
+      findsOneWidget,
+    );
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(hidden, isFalse);
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('Comment to hide'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('page-comment-delete-own')));
+    await tester.pumpAndSettle();
+    expect(deleted, isFalse);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('No comments yet.'), findsOneWidget);
+
+    final mutations = adapter.sent.where(
+      (r) => r.path == ownPath || r.path == hidePath,
+    );
+    expect(mutations.map((r) => (r.method, r.path)), [
+      ('PUT', ownPath),
+      ('PUT', hidePath),
+      ('DELETE', ownPath),
+    ]);
+    expect(
+      mutations.map((r) => r.headers['Idempotency-Key']).toSet(),
+      hasLength(3),
+    );
+    expect(mutations.every((r) => r.headers['Authorization'] != null), isTrue);
+    expect(
+      adapter.sent.where((r) => r.path == thread && r.method == 'GET'),
+      hasLength(4),
+    );
+  });
+
   testWidgets(
     'post reactions read once on open and only set or remove on taps',
     (tester) async {

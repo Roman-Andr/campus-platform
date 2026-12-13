@@ -7544,5 +7544,33 @@
   "publicationReactionsUnavailable": "Реакции недоступны.",
   "@publicationReactionsUnavailable": {
     "description": "Publication reaction: publicationReactionsUnavailable"
+  },
+  "pageManageCommentEdit": "Править комментарий",
+  "@pageManageCommentEdit": {
+    "description": "Page comment management: pageManageCommentEdit"
+  },
+  "pageManageCommentDelete": "Удалить комментарий",
+  "@pageManageCommentDelete": {
+    "description": "Page comment management: pageManageCommentDelete"
+  },
+  "pageManageCommentHide": "Скрыть комментарий",
+  "@pageManageCommentHide": {
+    "description": "Page comment management: pageManageCommentHide"
+  },
+  "pageManageCommentConfirmDelete": "Удалить ваш комментарий?",
+  "@pageManageCommentConfirmDelete": {
+    "description": "Page comment management: pageManageCommentConfirmDelete"
+  },
+  "pageManageCommentConfirmHide": "Скрыть комментарий от других читателей? Отменить это здесь нельзя.",
+  "@pageManageCommentConfirmHide": {
+    "description": "Page comment management: pageManageCommentConfirmHide"
+  },
+  "pageManageCommentFailed": "Не удалось изменить комментарий.",
+  "@pageManageCommentFailed": {
+    "description": "Page comment management: pageManageCommentFailed"
+  },
+  "pageManageCommentUncertain": "Возможно, изменение уже сохранено. Обновите ветку, чтобы проверить.",
+  "@pageManageCommentUncertain": {
+    "description": "Page comment management: pageManageCommentUncertain"
   }
 }

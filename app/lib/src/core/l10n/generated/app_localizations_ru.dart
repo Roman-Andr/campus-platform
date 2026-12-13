@@ -8136,4 +8136,27 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get publicationReactionsUnavailable => 'Реакции недоступны.';
+
+  @override
+  String get pageManageCommentEdit => 'Править комментарий';
+
+  @override
+  String get pageManageCommentDelete => 'Удалить комментарий';
+
+  @override
+  String get pageManageCommentHide => 'Скрыть комментарий';
+
+  @override
+  String get pageManageCommentConfirmDelete => 'Удалить ваш комментарий?';
+
+  @override
+  String get pageManageCommentConfirmHide =>
+      'Скрыть комментарий от других читателей? Отменить это здесь нельзя.';
+
+  @override
+  String get pageManageCommentFailed => 'Не удалось изменить комментарий.';
+
+  @override
+  String get pageManageCommentUncertain =>
+      'Возможно, изменение уже сохранено. Обновите ветку, чтобы проверить.';
 }

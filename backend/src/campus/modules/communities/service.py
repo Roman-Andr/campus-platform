@@ -47,17 +47,22 @@ def own_area(page: Page, actor: PermissionContext) -> bool:
     )
 
 
+def can_edit_personal_page(page: Page, actor: PermissionContext) -> bool:
+    return (
+        page.kind == PageKind.PERSONAL
+        and page.owner_id == actor.user_id
+        and actor.account_type in ("student", "employee")
+        and page.deleted_at is None
+    )
+
+
 async def can_edit(session: AsyncSession, page: Page, actor: PermissionContext) -> bool:
     if page.kind == PageKind.CLUB:
         return page.owner_id == actor.user_id or (
             await session.get(PageEditor, (page.id, actor.user_id)) is not None
         )
     if page.kind == PageKind.PERSONAL:
-        return (
-            page.owner_id == actor.user_id
-            and actor.account_type in ("student", "employee")
-            and page.deleted_at is None
-        )
+        return can_edit_personal_page(page, actor)
     return own_area(page, actor) or has_role(actor, Role.ADMINISTRATOR)
 
 

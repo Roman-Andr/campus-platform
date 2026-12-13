@@ -37,6 +37,42 @@ typedef WritePageComment = Future<CommentOutput> Function(
   CancelToken cancel,
 );
 
+typedef ManagePageComment = Future<void> Function(
+  PageCommentScope scope,
+  ({String commentId, String? body, String key}) intent,
+  CancelToken cancel,
+);
+
+typedef PageCommentManagementLabels = ({
+  String edit,
+  String delete,
+  String hide,
+  String cancel,
+  String save,
+  String confirmDelete,
+  String confirmHide,
+  String failed,
+  String uncertain,
+});
+
+/// Optional host wiring for individual actions. A successful callback means
+/// the server acknowledged the mutation, never that the local row is current.
+final class PageCommentManagement {
+  const PageCommentManagement({
+    required this.labels,
+    this.edit,
+    this.delete,
+    this.hide,
+  });
+
+  final PageCommentManagementLabels labels;
+  final ManagePageComment? edit;
+  final ManagePageComment? delete;
+  final ManagePageComment? hide;
+}
+
+enum _CommentAction { edit, delete, hide }
+
 /// Only classify confirmed canonical problems. An unknown write error must
 /// be treated as uncertain, never as proof that nothing was committed.
 enum PageCommentFailureKind {
@@ -86,6 +122,7 @@ class PageCommentThread extends StatefulWidget {
     required this.sourceChanges,
     required this.labels,
     this.newKey,
+    this.management,
     super.key,
   });
 
@@ -96,6 +133,7 @@ class PageCommentThread extends StatefulWidget {
   final Stream<void> sourceChanges;
   final PageCommentLabels labels;
   final String Function()? newKey;
+  final PageCommentManagement? management;
 
   @override
   State<PageCommentThread> createState() => _PageCommentThreadState();
@@ -108,6 +146,7 @@ class _PageCommentThreadState extends State<PageCommentThread> {
   static const _retryWindow = Duration(minutes: 5);
 
   final _draft = TextEditingController();
+  final _editor = TextEditingController();
   final _rows = <String, CommentOutput>{};
   late final AppLifecycleListener _lifecycle;
   late final StreamSubscription<void> _source;
@@ -115,6 +154,7 @@ class _PageCommentThreadState extends State<PageCommentThread> {
   Timer? _sendExpiry;
   ({String body, String? parentId, String key})? _intent;
   CommentOutput? _reply;
+  ({_CommentAction action, CommentOutput row})? _management;
   int? _next;
   int? _retryOffset;
   bool _loaded = false;
@@ -170,6 +210,7 @@ class _PageCommentThreadState extends State<PageCommentThread> {
     unawaited(_source.cancel());
     _lifecycle.dispose();
     _draft.dispose();
+    _editor.dispose();
     super.dispose();
   }
 
@@ -197,7 +238,12 @@ class _PageCommentThreadState extends State<PageCommentThread> {
     _request?.cancel();
     _sendExpiry?.cancel();
     _draft.clear();
+    _editor.clear();
+    final notice = _sending && _management != null
+        ? widget.management?.labels.uncertain
+        : null;
     setState(() {
+      _management = null;
       _uncertain |= _sending;
       _sending = false;
       _retired = true;
@@ -205,12 +251,14 @@ class _PageCommentThreadState extends State<PageCommentThread> {
       _rows.clear();
       _reply = null;
       _intent = null;
-      _notice = null;
+      _notice = notice;
     });
   }
 
   Future<void> _load(int offset) async {
-    if (!_canAct() || _request != null || _uncertain) return;
+    if (!_canAct() || _request != null || _uncertain || _management != null) {
+      return;
+    }
     final scope = widget.scope;
     final request = CancelToken();
     setState(() {
@@ -266,7 +314,13 @@ class _PageCommentThreadState extends State<PageCommentThread> {
   }
 
   void _selectReply(CommentOutput? row) {
-    if (!_canAct() || !_canComment || _request != null || _uncertain) return;
+    if (!_canAct() ||
+        !_canComment ||
+        _request != null ||
+        _uncertain ||
+        _management != null) {
+      return;
+    }
     if (row != null &&
         (row.status != PostStatus.published ||
             row.parentId != null ||
@@ -281,7 +335,9 @@ class _PageCommentThreadState extends State<PageCommentThread> {
   }
 
   Future<void> _send() async {
-    if (!_canAct() || !_canComment || _request != null) return;
+    if (!_canAct() || !_canComment || _request != null || _management != null) {
+      return;
+    }
     final scope = widget.scope;
     final text = _draft.text.trim();
     final reply = _reply;
@@ -378,6 +434,204 @@ class _PageCommentThreadState extends State<PageCommentThread> {
     }
   }
 
+  ManagePageComment? _allowedAction(_CommentAction action, CommentOutput row) {
+    final management = widget.management;
+    if (management == null || !identical(_rows[row.id], row)) return null;
+    return switch (action) {
+      _CommentAction.edit =>
+        row.canEdit && row.status == PostStatus.published
+            ? management.edit
+            : null,
+      _CommentAction.delete =>
+        row.canDelete && row.status != PostStatus.deleted
+            ? management.delete
+            : null,
+      _CommentAction.hide =>
+        row.canHide && row.status == PostStatus.published
+            ? management.hide
+            : null,
+    };
+  }
+
+  void _openManagement(_CommentAction action, CommentOutput row) {
+    if (!_canAct() ||
+        _request != null ||
+        _uncertain ||
+        _management != null ||
+        _allowedAction(action, row) == null) {
+      return;
+    }
+    _editor.text = action == _CommentAction.edit ? row.body ?? '' : '';
+    setState(() {
+      _management = (action: action, row: row);
+      _notice = null;
+    });
+  }
+
+  void _cancelManagement() {
+    if (!_canAct() || _request != null) return;
+    _editor.clear();
+    setState(() => _management = null);
+  }
+
+  Future<void> _manage() async {
+    final selected = _management;
+    if (!_canAct() || _request != null || _uncertain || selected == null) {
+      return;
+    }
+    final callback = _allowedAction(selected.action, selected.row);
+    final labels = widget.management?.labels;
+    if (callback == null || labels == null) {
+      _cancelManagement();
+      return;
+    }
+    final body = selected.action == _CommentAction.edit
+        ? _editor.text.trim()
+        : null;
+    if (body != null && (body.isEmpty || body.runes.length > _maxBody)) return;
+    final scope = widget.scope;
+    final request = CancelToken();
+    final key = widget.newKey?.call() ?? const Uuid().v7();
+    setState(() {
+      _request = request;
+      _sending = true;
+      _notice = null;
+    });
+    try {
+      await callback(scope, (
+        commentId: selected.row.id,
+        body: body,
+        key: key,
+      ), request);
+      if (!_current(request, scope)) return;
+      // Even replies elsewhere may contain a now-obsolete quote. Drop the
+      // projection and refresh it instead of guessing at changed rows.
+      _discardManagedProjection(null);
+      await _load(0);
+    } on Object catch (error) {
+      if (!_current(request, scope)) return;
+      if (error is PageCommentFailure &&
+          error.kind == PageCommentFailureKind.accessLost) {
+        _sending = false;
+        _retire();
+        return;
+      }
+      final kind = error is PageCommentFailure ? error.kind : null;
+      if (kind == PageCommentFailureKind.rejected ||
+          kind == PageCommentFailureKind.retryable) {
+        // A confirmed rejection did not commit. Keep the draft only while
+        // this exact row and its authoritative permission are current.
+        if (_allowedAction(selected.action, selected.row) == null) {
+          _discardManagedProjection(labels.failed);
+        } else {
+          setState(() {
+            _request = null;
+            _sending = false;
+            _notice = labels.failed;
+          });
+        }
+        return;
+      }
+      // For an unknown result, stop all writes until an explicit fresh GET.
+      _discardManagedProjection(
+        kind == null ? labels.uncertain : labels.failed,
+      );
+    }
+  }
+
+  void _discardManagedProjection(String? notice) {
+    _sendExpiry?.cancel();
+    _editor.clear();
+    setState(() {
+      _management = null;
+      _request = null;
+      _sending = false;
+      _rows.clear();
+      _reply = null;
+      _intent = null;
+      _next = null;
+      _retryOffset = 0;
+      _loaded = false;
+      _canComment = false;
+      _notice = notice;
+    });
+  }
+
+  String _actionLabel(
+    _CommentAction action,
+    PageCommentManagementLabels labels,
+  ) => switch (action) {
+    _CommentAction.edit => labels.edit,
+    _CommentAction.delete => labels.delete,
+    _CommentAction.hide => labels.hide,
+  };
+
+  Widget _managementControls(
+    CommentOutput row,
+    PageCommentManagementLabels labels,
+  ) {
+    final selected = _management;
+    if (selected != null && identical(selected.row, row)) {
+      final editing = selected.action == _CommentAction.edit;
+      final body = _editor.text.trim();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (editing)
+            TextField(
+              key: const Key('page-comment-manage-body'),
+              controller: _editor,
+              readOnly: _request != null,
+              maxLength: _maxBody,
+              maxLines: 3,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: labels.edit),
+            )
+          else
+            Text(
+              selected.action == _CommentAction.delete
+                  ? labels.confirmDelete
+                  : labels.confirmHide,
+            ),
+          Wrap(
+            children: [
+              TextButton(
+                key: const Key('page-comment-manage-cancel'),
+                onPressed: _request == null ? _cancelManagement : null,
+                child: Text(labels.cancel),
+              ),
+              FilledButton(
+                key: const Key('page-comment-manage-confirm'),
+                onPressed:
+                    _request != null ||
+                        (editing &&
+                            (body.isEmpty || body.runes.length > _maxBody))
+                    ? null
+                    : _manage,
+                child: Text(
+                  editing ? labels.save : _actionLabel(selected.action, labels),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    return Wrap(
+      children: [
+        for (final action in _CommentAction.values)
+          if (_allowedAction(action, row) != null)
+            TextButton(
+              key: ValueKey('page-comment-${action.name}-${row.id}'),
+              onPressed: selected == null && _request == null && !_uncertain
+                  ? () => _openManagement(action, row)
+                  : null,
+              child: Text(_actionLabel(action, labels)),
+            ),
+      ],
+    );
+  }
+
   Widget _row(CommentOutput row, PageCommentLabels l) {
     final published = row.status == PostStatus.published;
     return Padding(
@@ -404,11 +658,13 @@ class _PageCommentThreadState extends State<PageCommentThread> {
           if (published && _canComment && row.parentId == null)
             TextButton(
               key: ValueKey('page-comment-reply-${row.id}'),
-              onPressed: _request == null && !_uncertain
+              onPressed: _request == null && !_uncertain && _management == null
                   ? () => _selectReply(row)
                   : null,
               child: Text(l.reply),
             ),
+          if (widget.management case final management?)
+            _managementControls(row, management.labels),
         ],
       ),
     );
@@ -418,7 +674,8 @@ class _PageCommentThreadState extends State<PageCommentThread> {
   Widget build(BuildContext context) {
     final l = widget.labels;
     final visible = !_retired && widget.sourceIsCurrent();
-    final busy = _request != null;
+    final requestPending = _request != null;
+    final busy = requestPending || _management != null;
     final retry = _retryOffset;
     final next = _next;
     final reply = _reply;
@@ -435,9 +692,12 @@ class _PageCommentThreadState extends State<PageCommentThread> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!visible)
-                Text(_uncertain || _sending ? l.uncertain : l.notAvailable)
+                Text(
+                  _notice ??
+                      (_uncertain || _sending ? l.uncertain : l.notAvailable),
+                )
               else ...[
-                if (busy) const LinearProgressIndicator(),
+                if (requestPending) const LinearProgressIndicator(),
                 if (_loaded && _rows.isEmpty) Text(l.empty),
                 for (final row in _rows.values) _row(row, l),
                 if (_notice case final notice?)

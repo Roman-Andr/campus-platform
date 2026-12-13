@@ -1023,6 +1023,12 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
           sourceIsCurrent: sourceIsCurrent,
           sourceChanges: changes.stream,
           labels: _pageCommentLabels(context.l10n),
+          management: PageCommentManagement(
+            labels: _pageCommentManagementLabels(context),
+            edit: api.edit,
+            delete: api.delete,
+            hide: api.hide,
+          ),
         ),
       );
     } finally {
@@ -1580,3 +1586,18 @@ PageCommentLabels _pageCommentLabels(AppLocalizations l) => (
   uncertain: l.pageThreadUncertain,
   posted: l.pageThreadPosted,
 );
+
+PageCommentManagementLabels _pageCommentManagementLabels(BuildContext context) {
+  final l = context.l10n;
+  return (
+    edit: l.pageManageCommentEdit,
+    delete: l.pageManageCommentDelete,
+    hide: l.pageManageCommentHide,
+    cancel: MaterialLocalizations.of(context).cancelButtonLabel,
+    save: l.profileSave,
+    confirmDelete: l.pageManageCommentConfirmDelete,
+    confirmHide: l.pageManageCommentConfirmHide,
+    failed: l.pageManageCommentFailed,
+    uncertain: l.pageManageCommentUncertain,
+  );
+}

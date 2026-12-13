@@ -8121,4 +8121,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publicationReactionsUnavailable => 'Reactions are unavailable.';
+
+  @override
+  String get pageManageCommentEdit => 'Edit comment';
+
+  @override
+  String get pageManageCommentDelete => 'Delete comment';
+
+  @override
+  String get pageManageCommentHide => 'Hide comment';
+
+  @override
+  String get pageManageCommentConfirmDelete => 'Delete your comment?';
+
+  @override
+  String get pageManageCommentConfirmHide =>
+      'Hide this comment from other readers? You can’t undo this here.';
+
+  @override
+  String get pageManageCommentFailed => 'Couldn’t change the comment.';
+
+  @override
+  String get pageManageCommentUncertain =>
+      'The change may already be saved. Refresh the thread to check.';
 }

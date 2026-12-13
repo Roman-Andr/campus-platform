@@ -43,15 +43,64 @@ final class PageCommentApi {
     PageCommentScope scope,
     ({String body, String? parentId, String key}) intent,
     CancelToken cancel,
-  ) async {
+  ) => _mutation(
+    () => _client.createPageComment(
+      pageId: scope.pageId,
+      postId: scope.postId,
+      body: ReplyInput(body: intent.body, parentId: intent.parentId),
+      options: _options(scope, key: intent.key),
+      cancelToken: cancel,
+    ),
+  );
+
+  Future<void> edit(
+    PageCommentScope scope,
+    ({String commentId, String? body, String key}) intent,
+    CancelToken cancel,
+  ) => _mutation(() async {
+    final body = intent.body;
+    if (body == null) throw ArgumentError.notNull('body');
+    await _client.editPageComment(
+      pageId: scope.pageId,
+      postId: scope.postId,
+      commentId: intent.commentId,
+      body: CommentInput(body: body),
+      options: _options(scope, key: intent.key),
+      cancelToken: cancel,
+    );
+  });
+
+  Future<void> delete(
+    PageCommentScope scope,
+    ({String commentId, String? body, String key}) intent,
+    CancelToken cancel,
+  ) => _mutation(
+    () => _client.deletePageComment(
+      pageId: scope.pageId,
+      postId: scope.postId,
+      commentId: intent.commentId,
+      options: _options(scope, key: intent.key),
+      cancelToken: cancel,
+    ),
+  );
+
+  Future<void> hide(
+    PageCommentScope scope,
+    ({String commentId, String? body, String key}) intent,
+    CancelToken cancel,
+  ) => _mutation(
+    () => _client.hidePersonalPageComment(
+      pageId: scope.pageId,
+      postId: scope.postId,
+      commentId: intent.commentId,
+      options: _options(scope, key: intent.key),
+      cancelToken: cancel,
+    ),
+  );
+
+  Future<T> _mutation<T>(Future<T> Function() request) async {
     try {
-      return await _client.createPageComment(
-        pageId: scope.pageId,
-        postId: scope.postId,
-        body: ReplyInput(body: intent.body, parentId: intent.parentId),
-        options: _options(scope, key: intent.key),
-        cancelToken: cancel,
-      );
+      return await request();
     } on DioException catch (error) {
       if (_accessLost(error)) {
         throw const PageCommentFailure(PageCommentFailureKind.accessLost);
