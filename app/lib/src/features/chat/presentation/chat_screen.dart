@@ -35,6 +35,7 @@ import '../application/chat_document_draft.dart';
 import '../application/chat_history.dart';
 import '../application/chat_photo_draft.dart';
 import '../application/chat_queue.dart';
+import '../application/chat_shared_pager.dart';
 import '../application/chats.dart';
 import '../data/chat_api.dart';
 import '../data/chat_document_transport.dart';
@@ -44,6 +45,7 @@ import 'chat_document_draft_tile.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
 import 'chat_message_documents.dart';
+import 'chat_shared_dialog.dart';
 import 'chat_summary_settings.dart';
 import 'conversation_composer.dart';
 import 'conversation_view.dart';
@@ -81,6 +83,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _sharedContentChanges = StreamController<void>.broadcast();
   ProviderSubscription<AsyncValue<ChatHistoryState>>? _historyListener;
   StreamSubscription<MessageOutput>? _delivered;
   late final ChatHistory _history;
@@ -152,6 +155,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           _history.watchRealtime(
             ref.read(chatRealtimeProvider),
             onPresence: () => _activity?.presenceWakeup(),
+            onContentChanged: () {
+              if (!_sharedContentChanges.isClosed)
+                _sharedContentChanges.add(null);
+            },
             onStatus: (status) => _activity?.setRealtime(
               status.phase == RealtimeSubscriptionPhase.subscribed &&
                   !status.stale,
@@ -181,6 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void dispose() {
     _dropDocumentScope();
     _lifecycle.dispose();
+    unawaited(_sharedContentChanges.close());
     _activity?.setVisible(false);
     _historyListener?.close();
     unawaited(_delivered?.cancel());
@@ -300,6 +308,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .where((message) => message.id == chosen.messageId)
         .firstOrNull;
     return message == null ? null : chatQuoteOf(message);
+  }
+
+  Future<void> _openSharedContent() async {
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final chatId = widget.id;
+    if (owner == null || ModalRoute.isCurrentOf(context) != true) return;
+    bool current() =>
+        mounted &&
+        widget.id == chatId &&
+        !ref.read(chatAccessProvider).containsKey(chatId) &&
+        ref.read(authStatusProvider).value ==
+            AuthenticationStatus.authenticated &&
+        identical(
+          owner,
+          ref.read(authStorageProvider).current?.sessionIdentity,
+        );
+    if (!current()) return;
+    final item = await showCampusDialog<ChatSharedItem>(
+      context: context,
+      builder: (_) => ChatSharedDialog(
+        chatId: chatId,
+        owner: owner,
+        contentChanges: _sharedContentChanges.stream,
+      ),
+    );
+    if (!mounted ||
+        item == null ||
+        item.chatId != chatId ||
+        item.sequence <= 0 ||
+        !current() ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    await context.push<void>(
+      AppRoutes.chatOf(chatId, messageSequence: item.sequence),
+    );
   }
 
   bool _documentScopeIsCurrent(String chat, Object owner) =>
@@ -990,6 +1034,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 context: context,
                 builder: (_) => ChatMembersSheet(chatId: widget.id),
               ),
+        onSharedContent: chat == null || history.value == null || denied
+            ? null
+            : () => unawaited(_openSharedContent()),
         onNotifications: chat == null || history.value == null
             ? null
             : () =>

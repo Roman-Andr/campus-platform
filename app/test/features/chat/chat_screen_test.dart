@@ -15,11 +15,15 @@ import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/application/chat_config.dart';
 import 'package:campus/src/features/chat/application/chat_document_draft.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
+import 'package:campus/src/features/chat/application/chat_shared_pager.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/chat/data/chat_document_transport.dart';
 import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
+import 'package:campus/src/features/chat/data/chat_shared_api.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
 import 'package:campus/src/features/chat/presentation/chat_message_documents.dart';
+import 'package:campus/src/features/chat/presentation/chat_screen.dart';
+import 'package:campus/src/features/chat/presentation/chat_shared_dialog.dart';
 import 'package:campus/src/features/privacy/data/privacy_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
@@ -85,6 +89,36 @@ XFile _chatFile() => XFile.fromData(
   path: 'agenda.txt',
 );
 
+class _SharedUiApi implements ChatSharedApi {
+  final calls = <({ChatSharedKind kind, String query, String? cursor})>[];
+  final verified = <ChatSharedItem>[];
+  Future<ChatSharedPage> Function(ChatSharedKind kind, String? cursor)? reply;
+  bool sourceExists = false;
+
+  @override
+  Future<ChatSharedPage> page(
+    String chatId,
+    ChatSharedKind kind,
+    String query,
+    String? cursor,
+    Object owner,
+    CancelToken cancel,
+  ) async {
+    calls.add((kind: kind, query: query, cursor: cursor));
+    return await reply?.call(kind, cursor) ?? const ChatSharedPage(items: []);
+  }
+
+  @override
+  Future<bool> isSourceVisible(
+    ChatSharedItem item,
+    Object owner,
+    CancelToken cancel,
+  ) async {
+    verified.add(item);
+    return sourceExists;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -132,6 +166,214 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-tile-$testChatId')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('shared Links pages manually and never launch an old label', (
+    tester,
+  ) async {
+    const label = 'https://links.invalid/inert';
+    final shared = _SharedUiApi()
+      ..reply = (kind, cursor) async => switch ((kind, cursor)) {
+        (ChatSharedKind.links, null) => const ChatSharedPage(
+          items: [],
+          nextPage: 'scoped-next',
+        ),
+        (ChatSharedKind.links, 'scoped-next') => const ChatSharedPage(
+          items: [
+            ChatSharedItem(
+              id: 'old-source',
+              chatId: testChatId,
+              messageId: 'old-source',
+              sequence: 7,
+              kind: ChatSharedKind.links,
+              linkLabels: [label],
+            ),
+          ],
+        ),
+        _ => const ChatSharedPage(items: []),
+      };
+    await pumpChats(
+      tester,
+      api: FakeChatApi(chats: [chatJson(id: testChatId)]),
+      extraOverrides: [chatSharedApiProvider.overrideWithValue(shared)],
+    );
+    await openChat(tester);
+    await tester.tap(find.byKey(const Key('chat-shared-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Links'));
+    await tester.pumpAndSettle();
+    expect(
+      shared.calls.where((item) => item.kind == ChatSharedKind.links),
+      hasLength(1),
+    );
+    expect(find.text(label), findsNothing);
+    await tester.tap(find.byKey(const Key('chat-shared-more')));
+    await tester.pumpAndSettle();
+    expect(shared.calls.last.cursor, 'scoped-next');
+    expect(find.text(label), findsOneWidget);
+    expect(shared.verified, isEmpty);
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    expect(shared.verified.single.messageId, 'old-source');
+    expect(find.byType(ChatSharedDialog), findsOneWidget);
+    expect(find.text(label), findsNothing);
+  });
+
+  testWidgets('shared links clear on stale realtime but can be searched', (
+    tester,
+  ) async {
+    const label = 'https://school.invalid/reference';
+    final shared = _SharedUiApi()
+      ..reply = (kind, _) async => ChatSharedPage(
+        items: [
+          if (kind == ChatSharedKind.links)
+            const ChatSharedItem(
+              id: 'linked-message',
+              chatId: testChatId,
+              messageId: 'linked-message',
+              sequence: 7,
+              kind: ChatSharedKind.links,
+              linkLabels: [label],
+            ),
+        ],
+      );
+    final realtime = FakeChatRealtime();
+    await pumpChats(
+      tester,
+      api: FakeChatApi(chats: [chatJson(id: testChatId)]),
+      realtime: realtime,
+      extraOverrides: [chatSharedApiProvider.overrideWithValue(shared)],
+    );
+    await openChat(tester);
+    await tester.tap(find.byKey(const Key('chat-shared-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Links'));
+    await tester.pumpAndSettle();
+    expect(find.text(label), findsOneWidget);
+    final calls = shared.calls.length;
+
+    final subscription = realtime.subscription!;
+    subscription.emitStatus(
+      RealtimeChannelStatus(
+        channel: subscription.channel,
+        phase: RealtimeSubscriptionPhase.subscribed,
+        stale: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(label), findsNothing);
+    expect(shared.calls.length, calls);
+    await tester.tap(find.byKey(const Key('chat-shared-refresh')));
+    await tester.pumpAndSettle();
+    expect(shared.calls.length, calls + 1);
+    expect(find.text(label), findsOneWidget);
+  });
+
+  testWidgets('shared Files reopen only the verified original message', (
+    tester,
+  ) async {
+    const document = ChatDocumentOutput(
+      id: 'attachment',
+      name: 'agenda.pdf',
+      mediaType: 'application/pdf',
+      sizeBytes: 12,
+    );
+    final row = MessageOutput.fromJson({
+      ...messageJson(
+        chatId: testChatId,
+        sequence: 7,
+        senderId: otherId,
+      ).toJson(),
+      'documents': [document.toJson()],
+    });
+    final shared = _SharedUiApi()
+      ..sourceExists = true
+      ..reply = (kind, _) async => ChatSharedPage(
+        items: [
+          if (kind == ChatSharedKind.files)
+            ChatSharedItem(
+              id: row.id,
+              chatId: testChatId,
+              messageId: row.id,
+              sequence: 7,
+              kind: kind,
+              documents: const [document],
+            ),
+        ],
+      );
+    await pumpChats(
+      tester,
+      api: FakeChatApi(
+        chats: [chatJson(id: testChatId)],
+        messages: {
+          testChatId: [row],
+        },
+      ),
+      extraOverrides: [chatSharedApiProvider.overrideWithValue(shared)],
+    );
+    await openChat(tester);
+    await tester.tap(find.byKey(const Key('chat-shared-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Files'));
+    await tester.pumpAndSettle();
+    final file = find.descendant(
+      of: find.byType(ChatSharedDialog),
+      matching: find.text('agenda.pdf'),
+    );
+    expect(file, findsOneWidget);
+    expect(shared.verified, isEmpty);
+    await tester.tap(file);
+    await tester.pumpAndSettle();
+    expect(shared.verified.single.messageId, row.id);
+    expect(find.byType(ChatSharedDialog), findsNothing);
+    expect(
+      tester.widget<ChatScreen>(find.byType(ChatScreen)).initialSequence,
+      7,
+    );
+  });
+
+  testWidgets(
+    'shared metadata is dropped when membership is revoked mid-read',
+    (tester) async {
+      final late = Completer<ChatSharedPage>();
+      final shared = _SharedUiApi()..reply = (_, _) => late.future;
+      await pumpChats(
+        tester,
+        api: FakeChatApi(chats: [chatJson(id: testChatId)]),
+        extraOverrides: [chatSharedApiProvider.overrideWithValue(shared)],
+      );
+      await openChat(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byKey(const Key('chat-input'))),
+        listen: false,
+      );
+      await tester.tap(find.byKey(const Key('chat-shared-open')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(shared.calls, hasLength(1));
+      unawaited(container.read(chatAccessProvider.notifier).revoke(testChatId));
+      await tester.pumpAndSettle();
+      late.complete(
+        const ChatSharedPage(
+          items: [
+            ChatSharedItem(
+              id: 'late-photo',
+              chatId: testChatId,
+              messageId: 'late-photo',
+              sequence: 8,
+              kind: ChatSharedKind.media,
+              photoIds: ['late-asset'],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('chat-shared-late-photo')),
+        findsNothing,
+      );
+      expect(shared.verified, isEmpty);
+    },
+  );
 
   FakeChatApi unreadApi() {
     final message = messageJson(

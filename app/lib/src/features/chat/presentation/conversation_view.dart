@@ -258,6 +258,7 @@ class ConversationHeader extends StatelessWidget
     this.onOpenContext,
     this.onMembers,
     this.onNotifications,
+    this.onSharedContent,
     this.privacyAction,
     this.summarySettings,
     super.key,
@@ -271,6 +272,7 @@ class ConversationHeader extends StatelessWidget
   final VoidCallback? onOpenContext;
   final VoidCallback? onMembers;
   final VoidCallback? onNotifications;
+  final VoidCallback? onSharedContent;
   final Widget? privacyAction;
   final Widget? summarySettings;
 
@@ -341,6 +343,13 @@ class ConversationHeader extends StatelessWidget
             tooltip: l10n.notificationSettingsChatTitle,
             onPressed: onNotifications,
             icon: const Icon(Icons.notifications_outlined),
+          ),
+        if (onSharedContent != null)
+          IconButton(
+            key: const Key('chat-shared-open'),
+            tooltip: l10n.chatSharedTitle,
+            icon: const Icon(Icons.perm_media_outlined),
+            onPressed: onSharedContent,
           ),
         ?summarySettings,
         ?privacyAction,

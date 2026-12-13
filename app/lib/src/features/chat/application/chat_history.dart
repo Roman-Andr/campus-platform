@@ -447,6 +447,7 @@ class ChatHistory extends _$ChatHistory {
   Future<void> watchRealtime(
     ChatRealtime realtime, {
     void Function()? onPresence,
+    void Function()? onContentChanged,
     void Function(RealtimeChannelStatus)? onStatus,
   }) async {
     if (_subscription != null || _startingRealtime || !_hasAccess) return;
@@ -459,7 +460,10 @@ class ChatHistory extends _$ChatHistory {
     try {
       final subscription = await realtime.subscribe(
         RealtimeChannel.chat(chatId),
-        reload: _syncFromEvent,
+        reload: () async {
+          onContentChanged?.call();
+          await _syncFromEvent();
+        },
       );
       if (!ref.mounted || generation != _realtimeGeneration || !_hasAccess) {
         await subscription.close();
@@ -474,13 +478,21 @@ class ChatHistory extends _$ChatHistory {
               data['chat_id'] == chatId) {
             onPresence?.call();
           } else {
+            onContentChanged?.call();
             unawaited(_onEvent(event));
           }
         }),
       );
       _subscription = subscription;
+      var caughtUp = false;
       void channelStatus(RealtimeChannelStatus status) {
         _checkChannelAccess(status);
+        final current =
+            status.phase == RealtimeSubscriptionPhase.subscribed &&
+            !status.stale;
+        // Existing shared results may outlive a deletion we cannot receive.
+        if (caughtUp && !current) onContentChanged?.call();
+        caughtUp = current;
         onStatus?.call(status);
       }
 
