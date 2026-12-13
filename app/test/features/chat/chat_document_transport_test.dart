@@ -1,13 +1,18 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/api_config.dart';
+import 'package:campus/src/core/api/client_info.dart';
 import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/features/chat/application/chat_document_draft.dart';
 import 'package:campus/src/features/chat/data/chat_document_transport.dart';
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:uuid/uuid.dart';
 
 class _Transport implements HttpClientAdapter {
   final requests = <RequestOptions>[];
@@ -99,6 +104,52 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('cancel uses the authenticated client mutation UUID', () async {
+    const token = AuthToken(accessToken: 'synthetic-auth');
+    final fake = _Transport()
+      ..respond = (_) => ResponseBody.fromString('', 204);
+    final dio = createApiDio(
+      config: ApiConfig.fromEnvironment(),
+      client: const ClientInfo(
+        platform: ClientPlatformValue.android,
+        version: '0.2.0',
+      ),
+      language: () => 'en',
+      status: ApiStatusInterceptor(
+        onReachable: () {},
+        onUnreachable: () {},
+        onUpdateRequired: (_) {},
+      ),
+      adapter: fake,
+      access: SessionAccessInterceptor(
+        currentToken: () => token,
+        onBlocked: (_, _) async {},
+      ),
+      auth: InterceptorsWrapper(
+        onRequest: (request, handler) {
+          request.headers['Authorization'] = 'Bearer synthetic-auth';
+          handler.next(request);
+        },
+      ),
+    );
+    addTearDown(() => dio.close(force: true));
+    final transport = ChatDocumentTransport(dio, () => token.sessionIdentity);
+    await transport.discard(
+      'chat',
+      'document',
+      token.sessionIdentity,
+      CancelToken(),
+    );
+    final request = fake.requests.single;
+    expect(request.method, 'DELETE');
+    expect(request.path, '$base/document');
+    expect(request.followRedirects, isFalse);
+    expect(request.headers['Authorization'], 'Bearer synthetic-auth');
+    final key = request.headers[idempotencyKeyHeader] as String;
+    expect(UuidValue.withValidation(key).version, 7);
+    expect(fake.payloads.single, isEmpty);
   });
 
   test(

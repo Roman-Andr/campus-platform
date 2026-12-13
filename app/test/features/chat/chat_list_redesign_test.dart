@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
@@ -8,12 +9,14 @@ import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_access.dart';
+import 'package:campus/src/features/chat/application/chat_document_draft.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/domain/chat.dart';
 import 'package:campus/src/features/chat/presentation/chat_row.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:file_selector/file_selector.dart' show XFile;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -549,6 +552,8 @@ void main() {
           id: [earlier, latest],
         },
       );
+      const documentName = 'agenda.txt';
+      var documentPicks = 0;
       final uploader = FakeChatPhotoUploader();
       final picker = FakePhotoPicker(
         galleryFiles: [testImage('one.png'), testImage('two.png')],
@@ -559,6 +564,14 @@ void main() {
         themeMode: theme,
         overrides: [
           chatPhotoUploaderProvider.overrideWithValue(uploader),
+          chatDocumentPickerProvider.overrideWithValue((_) async {
+            documentPicks++;
+            return XFile.fromData(
+              Uint8List.fromList([65, 66, 67]),
+              name: documentName,
+              path: documentName,
+            );
+          }),
           photoPickerProvider.overrideWithValue(picker),
           photoConfigProvider.overrideWithValue(
             const PhotoConfig(
@@ -605,7 +618,26 @@ void main() {
         }
         expect(tester.getSize(messages).height, greaterThanOrEqualTo(48));
         expect(find.byTooltip(l10n.chatSend), findsOneWidget);
-        expect(find.byTooltip(l10n.chatPhotoAdd), findsOneWidget);
+        expect(
+          find.byTooltip(l10n.chatAttachmentAdd).hitTestable(),
+          findsOneWidget,
+        );
+        final attachmentNodes = <SemanticsData>[];
+        bool visitAttachment(SemanticsNode node) {
+          attachmentNodes.add(node.getSemanticsData());
+          node.visitChildren(visitAttachment);
+          return true;
+        }
+
+        visitAttachment(tester.getSemantics(attach));
+        expect(
+          attachmentNodes.map((node) => node.tooltip),
+          contains(l10n.chatAttachmentAdd),
+        );
+        expect(
+          attachmentNodes.any((node) => node.hasAction(SemanticsAction.tap)),
+          isTrue,
+        );
       }
 
       expectUsable(640);
@@ -668,8 +700,36 @@ void main() {
 
       await tester.tap(attach);
       await tester.pumpAndSettle();
+      final document = find.byKey(const Key('chat-attach-document'));
+      await tester.ensureVisible(document);
+      expect(document.hitTestable(), findsOneWidget);
+      expect(find.text(l10n.chatDocumentChoose).hitTestable(), findsOneWidget);
+      await tester.tap(document);
+      await tester.pumpAndSettle();
+      expect(documentPicks, 1);
+      expect(find.text(documentName).hitTestable(), findsOneWidget);
+      expect(api.sendCalls, isEmpty);
+      expect(uploader.calls, isEmpty);
+      expectUsable(390);
+      final removeDocument = find.byWidgetPredicate(
+        (widget) =>
+            widget is IconButton && widget.tooltip == l10n.chatDocumentRemove,
+      );
+      // The attachment area can scroll independently above a tall keyboard.
+      await tester.ensureVisible(removeDocument);
+      await tester.pumpAndSettle();
+      expect(removeDocument.hitTestable(), findsOneWidget);
+      await tester.tap(removeDocument);
+      await tester.pumpAndSettle();
+      expect(find.text(documentName), findsNothing);
+      expect(tester.widget<TextField>(input).controller!.text, draft);
+
+      await tester.tap(attach);
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('chat-attach-camera')), findsOneWidget);
       final gallery = find.byKey(const Key('chat-attach-gallery'));
+      expect(gallery.hitTestable(), findsOneWidget);
+      expect(find.text(l10n.photoChoose).hitTestable(), findsOneWidget);
       await tester.tap(gallery);
       await tester.pumpAndSettle();
       expect(uploader.calls, hasLength(2));
