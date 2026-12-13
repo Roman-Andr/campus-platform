@@ -2431,10 +2431,8 @@ async def listing_cancellation_preview(
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
     accepted = await accepted_interactions(session, listing.id)
-    can_cancel = listing.status in (
-        ListingStatus.DRAFT,
-        ListingStatus.ACTIVE,
-        ListingStatus.BUSY,
+    can_cancel = listing.status in (ListingStatus.ACTIVE, ListingStatus.BUSY) or (
+        listing.status == ListingStatus.DRAFT and listing.kind != "help"
     )
     refunds_required = listing.kind == "purchase" and await purchase_has_marked_payment(
         session, listing.id

@@ -18,6 +18,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/data/latest.dart' show initializeTimeZones;
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart' show InMemoryItemDraftStore;
@@ -171,6 +172,8 @@ FakeHttpAdapter _executedDraft({
   });
 
 void main() {
+  setUpAll(initializeTimeZones);
+
   for (final version in [2, 3]) {
     testWidgets(
       'Help photo draft checks exact version before opening ($version)',

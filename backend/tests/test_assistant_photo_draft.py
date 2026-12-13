@@ -121,6 +121,9 @@ async def test_help_photo_draft_remains_private_until_separate_publication(
     assert (await request(borrower, "GET", path)).status_code == 404
     assert (await request(borrower, "GET", f"{path}/photos")).status_code == 404
     assert (await request(owner, "POST", f"{path}/publish")).status_code == 409
+    cancellation = await request(owner, "GET", f"{path}/cancellation")
+    assert cancellation.status_code == 200, cancellation.text
+    assert cancellation.json()["can_cancel"] is False
 
     copied: list[str] = []
 
