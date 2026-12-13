@@ -5022,5 +5022,61 @@
   "chatForwardBadge": "Forwarded",
   "@chatForwardBadge": {
     "description": "Destination bubble marker identifying forwarded content without source attribution"
+  },
+  "pageThreadTitle": "Comments",
+  "@pageThreadTitle": {
+    "description": "Page discussion label: Comments"
+  },
+  "pageThreadClose": "Close",
+  "@pageThreadClose": {
+    "description": "Page discussion label: Close"
+  },
+  "pageThreadEmpty": "No comments yet.",
+  "@pageThreadEmpty": {
+    "description": "Page discussion label: No comments yet."
+  },
+  "pageThreadMore": "More comments",
+  "@pageThreadMore": {
+    "description": "Page discussion label: More comments"
+  },
+  "pageThreadRefresh": "Refresh",
+  "@pageThreadRefresh": {
+    "description": "Page discussion label: Refresh"
+  },
+  "pageThreadDraft": "Write a comment",
+  "@pageThreadDraft": {
+    "description": "Page discussion label: Write a comment"
+  },
+  "pageThreadClearReply": "Cancel reply",
+  "@pageThreadClearReply": {
+    "description": "Page discussion label: Cancel reply"
+  },
+  "pageThreadDeleted": "Comment deleted.",
+  "@pageThreadDeleted": {
+    "description": "Page discussion label: Comment deleted."
+  },
+  "pageThreadReadOnly": "You can read comments but can’t post here.",
+  "@pageThreadReadOnly": {
+    "description": "Page discussion label: You can read comments but can’t post here."
+  },
+  "pageThreadLoadFailed": "Couldn’t load comments.",
+  "@pageThreadLoadFailed": {
+    "description": "Page discussion label: Couldn’t load comments."
+  },
+  "pageThreadUnavailable": "Comments are unavailable.",
+  "@pageThreadUnavailable": {
+    "description": "Page discussion label: Comments are unavailable."
+  },
+  "pageThreadWriteFailed": "Couldn’t post the comment.",
+  "@pageThreadWriteFailed": {
+    "description": "Page discussion label: Couldn’t post the comment."
+  },
+  "pageThreadUncertain": "The comment may already be posted. Check the thread before starting again.",
+  "@pageThreadUncertain": {
+    "description": "Page discussion label: The comment may already be posted. Check the thread before starting again."
+  },
+  "pageThreadPosted": "Comment posted.",
+  "@pageThreadPosted": {
+    "description": "Page discussion label: Comment posted."
   }
 }

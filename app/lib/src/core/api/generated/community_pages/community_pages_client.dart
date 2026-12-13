@@ -22,9 +22,12 @@ import '../panel_community_pages/models/page_post_output.dart'
 import 'models/club_order.dart' as models show ClubOrder;
 import 'models/club_suggestions.dart' as models show ClubSuggestions;
 import 'models/club_tag_input.dart' as models show ClubTagInput;
+import 'models/comment_input.dart' as models show CommentInput;
+import 'models/comment_output.dart' as models show CommentOutput;
 import 'models/comment_settings.dart' as models show CommentSettings;
 import 'models/community_page_input.dart' as models show CommunityPageInput;
 import 'models/page_club_card.dart' as models show PageClubCard;
+import 'models/page_comment_list.dart' as models show PageCommentList;
 import 'models/page_page_subscription_output.dart'
     as models
     show PagePageSubscriptionOutput;
@@ -32,11 +35,246 @@ import 'models/page_poll_voter.dart' as models show PagePollVoter;
 import 'models/page_post_input.dart' as models show PagePostInput;
 import 'models/page_post_list.dart' as models show PagePostList;
 import 'models/poll_vote_input.dart' as models show PollVoteInput;
+import 'models/reply_input.dart' as models show ReplyInput;
 
 class CommunityPagesClient {
   CommunityPagesClient(this._transport);
 
   final Dio _transport;
+
+  /// List Page Comments
+  Future<models.PageCommentList> listPageComments({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    int? offset,
+    int? limit,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/comments",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (offset != null) "offset": offset,
+        if (limit != null) "limit": limit,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageCommentList.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Set Post Comments
+  Future<void> setPostComments({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required bool closed,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/comments",
+      options: _options,
+      queryParameters: <String, Object?>{"closed": closed},
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Create Page Comment
+  Future<models.CommentOutput> createPageComment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required models.ReplyInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/comments",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.CommentOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Edit Page Comment
+  Future<models.CommentOutput> editPageComment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required String commentId,
+    required models.CommentInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(commentId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/comments/" +
+          Uri.encodeComponent(commentId),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.CommentOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Delete Page Comment
+  Future<void> deletePageComment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required String commentId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(commentId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/comments/" +
+          Uri.encodeComponent(commentId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
 
   /// List Community Pages
   Future<models.CommunityPageList> listCommunityPages({
@@ -721,47 +959,6 @@ class CommunityPagesClient {
     );
     return models.PagePostOutput.fromJson(
       response.data as Map<String, Object?>,
-    );
-  }
-
-  /// Set Post Comments
-  Future<void> setPostComments({
-    Map<String, Object?> extra = const {
-      "openapi.security": [
-        {"HTTPBearer": []},
-      ],
-      "openapi.securitySchemes": {
-        "HTTPBearer": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String pageId,
-    required String postId,
-    required bool closed,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "PUT",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/api/v1/community-pages/" +
-          Uri.encodeComponent(pageId) +
-          "/posts/" +
-          Uri.encodeComponent(postId) +
-          "/comments",
-      options: _options,
-      queryParameters: <String, Object?>{"closed": closed},
-      cancelToken: cancelToken,
     );
   }
 

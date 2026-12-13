@@ -7432,5 +7432,61 @@
   "chatForwardBadge": "Переслано",
   "@chatForwardBadge": {
     "description": "Destination bubble marker identifying forwarded content without source attribution"
+  },
+  "pageThreadTitle": "Комментарии",
+  "@pageThreadTitle": {
+    "description": "Page discussion label: Comments"
+  },
+  "pageThreadClose": "Закрыть",
+  "@pageThreadClose": {
+    "description": "Page discussion label: Close"
+  },
+  "pageThreadEmpty": "Комментариев пока нет.",
+  "@pageThreadEmpty": {
+    "description": "Page discussion label: No comments yet."
+  },
+  "pageThreadMore": "Ещё комментарии",
+  "@pageThreadMore": {
+    "description": "Page discussion label: More comments"
+  },
+  "pageThreadRefresh": "Обновить",
+  "@pageThreadRefresh": {
+    "description": "Page discussion label: Refresh"
+  },
+  "pageThreadDraft": "Написать комментарий",
+  "@pageThreadDraft": {
+    "description": "Page discussion label: Write a comment"
+  },
+  "pageThreadClearReply": "Отменить ответ",
+  "@pageThreadClearReply": {
+    "description": "Page discussion label: Cancel reply"
+  },
+  "pageThreadDeleted": "Комментарий удалён.",
+  "@pageThreadDeleted": {
+    "description": "Page discussion label: Comment deleted."
+  },
+  "pageThreadReadOnly": "Здесь можно читать комментарии, но нельзя писать.",
+  "@pageThreadReadOnly": {
+    "description": "Page discussion label: You can read comments but can’t post here."
+  },
+  "pageThreadLoadFailed": "Не удалось загрузить комментарии.",
+  "@pageThreadLoadFailed": {
+    "description": "Page discussion label: Couldn’t load comments."
+  },
+  "pageThreadUnavailable": "Комментарии недоступны.",
+  "@pageThreadUnavailable": {
+    "description": "Page discussion label: Comments are unavailable."
+  },
+  "pageThreadWriteFailed": "Не удалось добавить комментарий.",
+  "@pageThreadWriteFailed": {
+    "description": "Page discussion label: Couldn’t post the comment."
+  },
+  "pageThreadUncertain": "Возможно, комментарий уже опубликован. Проверьте ветку, прежде чем отправлять его снова.",
+  "@pageThreadUncertain": {
+    "description": "Page discussion label: The comment may already be posted. Check the thread before starting again."
+  },
+  "pageThreadPosted": "Комментарий опубликован.",
+  "@pageThreadPosted": {
+    "description": "Page discussion label: Comment posted."
   }
 }

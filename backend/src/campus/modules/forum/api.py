@@ -6,7 +6,6 @@ from uuid import UUID
 from fastapi import Query, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Select, case, exists, func, literal_column, select
-from sqlalchemy.orm import aliased
 from sqlalchemy.sql.elements import ColumnElement
 
 from campus.core import clock
@@ -19,18 +18,24 @@ from campus.modules.identity import FORBIDDEN, Permissions, ProfiledUser, User
 from campus.modules.notifications import effective_settings, notify
 from campus.modules.publications import (
     CONFLICT,
+    CommentInput,
+    CommentList,
+    CommentOutput,
     CommunitySettings,
     ForumSection,
     PostStatus,
     Publication,
     PublicationComment,
     PublicationVersion,
+    ReplyInput,
     add_comment,
     clean,
+    comment_output,
     delete_comment,
     get_comment,
     get_topic,
     mark_deleted,
+    read_thread_comments,
     require_visible_topic,
     revise_comment,
     visible_sections,
@@ -98,35 +103,6 @@ class TopicList(BaseModel):
     items: list[TopicOutput]
 
 
-class CommentInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    body: str
-
-
-class ReplyInput(CommentInput):
-    parent_id: UUID | None = None
-
-
-class CommentOutput(BaseModel):
-    id: UUID
-    parent_id: UUID | None
-    author_id: UUID | None
-    author_name: str | None
-    body: str | None
-    quote: str | None
-    status: PostStatus
-    hide_source: str | None
-    created_at: Instant
-    edited_at: Instant | None
-    can_edit: bool
-    can_delete: bool
-    can_hide: bool
-
-
-class CommentList(BaseModel):
-    items: list[CommentOutput]
-
-
 def topic_output(
     topic: Publication, section: ForumSection, actor: Permissions
 ) -> TopicOutput:
@@ -158,35 +134,6 @@ def topic_output(
         can_close=active and (own or scoped or staff),
         can_hide=active and scoped,
         can_reply=active and not topic.closed and can_write(actor),
-    )
-
-
-def comment_output(
-    comment: PublicationComment,
-    user: User | None,
-    quote: str | None,
-    *,
-    own: bool,
-    can_hide: bool,
-) -> CommentOutput:
-    active = comment.status == PostStatus.PUBLISHED
-    deleted = comment.status == PostStatus.DELETED
-    return CommentOutput(
-        id=comment.id,
-        parent_id=comment.parent_id,
-        author_id=None if deleted else comment.author_id,
-        author_name=" ".join(filter(None, (user.first_name, user.last_name)))
-        if user and not deleted
-        else None,
-        body=None if deleted else comment.body,
-        quote=quote,
-        status=PostStatus(comment.status),
-        hide_source=comment.hide_source,
-        created_at=comment.created_at,
-        edited_at=None if deleted else comment.edited_at,
-        can_edit=own and active,
-        can_delete=own and not deleted,
-        can_hide=can_hide and active,
     )
 
 
@@ -470,48 +417,15 @@ async def list_forum_comments(  # noqa: PLR0913, PLR0917 - request context and p
     response.headers["Cache-Control"] = "private, no-store"
     topic = await get_topic(session, topic_id)
     section = await require_visible_topic(session, topic, actor.user_id)
-    comment = PublicationComment
-    child = aliased(comment)
-    parent = aliased(comment)
-    rows = await session.execute(
-        select(comment, User, parent.body)
-        .outerjoin(User, User.id == comment.author_id)
-        .outerjoin(
-            parent,
-            (parent.id == comment.parent_id) & (parent.status == PostStatus.PUBLISHED),
-        )
-        .where(
-            comment.publication_id == topic.id,
-            (comment.status == PostStatus.PUBLISHED)
-            | (
-                (comment.status == PostStatus.HIDDEN)
-                & (comment.author_id == actor.user_id)
-            )
-            | (
-                (comment.status == PostStatus.DELETED)
-                & exists(
-                    select(child.id).where(
-                        child.parent_id == comment.id,
-                        child.status == PostStatus.PUBLISHED,
-                    )
-                )
-            ),
-        )
-        .order_by(comment.created_at, comment.id)
-        .offset(offset)
-        .limit(limit)
-    )
     return CommentList(
-        items=[
-            comment_output(
-                item,
-                user,
-                quote,
-                own=item.author_id == actor.user_id,
-                can_hide=headman(actor, section),
-            )
-            for item, user, quote in rows
-        ]
+        items=await read_thread_comments(
+            session,
+            topic.id,
+            viewer_id=actor.user_id,
+            can_hide=headman(actor, section),
+            offset=offset,
+            limit=limit,
+        )
     )
 
 

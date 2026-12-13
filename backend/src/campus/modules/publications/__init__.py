@@ -1,5 +1,13 @@
 """Shared publication and page persistence."""
 
+from campus.modules.publications.comment_threads import (
+    CommentInput,
+    CommentList,
+    CommentOutput,
+    ReplyInput,
+    comment_output,
+    read_thread_comments,
+)
 from campus.modules.publications.comments import (
     add_comment,
     delete_comment,
@@ -44,6 +52,9 @@ from campus.modules.publications.tagging import CONFLICT, require_club_editor
 
 __all__ = [
     "CONFLICT",
+    "CommentInput",
+    "CommentList",
+    "CommentOutput",
     "CommentVersion",
     "CommunitySettings",
     "ForumSection",
@@ -60,10 +71,12 @@ __all__ = [
     "Publication",
     "PublicationComment",
     "PublicationVersion",
+    "ReplyInput",
     "add_comment",
     "can_vote_on_page",
     "cast_vote",
     "clean",
+    "comment_output",
     "delete_comment",
     "get_comment",
     "get_poll",
@@ -74,6 +87,7 @@ __all__ = [
     "poll_result",
     "poll_voters",
     "purge_comments",
+    "read_thread_comments",
     "require_club_editor",
     "require_visible_topic",
     "revise_comment",

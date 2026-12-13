@@ -8052,4 +8052,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatForwardBadge => 'Переслано';
+
+  @override
+  String get pageThreadTitle => 'Комментарии';
+
+  @override
+  String get pageThreadClose => 'Закрыть';
+
+  @override
+  String get pageThreadEmpty => 'Комментариев пока нет.';
+
+  @override
+  String get pageThreadMore => 'Ещё комментарии';
+
+  @override
+  String get pageThreadRefresh => 'Обновить';
+
+  @override
+  String get pageThreadDraft => 'Написать комментарий';
+
+  @override
+  String get pageThreadClearReply => 'Отменить ответ';
+
+  @override
+  String get pageThreadDeleted => 'Комментарий удалён.';
+
+  @override
+  String get pageThreadReadOnly =>
+      'Здесь можно читать комментарии, но нельзя писать.';
+
+  @override
+  String get pageThreadLoadFailed => 'Не удалось загрузить комментарии.';
+
+  @override
+  String get pageThreadUnavailable => 'Комментарии недоступны.';
+
+  @override
+  String get pageThreadWriteFailed => 'Не удалось добавить комментарий.';
+
+  @override
+  String get pageThreadUncertain =>
+      'Возможно, комментарий уже опубликован. Проверьте ветку, прежде чем отправлять его снова.';
+
+  @override
+  String get pageThreadPosted => 'Комментарий опубликован.';
 }

@@ -8038,4 +8038,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatForwardBadge => 'Forwarded';
+
+  @override
+  String get pageThreadTitle => 'Comments';
+
+  @override
+  String get pageThreadClose => 'Close';
+
+  @override
+  String get pageThreadEmpty => 'No comments yet.';
+
+  @override
+  String get pageThreadMore => 'More comments';
+
+  @override
+  String get pageThreadRefresh => 'Refresh';
+
+  @override
+  String get pageThreadDraft => 'Write a comment';
+
+  @override
+  String get pageThreadClearReply => 'Cancel reply';
+
+  @override
+  String get pageThreadDeleted => 'Comment deleted.';
+
+  @override
+  String get pageThreadReadOnly => 'You can read comments but can’t post here.';
+
+  @override
+  String get pageThreadLoadFailed => 'Couldn’t load comments.';
+
+  @override
+  String get pageThreadUnavailable => 'Comments are unavailable.';
+
+  @override
+  String get pageThreadWriteFailed => 'Couldn’t post the comment.';
+
+  @override
+  String get pageThreadUncertain =>
+      'The comment may already be posted. Check the thread before starting again.';
+
+  @override
+  String get pageThreadPosted => 'Comment posted.';
 }
