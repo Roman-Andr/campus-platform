@@ -29,6 +29,7 @@ import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
 import '../../features/communities/community_screens.dart';
+import '../../features/communities/subscription_feed_screen.dart';
 import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
 import '../../features/data_exports/presentation/data_exports_screen.dart';
@@ -135,6 +136,7 @@ abstract final class AppRoutes {
   static const blockedDataExports = '/account-blocked/data-exports';
   static const complaints = '/profile/complaints';
   static const pageSubscriptions = '/profile/subscriptions';
+  static const subscriptionFeed = '$pageSubscriptions/feed';
   static String communityPageOf(String id) =>
       '$communityPath/${Uri.encodeComponent(id)}';
   static const appearance = '/settings/appearance';
@@ -516,6 +518,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.pageSubscriptions,
         builder: (context, state) => const MyPageSubscriptionsScreen(),
+        routes: [
+          GoRoute(
+            path: 'feed',
+            builder: (context, state) => const SubscriptionFeedScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: communityPath,
