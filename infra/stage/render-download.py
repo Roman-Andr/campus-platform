@@ -18,12 +18,12 @@ def render(repository: str, release: dict) -> str:
     releases = f"https://github.com/{repository}/releases"
     ru = "Подписанный APK появится после публикации релиза."
     en = "The signed APK will appear after the release is published."
+    compat_ru = ""
+    compat_en = ""
     release_link = f"{releases}/latest"
     qr = ""
-    asset = next(
-        (asset for asset in release.get("assets", []) if asset["name"] == "campus.apk"),
-        None,
-    )
+    assets = {asset["name"]: asset for asset in release.get("assets", [])}
+    asset = assets.get("campus.apk")
     if asset is not None:
         tag = release["tag_name"]
         if not re.fullmatch(r"v[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}", tag, re.ASCII):
@@ -37,6 +37,25 @@ def render(repository: str, release: dict) -> str:
         qr = f'<p><img src="data:image/png;base64,{image}" alt="QR — APK" width="196" height="196"></p>'
         ru = f'<a href="{escape(apk)}">Скачать APK {tag}</a> · {size:.1f} МиБ · {published}'
         en = f'<a href="{escape(apk)}">Download APK {tag}</a> · {size:.1f} MiB · {published}'
+        # The main APK is built for arm64-v8a, the extra file for 32-bit
+        # devices. Older releases have no 32-bit file, so the page works
+        # without it.
+        compat = assets.get("campus-v7a.apk")
+        if compat is not None:
+            apk32 = f"{releases}/download/{tag}/campus-v7a.apk"
+            size32 = int(compat["size"]) / (1024**2)
+            compat_ru = (
+                f'32-битным устройствам: <a href="{escape(apk32)}">campus-v7a.apk</a>'
+                f" · {size32:.1f} МиБ — если установка основного APK сообщает"
+                " о несовместимости."
+            )
+            compat_en = (
+                f'32-bit devices: <a href="{escape(apk32)}">campus-v7a.apk</a>'
+                f" · {size32:.1f} MiB — use it when the main APK reports an"
+                " incompatibility."
+            )
+    compat_ru_html = f"<p>{compat_ru}</p>" if compat_ru else ""
+    compat_en_html = f"<p>{compat_en}</p>" if compat_en else ""
 
     return f"""<!doctype html>
 <html lang="ru">
@@ -50,6 +69,7 @@ img {{image-rendering: pixelated}}
 <main>
 <h1>Кампус для Android</h1>
 <p>{ru}</p>
+{compat_ru_html}
 {qr}
 <p><a href="{escape(release_link)}">Релиз на GitHub</a></p>
 <ol>
@@ -61,6 +81,7 @@ img {{image-rendering: pixelated}}
 <details lang="en">
 <summary>Installation instructions in English</summary>
 <p>{en}</p>
+{compat_en_html}
 <p><a href="{escape(release_link)}">Release on GitHub</a></p>
 <ol>
 <li>Download the APK to a device running Android 8.0 or later.</li>

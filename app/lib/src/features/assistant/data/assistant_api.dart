@@ -16,35 +16,81 @@ class AssistantApi {
 
   final AssistantClient _client;
 
-  Future<AssistantHistory> history(CancelToken cancel, {String? cursor}) =>
-      _client.listAssistantMessages(cursor: cursor, cancelToken: cancel);
+  Future<AssistantHistory> history(
+    CancelToken cancel, {
+    String? cursor,
+    String? conversationId,
+  }) => _client.listAssistantMessages(
+    cursor: cursor,
+    conversationId: conversationId,
+    cancelToken: cancel,
+  );
 
-  Future<void> clear(String key, CancelToken cancel) =>
-      _client.clearAssistantMessages(
-        cancelToken: cancel,
-        options: Options(headers: {idempotencyKeyHeader: key}),
-      );
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => _client.clearAssistantMessages(
+    conversationId: conversationId,
+    cancelToken: cancel,
+    options: Options(headers: {idempotencyKeyHeader: key}),
+  );
 
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) {
+    CancelToken cancel, {
+    String? conversationId,
+  }) {
     final options = Options(headers: {idempotencyKeyHeader: key});
+    if (card.operation == 'attach_assistant_photo' &&
+        decision == AssistantDecision.confirm) {
+      final photoId = card.parameters.photoId;
+      if (photoId == null || conversationId == null) {
+        throw StateError('Photo preview or conversation is missing');
+      }
+      return _client.confirmAssistantPhoto(
+        actionId: card.id,
+        body: AttachmentApproval(
+          conversationId: conversationId,
+          photoId: photoId,
+        ),
+        options: options,
+        cancelToken: cancel,
+      );
+    }
     return switch (decision) {
+      AssistantDecision.confirm
+          when card.operation == 'edit_own_listing_gallery' =>
+        _client.confirmAssistantGalleryEdit(
+          actionId: card.id,
+          options: options,
+          conversationId: conversationId,
+          cancelToken: cancel,
+        ),
+      AssistantDecision.confirm when card.parameters.listingEdit != null =>
+        _client.confirmAssistantListingEdit(
+          actionId: card.id,
+          conversationId: conversationId,
+          options: options,
+          cancelToken: cancel,
+        ),
       AssistantDecision.confirm => _client.confirmAssistantAction(
         actionId: card.id,
+        conversationId: conversationId,
         options: options,
         cancelToken: cancel,
       ),
       AssistantDecision.reject => _client.rejectAssistantAction(
         actionId: card.id,
+        conversationId: conversationId,
         options: options,
         cancelToken: cancel,
       ),
       AssistantDecision.sendDraft => _client.sendAssistantDraft(
         actionId: card.id,
+        conversationId: conversationId,
         options: options,
         cancelToken: cancel,
       ),
@@ -56,40 +102,50 @@ class AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    String? conversationId,
+    AssistantContextRef? context,
+    String? documentExcerpt,
   }) async* {
     final frames = _client.sendAssistantMessage(
+      conversationId: conversationId,
       body: AssistantInput(
         text: text,
+        context: context,
         photoIds: photoIds.isEmpty ? null : photoIds,
+        documentExcerpt: documentExcerpt,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})
         ..disableRetry = true,
       cancelToken: cancel,
     );
-    await for (final frame in frames) {
-      final data = jsonDecode(frame['data'] as String) as Map<String, Object?>;
-      switch (frame['event']) {
-        case 'delta':
-          yield AssistantDelta(data['text'] as String);
-        case 'read_call':
-          yield AssistantReadCall(data['function'] as String);
-        case 'listing':
-          yield AssistantListing(data['listing_id'] as String);
-        case 'done':
-          yield AssistantDone(
-            AssistantExchange.fromJson(
-              data['exchange'] as Map<String, Object?>,
-            ),
-          );
-          return;
-        case 'error':
-          throw ProblemFailure(
-            Problem.fromJson(data['problem'] as Map<String, Object?>),
-          );
-      }
-    }
-    throw const NetworkFailure();
+    yield* decodeAssistantFrames(frames);
   }
+}
+
+Stream<AssistantUpdate> decodeAssistantFrames(
+  Stream<Map<String, Object?>> frames,
+) async* {
+  await for (final frame in frames) {
+    final data = jsonDecode(frame['data'] as String) as Map<String, Object?>;
+    switch (frame['event']) {
+      case 'delta':
+        yield AssistantDelta(data['text'] as String);
+      case 'read_call':
+        yield AssistantReadCall(data['function'] as String);
+      case 'listing':
+        yield AssistantListing(data['listing_id'] as String);
+      case 'done':
+        yield AssistantDone(
+          AssistantExchange.fromJson(data['exchange'] as Map<String, Object?>),
+        );
+        return;
+      case 'error':
+        throw ProblemFailure(
+          Problem.fromJson(data['problem'] as Map<String, Object?>),
+        );
+    }
+  }
+  throw const NetworkFailure();
 }
 
 enum AssistantDecision { confirm, reject, sendDraft }

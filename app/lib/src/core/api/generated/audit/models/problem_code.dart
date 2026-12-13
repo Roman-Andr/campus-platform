@@ -24,7 +24,21 @@ enum ProblemCodeValue {
   assistantActionTime("assistant-action-time"),
   assistantBusy("assistant-busy"),
   assistantCleared("assistant-cleared"),
+  assistantConversationLimit("assistant-conversation-limit"),
   assistantEventFull("assistant-event-full"),
+  assistantGalleryChanged("assistant-gallery-changed"),
+  assistantGallerySelectionInvalid("assistant-gallery-selection-invalid"),
+  assistantGallerySelectionLocked("assistant-gallery-selection-locked"),
+  assistantGalleryUnavailable("assistant-gallery-unavailable"),
+  assistantListingEditChanged("assistant-listing-edit-changed"),
+  assistantListingEditUnavailable("assistant-listing-edit-unavailable"),
+  assistantPhotoNotAttached("assistant-photo-not-attached"),
+  assistantPhotoSelectionRequired("assistant-photo-selection-required"),
+  assistantPinLimit("assistant-pin-limit"),
+  assistantDocumentPreviewUnavailable("assistant_document_preview_unavailable"),
+  assistantDocumentTooLarge("assistant_document_too_large"),
+  assistantDocumentUnreadable("assistant_document_unreadable"),
+  assistantDocumentUnsupported("assistant_document_unsupported"),
   badRequest("bad_request"),
   blockSelf("block_self"),
   bookingAlreadyCancelled("booking_already_cancelled"),
@@ -367,8 +381,50 @@ sealed class ProblemCode {
   static const assistantCleared = ProblemCodeKnown(
     ProblemCodeValue.assistantCleared,
   );
+  static const assistantConversationLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantConversationLimit,
+  );
   static const assistantEventFull = ProblemCodeKnown(
     ProblemCodeValue.assistantEventFull,
+  );
+  static const assistantGalleryChanged = ProblemCodeKnown(
+    ProblemCodeValue.assistantGalleryChanged,
+  );
+  static const assistantGallerySelectionInvalid = ProblemCodeKnown(
+    ProblemCodeValue.assistantGallerySelectionInvalid,
+  );
+  static const assistantGallerySelectionLocked = ProblemCodeKnown(
+    ProblemCodeValue.assistantGallerySelectionLocked,
+  );
+  static const assistantGalleryUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantGalleryUnavailable,
+  );
+  static const assistantListingEditChanged = ProblemCodeKnown(
+    ProblemCodeValue.assistantListingEditChanged,
+  );
+  static const assistantListingEditUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantListingEditUnavailable,
+  );
+  static const assistantPhotoNotAttached = ProblemCodeKnown(
+    ProblemCodeValue.assistantPhotoNotAttached,
+  );
+  static const assistantPhotoSelectionRequired = ProblemCodeKnown(
+    ProblemCodeValue.assistantPhotoSelectionRequired,
+  );
+  static const assistantPinLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantPinLimit,
+  );
+  static const assistantDocumentPreviewUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentPreviewUnavailable,
+  );
+  static const assistantDocumentTooLarge = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentTooLarge,
+  );
+  static const assistantDocumentUnreadable = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentUnreadable,
+  );
+  static const assistantDocumentUnsupported = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentUnsupported,
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);

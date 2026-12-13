@@ -6,6 +6,10 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.view.WindowManager
@@ -17,6 +21,25 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private sealed interface IncomingShare {
+        data class Text(val text: String) : IncomingShare
+        data class Image(val source: AssistantSharePhoto.Source) : IncomingShare
+    }
+
+    private val assistantShareInbox = AssistantShareInbox<IncomingShare>()
+    private var shareOwner: String? = null
+    private var shareForeground = false
+    private var shareRead: PendingShareRead? = null
+    private val shareHandler = Handler(Looper.getMainLooper())
+
+    private class PendingShareRead(
+        val owner: String,
+        val deadline: AssistantShareReadDeadline<AssistantSharePhoto.Photo>,
+    ) {
+        var worker: AssistantSharePhotoWorker.Ticket? = null
+        var watchdog: Runnable? = null
+    }
+    private var assistantShareChannel: MethodChannel? = null
     private var confirmationChannel: MethodChannel? = null
     private var assistantSpeech: AndroidAssistantSpeech? = null
     private var dictation: AndroidDictation? = null
@@ -26,8 +49,44 @@ class MainActivity : FlutterActivity() {
         runOnUiThread { pushChannel?.invokeMethod(event, null) }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val incoming = intent
+        if (incoming != null && AssistantShareText.isShare(incoming)) {
+            if (savedInstanceState == null) {
+                sharePayload(incoming)?.let { assistantShareInbox.offer(it, coldStart = true) }
+            }
+            setIntent(AssistantShareText.inertIntent(this))
+        }
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        assistantShareChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger, AssistantShareText.CHANNEL,
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "activate" -> {
+                        val owner = call.arguments as? String
+                        if (owner != shareOwner) cancelShareRead()
+                        shareOwner = owner
+                        assistantShareInbox.activate(owner)
+                        result.success(null)
+                    }
+                    "invalidate" -> {
+                        if (call.arguments == shareOwner) {
+                            cancelShareRead()
+                            shareOwner = null
+                            assistantShareInbox.activate(null)
+                        }
+                        result.success(null)
+                    }
+                    "take" -> takeAssistantShare(call, result)
+                    else -> result.notImplemented()
+                }
+            }
+        }
         assistantSpeech = AndroidAssistantSpeech(this, flutterEngine.dartExecutor.binaryMessenger)
         dictation = AndroidDictation(this, flutterEngine.dartExecutor.binaryMessenger)
         pushChannel = MethodChannel(
@@ -86,6 +145,12 @@ class MainActivity : FlutterActivity() {
         pushChannel = null
         permissionResult?.success(false)
         permissionResult = null
+        assistantShareChannel?.setMethodCallHandler(null)
+        assistantShareChannel = null
+        shareForeground = false
+        shareOwner = null
+        cancelShareRead()
+        assistantShareInbox.clear()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -93,22 +158,91 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         assistantSpeech?.resumeActivity()
         dictation?.resume()
+        shareForeground = true
+        assistantShareChannel?.invokeMethod("changed", null)
     }
 
     override fun onPause() {
         assistantSpeech?.pauseActivity()
         dictation?.pause()
+        shareForeground = false
+        cancelShareRead()
         super.onPause()
     }
 
     override fun onStop() {
+        cancelShareRead()
         dictation?.cancel()
         super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
+        if (AssistantShareText.isShare(intent)) {
+            val inert = AssistantShareText.inertIntent(this)
+            setIntent(inert)
+            super.onNewIntent(inert)
+            val shared = sharePayload(intent)
+            if (shared != null && assistantShareInbox.offer(shared, coldStart = false)) {
+                assistantShareChannel?.invokeMethod("changed", null)
+            }
+            return
+        }
         super.onNewIntent(intent)
         if (AndroidPushNotifications.acceptOpen(this, intent)) sendPushEvent("changed")
+    }
+
+    private fun sharePayload(intent: Intent): IncomingShare? =
+        AssistantShareText.extract(intent)?.let { IncomingShare.Text(it) }
+            ?: AssistantSharePhoto.extract(intent)?.let { IncomingShare.Image(it) }
+
+    private fun takeAssistantShare(call: MethodCall, result: MethodChannel.Result) {
+        val owner = (call.arguments as? String) ?: call.argument<String>("owner")
+        if (!shareForeground || owner == null || shareRead != null) {
+            result.success(null)
+            return
+        }
+        when (val payload = assistantShareInbox.take(owner)) {
+            null -> result.success(null)
+            is IncomingShare.Text -> result.success(payload.text)
+            is IncomingShare.Image -> {
+                val max = call.argument<Int>("maxPhotoBytes") ?: 0
+                val expires = SystemClock.elapsedRealtime() + SHARE_READ_TIMEOUT_MS
+                val read = PendingShareRead(
+                    owner,
+                    AssistantShareReadDeadline(expires) { photo ->
+                        result.success(photo?.let { mapOf("mime" to it.mime, "bytes" to it.bytes) })
+                    },
+                )
+                shareRead = read
+                read.worker = AssistantSharePhotoWorker.start(
+                    applicationContext, payload.source, max,
+                ) { photo -> finishShareRead(read, photo) }
+                if (read.worker == null) {
+                    // Another Activity/provider still holds the one process lane.
+                    shareRead = null
+                    result.error("assistant_share_busy", null, null)
+                    return
+                }
+                val watchdog = Runnable { cancelShareRead(read) }
+                read.watchdog = watchdog
+                shareHandler.postDelayed(watchdog, SHARE_READ_TIMEOUT_MS)
+            }
+        }
+    }
+
+    private fun finishShareRead(read: PendingShareRead, photo: AssistantSharePhoto.Photo?) {
+        if (shareRead !== read) return
+        shareRead = null
+        read.watchdog?.let { shareHandler.removeCallbacks(it) }
+        val visible = shareForeground && assistantShareInbox.owns(read.owner)
+        read.deadline.finish(if (visible) photo else null, SystemClock.elapsedRealtime())
+        if (shareForeground) assistantShareChannel?.invokeMethod("changed", null)
+    }
+
+    private fun cancelShareRead(read: PendingShareRead? = shareRead) {
+        if (read == null || shareRead !== read) return
+        finishShareRead(read, null)
+        read.worker?.let(AssistantSharePhotoWorker::cancel)
     }
 
     private fun handlePushCall(call: MethodCall, result: MethodChannel.Result) {
@@ -175,6 +309,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private companion object {
+        const val SHARE_READ_TIMEOUT_MS = 8_000L
         const val PUSH_PERMISSION = 276
     }
 }
