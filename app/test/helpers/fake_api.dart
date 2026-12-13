@@ -70,6 +70,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
     this.skills = const {'can': <Object?>[], 'wants': <Object?>[]},
     this.skillMatches = const {'items': <Object?>[], 'next_page': null},
     this.blocks = const {'items': <Object?>[], 'next_page': null},
+    this.chatReactions = const {'items': <Object?>[]},
     this.photo,
     this.telegramBot = const {
       'enabled': false,
@@ -98,6 +99,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
   /// opening a chat does not need a queued reply. `null` passes the request
   /// to the queued replies.
   Map<String, Object?>? blocks;
+
+  /// Default empty reactions; null lets a transport test inspect the request.
+  final Map<String, Object?>? chatReactions;
 
   /// The profile photo `GET /api/v1/me/photo` returns; `null`: none (404).
   Map<String, Object?>? photo;
@@ -195,6 +199,12 @@ class FakeHttpAdapter implements HttpClientAdapter {
         options.method == 'GET' &&
         options.path == '$mePath/skill-matches') {
       return jsonBody(200, skillMatches);
+    }
+    if (chatReactions != null &&
+        options.method == 'GET' &&
+        options.path.startsWith('/api/v1/chats/') &&
+        options.path.endsWith('/message-reactions')) {
+      return jsonBody(200, chatReactions);
     }
     sent.add(SentRequest(options));
     if (categories != null && options.path == '/api/v1/listings/categories') {

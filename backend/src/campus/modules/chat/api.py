@@ -51,6 +51,7 @@ from campus.modules.chat.models import (
 from campus.modules.chat.presence import close as close_presence
 from campus.modules.chat.presence import heartbeat as presence_heartbeat
 from campus.modules.chat.presence import read_presence
+from campus.modules.chat.reactions import router as reactions_router
 from campus.modules.chat.service import (
     CHAT_PHOTO_EXPIRED,
     CHAT_SEARCH_INVALID,
@@ -85,6 +86,7 @@ router = api_router(
 router.include_router(allocation_router)
 router.include_router(stream_router)
 router.include_router(shared_router)
+router.include_router(reactions_router)
 
 
 class ParticipantOutput(BaseModel):

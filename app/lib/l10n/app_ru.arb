@@ -7247,5 +7247,45 @@
   "pollCloseVoters": "Закрыть",
   "@pollCloseVoters": {
     "description": "Close"
+  },
+  "chatReact": "Поставить реакцию",
+  "@chatReact": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionLike": "Нравится",
+  "@chatReactionLike": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionLove": "Люблю",
+  "@chatReactionLove": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionLaugh": "Смешно",
+  "@chatReactionLaugh": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionWow": "Удивление",
+  "@chatReactionWow": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionSad": "Грустно",
+  "@chatReactionSad": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionFailed": "Не удалось обновить реакцию. Попробуйте ещё раз.",
+  "@chatReactionFailed": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionCountLabel": "{reaction}: {count}",
+  "@chatReactionCountLabel": {
+    "description": "Accessible label for an ordinary chat message reaction.",
+    "placeholders": {
+      "reaction": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -48,8 +48,8 @@ class PhotoOutput implements ClubCardCover, CommunityPageOutputCover {
 sealed class ClubCardCover {
   factory ClubCardCover.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches73(json)) "PhotoOutput",
-      if (_matches79(json)) "Null",
+      if (_matches76(json)) "PhotoOutput",
+      if (_matches82(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -77,8 +77,8 @@ class ClubCardCoverNull implements ClubCardCover {
 sealed class CommunityPageOutputCover {
   factory CommunityPageOutputCover.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches83(json)) "PhotoOutput",
-      if (_matches84(json)) "Null",
+      if (_matches86(json)) "PhotoOutput",
+      if (_matches87(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -103,29 +103,29 @@ class CommunityPageOutputCoverNull implements CommunityPageOutputCover {
   Object? toJson() => value;
 }
 
-bool _matches73(Object? value) => (_matches74(value));
-bool _matches74(Object? value) =>
+bool _matches76(Object? value) => (_matches77(value));
+bool _matches77(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("url")) &&
     (value is! Map<String, Object?> || value.containsKey("preview_url")) &&
     (value is! Map<String, Object?> || value.containsKey("expires_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches75(value["id"])) &&
+        _matches78(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("url") ||
-        _matches76(value["url"])) &&
+        _matches79(value["url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("preview_url") ||
-        _matches77(value["preview_url"])) &&
+        _matches80(value["preview_url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("expires_at") ||
-        _matches78(value["expires_at"])) &&
+        _matches81(value["expires_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches75(Object? value) => ((value is String));
-bool _matches76(Object? value) => ((value is String));
-bool _matches77(Object? value) => ((value is String));
 bool _matches78(Object? value) => ((value is String));
-bool _matches79(Object? value) => ((value == null));
-bool _matches83(Object? value) => (_matches74(value));
-bool _matches84(Object? value) => ((value == null));
+bool _matches79(Object? value) => ((value is String));
+bool _matches80(Object? value) => ((value is String));
+bool _matches81(Object? value) => ((value is String));
+bool _matches82(Object? value) => ((value == null));
+bool _matches86(Object? value) => (_matches77(value));
+bool _matches87(Object? value) => ((value == null));

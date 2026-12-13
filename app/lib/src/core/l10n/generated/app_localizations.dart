@@ -13842,6 +13842,54 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Закрыть'**
   String get pollCloseVoters;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поставить реакцию'**
+  String get chatReact;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нравится'**
+  String get chatReactionLike;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Люблю'**
+  String get chatReactionLove;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Смешно'**
+  String get chatReactionLaugh;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удивление'**
+  String get chatReactionWow;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Грустно'**
+  String get chatReactionSad;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось обновить реакцию. Попробуйте ещё раз.'**
+  String get chatReactionFailed;
+
+  /// Accessible label for an ordinary chat message reaction.
+  ///
+  /// In ru, this message translates to:
+  /// **'{reaction}: {count}'**
+  String chatReactionCountLabel(String reaction, int count);
 }
 
 class _AppLocalizationsDelegate

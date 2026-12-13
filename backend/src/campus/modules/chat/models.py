@@ -19,6 +19,7 @@ the dedup table is the authority for both constraints.
 """
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -326,6 +327,35 @@ class ChatMessageHistory(Base):
     deleted_at: Mapped[datetime | None]
     search_vector: Mapped[Any] = mapped_column(TSVECTOR)
     created_at: Mapped[datetime] = mapped_column(primary_key=True)
+
+
+class ChatReactionKind(StrEnum):
+    LIKE = "like"
+    LOVE = "love"
+    LAUGH = "laugh"
+    WOW = "wow"
+    SAD = "sad"
+
+
+class ChatMessageReaction(Base):
+    """One member's reaction to one chat message across history partitions."""
+
+    __tablename__ = "chat_message_reaction"
+    __table_args__ = (
+        CheckConstraint("kind IN ('like', 'love', 'laugh', 'wow', 'sad')", name="kind"),
+        Index("ix_chat_message_reaction_actor", "user_id"),
+    )
+
+    chat_id: Mapped[UUID] = mapped_column(
+        ForeignKey("chat.id", ondelete="CASCADE"), primary_key=True
+    )
+    # No FK across active+archive partitions; soft delete and chat cascade
+    # handle removal, and the ordinary archive move keeps the message UUID.
+    message_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(8))
 
 
 class ChatMessageVersion(Base):

@@ -4890,5 +4890,45 @@
   "pollCloseVoters": "Close",
   "@pollCloseVoters": {
     "description": "Close"
+  },
+  "chatReact": "React",
+  "@chatReact": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionLike": "Like",
+  "@chatReactionLike": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionLove": "Love",
+  "@chatReactionLove": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionLaugh": "Laugh",
+  "@chatReactionLaugh": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionWow": "Surprised",
+  "@chatReactionWow": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionSad": "Sad",
+  "@chatReactionSad": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionFailed": "Couldn’t update your reaction. Try again.",
+  "@chatReactionFailed": {
+    "description": "Accessible label for an ordinary chat message reaction."
+  },
+  "chatReactionCountLabel": "{reaction}: {count}",
+  "@chatReactionCountLabel": {
+    "description": "Accessible label for an ordinary chat message reaction.",
+    "placeholders": {
+      "reaction": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
