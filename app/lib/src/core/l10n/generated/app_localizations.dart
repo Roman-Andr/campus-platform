@@ -5528,6 +5528,78 @@ abstract class AppLocalizations {
   /// **'Срок загрузки фото истёк. Добавьте его заново.'**
   String get chatPhotoExpired;
 
+  /// Кнопка открытия меню вложений в переписке.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить вложение'**
+  String get chatAttachmentAdd;
+
+  /// Системный выбор PDF или TXT из меню вложений.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать документ'**
+  String get chatDocumentChoose;
+
+  /// Удалить документ из черновика сообщения.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить документ'**
+  String get chatDocumentRemove;
+
+  /// Отменить загрузку документа.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить загрузку'**
+  String get chatDocumentCancel;
+
+  /// Повторно отправить сообщение с документом.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить отправку'**
+  String get chatDocumentRetry;
+
+  /// Неподдерживаемый тип выбранного файла.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите файл PDF или TXT.'**
+  String get chatDocumentUnsupported;
+
+  /// Ограничение размера выбранного документа.
+  ///
+  /// In ru, this message translates to:
+  /// **'Размер файла не должен превышать 10 МиБ.'**
+  String get chatDocumentTooLarge;
+
+  /// Ошибка подготовки или загрузки документа.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось подготовить или загрузить документ.'**
+  String get chatDocumentFailed;
+
+  /// Сохранить документ из сообщения на устройство.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить документ'**
+  String get chatDocumentSave;
+
+  /// Документ не удалось сохранить.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить документ.'**
+  String get chatDocumentSaveFailed;
+
+  /// Размер документа в байтах.
+  ///
+  /// In ru, this message translates to:
+  /// **'{size} байт'**
+  String chatDocumentBytes(int size);
+
+  /// Число подготовленных вложений в ожидающем сообщении.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документов ожидает отправки: {count}'**
+  String chatDocumentPending(int count);
+
   /// Кнопка прикрепления фото к сообщению.
   ///
   /// In ru, this message translates to:

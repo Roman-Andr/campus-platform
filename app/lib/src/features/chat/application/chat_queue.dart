@@ -54,6 +54,7 @@ class ChatQueue extends _$ChatQueue {
   ChatApi? _api;
   ChatConfig? _config;
   String? _owner;
+  Object? _ownerSession;
   bool _draining = false;
   bool _disposed = false;
   int _retryStep = 0;
@@ -69,6 +70,7 @@ class ChatQueue extends _$ChatQueue {
     // write to the new account or publish into its screen.
     _disposed = false;
     _owner = null;
+    _ownerSession = null;
     _retryTimer?.cancel();
     _sending.clear();
     if (_delivered.isClosed) {
@@ -104,6 +106,7 @@ class ChatQueue extends _$ChatQueue {
       // Stop a drain that is already in flight before clearing its rows: a
       // late response must not recreate data of the ended session.
       _owner = null;
+      _ownerSession = null;
       _sending.clear();
       _retryTimer?.cancel();
       // Clear eagerly: a sign-out may happen while no chat screen watches
@@ -126,11 +129,23 @@ class ChatQueue extends _$ChatQueue {
       await _store!.clearAll();
       return const ChatQueueState();
     }
-    _owner = await ref.read(authStorageProvider).cacheNamespace();
-    if (generation != _generation) return const ChatQueueState();
-    final messages = await _store!.loadOutbox(_owner!);
-    if (generation != _generation) return const ChatQueueState();
-    final state = ChatQueueState(messages: messages);
+    final storage = ref.read(authStorageProvider);
+    final session = storage.current?.sessionIdentity;
+    bool stillBuilding() =>
+        !_disposed &&
+        generation == _generation &&
+        identical(session, storage.current?.sessionIdentity);
+    final owner = await storage.cacheNamespace();
+    if (!stillBuilding()) return const ChatQueueState();
+    final messages = await _store!.loadOutbox(owner);
+    if (!stillBuilding()) return const ChatQueueState();
+    _owner = owner;
+    _ownerSession = session;
+    final state = ChatQueueState(
+      messages: session == null
+          ? messages.where((row) => row.documentIds.isEmpty).toList()
+          : messages,
+    );
     if (messages.isNotEmpty) {
       // The state must be visible before the first send changes it.
       unawaited(Future<void>.delayed(Duration.zero, _drain));
@@ -149,15 +164,25 @@ class ChatQueue extends _$ChatQueue {
     String text, {
     ChatQuote? replyTo,
     List<String> photoIds = const [],
+    List<String> documentIds = const [],
+    Object? expectedSession,
   }) async {
+    final orderedDocuments = List<String>.unmodifiable(documentIds);
     await future;
     final config = _config!;
-    if (text.trim().isEmpty) throw const ChatMessageEmpty();
+    if (text.trim().isEmpty && orderedDocuments.isEmpty) {
+      throw const ChatMessageEmpty();
+    }
     if (text.runes.length > config.maxMessageLength) {
       throw ChatMessageTooLong(config.maxMessageLength);
     }
     final owner = _owner;
+    final generation = _generation;
     if (owner == null) throw const ChatQueueUnauthorized();
+    bool documentScopeIsCurrent() =>
+        orderedDocuments.isEmpty ||
+        _documentSessionIsCurrent(owner, generation, expectedSession);
+    if (!documentScopeIsCurrent()) throw const ChatQueueUnauthorized();
     if (ref.read(chatAccessProvider).containsKey(chatId)) {
       throw const ChatAccessLost();
     }
@@ -171,8 +196,11 @@ class ChatQueue extends _$ChatQueue {
       createdAt: now,
       replyTo: replyTo,
       photoIds: photoIds,
+      documentIds: orderedDocuments,
     );
+    if (!documentScopeIsCurrent()) throw const ChatQueueUnauthorized();
     await _reload();
+    if (!documentScopeIsCurrent()) throw const ChatQueueUnauthorized();
     unawaited(_drain());
     return message;
   }
@@ -188,7 +216,14 @@ class ChatQueue extends _$ChatQueue {
         .where((row) => row.chatId == chatId && row.clientId == clientId)
         .firstOrNull;
     if (message == null) return;
+    final generation = _generation;
+    final session = _ownerSession;
+    bool current() =>
+        message.documentIds.isEmpty ||
+        _documentSessionIsCurrent(owner, generation, session);
+    if (!current()) return;
     await _store!.retry(owner: owner, message: message);
+    if (!current()) return;
     _retryStep = 0;
     await _reload();
     unawaited(_drain());
@@ -207,7 +242,14 @@ class ChatQueue extends _$ChatQueue {
         .where((row) => row.chatId == chatId && row.clientId == clientId)
         .firstOrNull;
     if (message == null || message.state != OutgoingChatState.failed) return;
+    final generation = _generation;
+    final session = _ownerSession;
+    bool current() =>
+        message.documentIds.isEmpty ||
+        _documentSessionIsCurrent(owner, generation, session);
+    if (!current()) return;
     await store.discard(owner: owner, message: message);
+    if (!current()) return;
     await _reload();
     unawaited(_drain());
   }
@@ -231,6 +273,7 @@ class ChatQueue extends _$ChatQueue {
     final owner = _owner;
     final api = _api;
     final store = _store;
+    final session = _ownerSession;
     if (owner == null || api == null || store == null) return;
     if (ref.read(authStatusProvider).value !=
         AuthenticationStatus.authenticated) {
@@ -243,9 +286,28 @@ class ChatQueue extends _$ChatQueue {
         final next = await _next(owner, store);
         if (next == null || !_isCurrent(owner, generation)) break;
         final localId = next.localId;
+        bool matchesDocumentSession() {
+          if (next.documentIds.isEmpty ||
+              _documentSessionIsCurrent(owner, generation, session)) {
+            return true;
+          }
+          // Mismatch is not a delivery failure; the old account can retry
+          // its unchanged persisted row once it owns the queue again.
+          if (_isCurrent(owner, generation)) {
+            _sending.remove(localId);
+            unawaited(
+              _publish(owner, generation, state.value?.messages ?? const []),
+            );
+          }
+          return false;
+        }
+
+        if (!matchesDocumentSession()) return;
         _sending.add(localId);
-        await _publish(owner, generation, await store.loadOutbox(owner));
-        if (!_isCurrent(owner, generation)) break;
+        final pending = await store.loadOutbox(owner);
+        if (!_isCurrent(owner, generation) || !matchesDocumentSession()) return;
+        await _publish(owner, generation, pending);
+        if (!_isCurrent(owner, generation) || !matchesDocumentSession()) return;
         if (ref.read(chatAccessProvider).containsKey(next.chatId)) {
           _sending.remove(localId);
           await _publish(owner, generation, await store.loadOutbox(owner));
@@ -260,11 +322,17 @@ class ChatQueue extends _$ChatQueue {
             idempotencyKey: next.idempotencyKey,
             replyToId: next.replyToId,
             photoIds: next.photoIds,
+            documentIds: next.documentIds,
+            expectedSession: next.documentIds.isEmpty ? null : session,
           );
-          if (!_isCurrent(owner, generation)) return;
+          if (!_isCurrent(owner, generation) || !matchesDocumentSession()) {
+            return;
+          }
           if (ref.read(chatAccessProvider).containsKey(next.chatId)) {
             _sending.remove(localId);
-            await _publish(owner, generation, await store.loadOutbox(owner));
+            final pending = await store.loadOutbox(owner);
+            if (!matchesDocumentSession()) return;
+            await _publish(owner, generation, pending);
             continue;
           }
           await store.complete(
@@ -273,21 +341,29 @@ class ChatQueue extends _$ChatQueue {
             delivered: delivered,
             requestQuoteRevision: quoteRevision,
           );
-          if (!_isCurrent(owner, generation)) return;
+          if (!_isCurrent(owner, generation) || !matchesDocumentSession()) {
+            return;
+          }
           _retryStep = 0;
           _retryTimer?.cancel();
           if (!_delivered.isClosed) _delivered.add(delivered);
           _sending.remove(localId);
-          await _publish(owner, generation, await store.loadOutbox(owner));
+          final pending = await store.loadOutbox(owner);
+          if (!matchesDocumentSession()) return;
+          await _publish(owner, generation, pending);
         } on Object catch (error) {
-          if (!_isCurrent(owner, generation)) return;
+          if (!_isCurrent(owner, generation) || !matchesDocumentSession()) {
+            return;
+          }
           _sending.remove(localId);
           if (chatAccessDenied(error)) {
             await ref
                 .read(chatAccessProvider.notifier)
                 .revoke(next.chatId, owner: owner, reason: error);
           }
-          if (!_isCurrent(owner, generation)) return;
+          if (!_isCurrent(owner, generation) || !matchesDocumentSession()) {
+            return;
+          }
           if (ref.read(chatAccessProvider).containsKey(next.chatId)) {
             await _publish(owner, generation, await store.loadOutbox(owner));
             continue;
@@ -299,8 +375,12 @@ class ChatQueue extends _$ChatQueue {
               message: next,
               failure: failure.failure,
             );
-            if (!_isCurrent(owner, generation)) return;
-            await _publish(owner, generation, await store.loadOutbox(owner));
+            if (!_isCurrent(owner, generation) || !matchesDocumentSession()) {
+              return;
+            }
+            final pending = await store.loadOutbox(owner);
+            if (!matchesDocumentSession()) return;
+            await _publish(owner, generation, pending);
             _scheduleRetry(failure.retryAfter);
             break;
           }
@@ -309,7 +389,9 @@ class ChatQueue extends _$ChatQueue {
             message: next,
             failure: failure.failure,
           );
-          if (!_isCurrent(owner, generation)) return;
+          if (!_isCurrent(owner, generation) || !matchesDocumentSession()) {
+            return;
+          }
           await _publish(owner, generation, await store.loadOutbox(owner));
           // The refused row blocks its chat but not other dialogs.
         }
@@ -329,6 +411,20 @@ class ChatQueue extends _$ChatQueue {
 
   bool _isCurrent(String owner, int generation) =>
       !_disposed && _owner == owner && _generation == generation;
+
+  bool _documentSessionIsCurrent(
+    String owner,
+    int generation,
+    Object? session,
+  ) =>
+      _isCurrent(owner, generation) &&
+      ref.mounted &&
+      session != null &&
+      identical(session, _ownerSession) &&
+      identical(
+        session,
+        ref.read(authStorageProvider).current?.sessionIdentity,
+      );
 
   /// The oldest pending row whose chat has no earlier blocked row.
   Future<OutgoingChatMessage?> _next(String owner, ChatStore store) async {
@@ -470,8 +566,17 @@ class ChatQueue extends _$ChatQueue {
     List<OutgoingChatMessage> messages,
   ) async {
     if (!_isCurrent(owner, generation) || !ref.mounted) return;
+    final visible = _documentSessionIsCurrent(owner, generation, _ownerSession)
+        ? messages
+        : messages.where((row) => row.documentIds.isEmpty).toList();
     state = AsyncData(
-      ChatQueueState(messages: messages, sending: {..._sending}),
+      ChatQueueState(
+        messages: visible,
+        sending: {
+          for (final row in visible)
+            if (_sending.contains(row.localId)) row.localId,
+        },
+      ),
     );
   }
 }

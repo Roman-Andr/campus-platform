@@ -52,6 +52,31 @@ void main() {
     expect(row.savedAt, isNull);
   });
 
+  test('v6 chat drafts and history remain valid with no documents', () async {
+    final schema = await verifier.schemaAt(6);
+    final database = AppDatabase(schema.newConnection());
+    addTearDown(database.close);
+    schema.rawDatabase.execute(
+      'INSERT INTO chat_messages '
+      '(owner,chat_id,client_id,server_id,sequence,sender_id,body,created_at) '
+      "VALUES ('owner','chat','local','server',1,'sender','old text','2026-11-14T12:00:00.000Z')",
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO chat_outbox '
+      '(owner,chat_id,client_id,idempotency_key,body,created_at) '
+      "VALUES ('owner','chat','pending','key','old draft','2026-11-14T12:00:00.000Z')",
+    );
+    await verifier.migrateAndValidate(database, 7);
+    final history = await database.select(database.chatMessages).getSingle();
+    final draft = await database.select(database.chatOutbox).getSingle();
+    expect(history.body, 'old text');
+    expect(history.createdAt.toUtc(), DateTime.utc(2026, 11, 14, 12));
+    expect(draft.createdAt.toUtc(), DateTime.utc(2026, 11, 14, 12));
+    expect(history.documents, isNull);
+    expect(draft.body, 'old draft');
+    expect(draft.documentIds, isNull);
+  });
+
   // Every exported version must upgrade to every later one.
   group('upgrade', () {
     const versions = GeneratedHelper.versions;

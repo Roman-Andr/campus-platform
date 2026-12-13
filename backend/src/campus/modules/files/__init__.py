@@ -7,7 +7,7 @@ from campus.modules.files.archives import (
     sign_data_archive,
     store_data_archive,
 )
-from campus.modules.files.models import ASSISTANT_PHOTO, File
+from campus.modules.files.models import ASSISTANT_PHOTO, CHAT_DOCUMENT, File
 from campus.modules.files.profile import ProfilePhoto, profile_photo, profile_photos
 from campus.modules.files.profile import router as profile_router
 from campus.modules.files.service import (
@@ -20,6 +20,7 @@ from campus.modules.files.service import (
 
 __all__ = [
     "ASSISTANT_PHOTO",
+    "CHAT_DOCUMENT",
     "File",
     "PhotoOutput",
     "ProfilePhoto",

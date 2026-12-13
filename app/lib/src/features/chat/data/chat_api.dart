@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart';
+import '../../../core/api/private_document_request.dart';
 
 part 'chat_api.g.dart';
 
@@ -61,6 +62,8 @@ abstract interface class ChatApi {
     required String idempotencyKey,
     String? replyToId,
     List<String> photoIds = const [],
+    List<String> documentIds = const [],
+    Object? expectedSession,
   });
 
   /// Edits the author's own message; the previous text stays hidden.
@@ -211,6 +214,8 @@ class GeneratedChatApi implements ChatApi {
     required String idempotencyKey,
     String? replyToId,
     List<String> photoIds = const [],
+    List<String> documentIds = const [],
+    Object? expectedSession,
   }) => _chats.sendMessage(
     chatId: chatId,
     body: MessageInput(
@@ -218,8 +223,25 @@ class GeneratedChatApi implements ChatApi {
       text: text,
       replyToId: replyToId,
       photoIds: photoIds.isEmpty ? null : photoIds,
+      documentIds: documentIds.isEmpty ? null : documentIds,
     ),
-    options: Options(headers: {idempotencyKeyHeader: idempotencyKey}),
+    options: Options(
+      headers: {idempotencyKeyHeader: idempotencyKey},
+      followRedirects: documentIds.isEmpty ? null : false,
+      extra: documentIds.isEmpty
+          ? null
+          : {
+              ...SessionAccessInterceptor.bindSession(
+                expectedSession ??
+                    (throw StateError('Missing document session')),
+              ),
+              privateDocumentRequestExtra: const PrivateDocumentRequest(
+                maxRequestBytes: 256 * 1024,
+                maxResponseBytes: 256 * 1024,
+                deadline: Duration(seconds: 20),
+              ),
+            },
+    ),
   );
 
   @override

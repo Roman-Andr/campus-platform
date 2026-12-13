@@ -10,9 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 import 'package:web/web.dart';
 
+import '../../core/api/private_document_browser_cases.dart';
 import 'fixtures.dart';
 
 void main() {
+  // Keep app browser boundary cases together in the existing Chrome CI entry.
+  group(
+    'private chat document browser transport',
+    registerPrivateDocumentBrowserCases,
+  );
+
   test(
     'persists a non-extractable key and reuses it across managers',
     () async {

@@ -32,6 +32,7 @@ from campus.core.outbox import add_message
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
 from campus.core.web.routing import member_action_actor
+from campus.modules.chat.document_validation import DOCUMENT_MAX_PER_MESSAGE
 from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     GROUP_CHATS,
@@ -47,7 +48,7 @@ from campus.modules.chat.models import (
     ChatMessageVersion,
     ChatReadState,
 )
-from campus.modules.files import File
+from campus.modules.files import CHAT_DOCUMENT, File
 from campus.modules.identity import User, active_block, serialize_contact_pair
 from campus.modules.listings import (
     RELATED_INTERACTION_STATUSES,
@@ -146,7 +147,10 @@ def content_hash(text_value: str) -> str:
 
 
 def body_fingerprint(
-    text_hash: str, reply_to_id: UUID | None, photo_ids: Sequence[UUID]
+    text_hash: str,
+    reply_to_id: UUID | None,
+    photo_ids: Sequence[UUID],
+    document_ids: Sequence[UUID] = (),
 ) -> str:
     """Fingerprint of the whole message body: text hash, quote and photos.
 
@@ -161,10 +165,14 @@ def body_fingerprint(
     quote = "-" if reply_to_id is None else str(reply_to_id)
     photos = ",".join(str(photo_id) for photo_id in photo_ids)
     canonical = f"{text_hash}|{quote}|{photos}"
+    version = FINGERPRINT_VERSION
+    if document_ids:
+        version = "v2"
+        canonical += "|" + ",".join(map(str, document_ids))
     encoded = base64.urlsafe_b64encode(
         hashlib.sha256(canonical.encode()).digest()
     ).rstrip(b"=")
-    return f"{FINGERPRINT_VERSION}:{encoded.decode('ascii')}"
+    return f"{version}:{encoded.decode('ascii')}"
 
 
 def message_snippet(text_value: str, query: str, limit: int) -> str:
@@ -288,6 +296,7 @@ async def message_photos(
     """
     query = select(File).where(
         File.message_id == message_id,
+        File.purpose == "chat_photo",
         File.status == "ready",
     )
     if not for_evidence:
@@ -299,39 +308,57 @@ async def message_photos(
     return list(await session.scalars(query.order_by(File.message_position, File.id)))
 
 
-async def lock_message_photos(
-    session: AsyncSession, chat_id: UUID, owner_id: UUID, photo_ids: Sequence[UUID]
-) -> list[File]:
-    """Validate and lock chat photos for a new message."""
-    if not photo_ids:
-        return []
-    if len(set(photo_ids)) != len(photo_ids):
-        raise ProblemError(CHAT_PHOTO_INVALID)
-    files = list(
-        await session.scalars(
-            select(File)
-            .where(File.id.in_(photo_ids))
-            .order_by(File.id)
-            .with_for_update()
+INVALID_DOCUMENTS = ProblemType(
+    "chat-message-documents-invalid",
+    409,
+    N_("Chat documents are not available to send"),
+)
+
+
+async def lock_message_files(
+    session: AsyncSession,
+    chat_id: UUID,
+    owner_id: UUID,
+    photo_ids: Sequence[UUID],
+    document_ids: Sequence[UUID],
+) -> tuple[list[File], list[File]]:
+    """Lock the combined ID set in one order; return caller order separately."""
+    requested = [*photo_ids, *document_ids]
+    if not requested:
+        return [], []
+    if len(set(requested)) != len(requested):
+        raise ProblemError(INVALID_DOCUMENTS if document_ids else CHAT_PHOTO_INVALID)
+    rows = await session.scalars(
+        select(File)
+        .where(
+            File.id.in_(requested),
+            File.owner_id == owner_id,
+            File.chat_id == chat_id,
+            File.status == "ready",
+            File.message_id.is_(None),
+            File.expires_at > clock.now(),
         )
+        .order_by(File.id)
+        .with_for_update()
     )
-    now = clock.now()
-    if len(files) != len(photo_ids):
-        raise ProblemError(CHAT_PHOTO_INVALID)
-    for file in files:
-        if (
-            file.owner_id != owner_id
-            or file.chat_id != chat_id
-            or file.purpose != "chat_photo"
-            or file.status != "ready"
-            or file.message_id is not None
-            or file.expires_at <= now
-        ):
-            raise ProblemError(CHAT_PHOTO_INVALID)
-    # Rows are locked in id order to avoid deadlocks; the caller's order is
-    # the display order of the message and survives on the file positions.
-    by_id = {file.id: file for file in files}
-    return [by_id[photo_id] for photo_id in photo_ids]
+    by_id = {file.id: file for file in rows}
+    groups: list[list[File]] = []
+    for ids, purpose, problem in (
+        (photo_ids, "chat_photo", CHAT_PHOTO_INVALID),
+        (document_ids, CHAT_DOCUMENT, INVALID_DOCUMENTS),
+    ):
+        result: list[File] = []
+        for file_id in ids:
+            file = by_id.get(file_id)
+            if (
+                file is None
+                or file.purpose != purpose
+                or file.expires_at <= clock.now()
+            ):
+                raise ProblemError(problem)
+            result.append(file)
+        groups.append(result)
+    return groups[0], groups[1]
 
 
 def _version_row(
@@ -917,6 +944,7 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
     settings: Settings,
     reply_to_id: UUID | None = None,
     photo_ids: Sequence[UUID] | None = None,
+    document_ids: Sequence[UUID] = (),
 ) -> tuple[ChatMessage | ChatMessageHistory, bool]:
     """Store a message once, deduplicated by its client identifier.
 
@@ -951,12 +979,14 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
             raise ProblemError(CHAT_FORBIDDEN)
     else:
         chat = await require_membership(session, chat_id, sender_id, lock=True)
-    if not text.strip() or len(text) > settings.chat_message_max_length:
+    if (not text.strip() and not document_ids) or len(
+        text
+    ) > settings.chat_message_max_length:
         raise ProblemError(CHAT_MESSAGE_INVALID)
     await serialize_sender(session, sender_id)
     photo_ids = list(photo_ids or [])
     text_hash = content_hash(text)
-    fingerprint = body_fingerprint(text_hash, reply_to_id, photo_ids)
+    fingerprint = body_fingerprint(text_hash, reply_to_id, photo_ids, document_ids)
     existing = await session.scalar(
         select(ChatMessageDedup).where(
             ChatMessageDedup.chat_id == chat_id,
@@ -979,7 +1009,11 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
         raise ProblemError(NOT_FOUND)
     if len(photo_ids) > settings.chat_photo_limit:
         raise ProblemError(CHAT_PHOTO_INVALID)
-    photos = await lock_message_photos(session, chat_id, sender_id, photo_ids)
+    if len(document_ids) > DOCUMENT_MAX_PER_MESSAGE:
+        raise ProblemError(INVALID_DOCUMENTS)
+    photos, documents = await lock_message_files(
+        session, chat_id, sender_id, photo_ids, document_ids
+    )
     await check_rate_limit(session, sender_id, settings)
     now = clock.now()
     # The row lock serializes the counter; the number is committed with the
@@ -1036,12 +1070,14 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
         reply_to_id=reply_to_id,
         version=1,
         via_assistant=member_action_actor.get() == sender_id,
+        has_documents=bool(documents),
         created_at=now,
     )
     session.add(message)
-    for position, file in enumerate(photos):
-        file.message_id = message.id
-        file.message_position = position
+    for attachments in (photos, documents):
+        for position, file in enumerate(attachments):
+            file.message_id = message.id
+            file.message_position = position
     add_message(session, MESSAGE_TOPIC, message_payload(message))
     recipients = set(
         await session.scalars(
@@ -1142,6 +1178,23 @@ async def delete_message(
     message.text = " "
     message.deleted_at = now
     message.version += 1
+    if message.has_documents:
+        documents = await session.scalars(
+            select(File)
+            .where(
+                File.chat_id == chat_id,
+                File.message_id == message_id,
+                File.purpose == CHAT_DOCUMENT,
+                File.status == "ready",
+            )
+            .order_by(File.id)
+            .with_for_update()
+        )
+        for document in documents:
+            document.status = "rejected"
+            add_message(
+                session, "files.cancel_chat_document", {"file_id": str(document.id)}
+            )
     add_message(session, MESSAGE_TOPIC, message_payload(message, action="deleted"))
     return True
 

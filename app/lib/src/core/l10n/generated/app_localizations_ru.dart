@@ -3110,6 +3110,47 @@ class AppLocalizationsRu extends AppLocalizations {
       'Срок загрузки фото истёк. Добавьте его заново.';
 
   @override
+  String get chatAttachmentAdd => 'Добавить вложение';
+
+  @override
+  String get chatDocumentChoose => 'Выбрать документ';
+
+  @override
+  String get chatDocumentRemove => 'Удалить документ';
+
+  @override
+  String get chatDocumentCancel => 'Отменить загрузку';
+
+  @override
+  String get chatDocumentRetry => 'Повторить отправку';
+
+  @override
+  String get chatDocumentUnsupported => 'Выберите файл PDF или TXT.';
+
+  @override
+  String get chatDocumentTooLarge => 'Размер файла не должен превышать 10 МиБ.';
+
+  @override
+  String get chatDocumentFailed =>
+      'Не удалось подготовить или загрузить документ.';
+
+  @override
+  String get chatDocumentSave => 'Сохранить документ';
+
+  @override
+  String get chatDocumentSaveFailed => 'Не удалось сохранить документ.';
+
+  @override
+  String chatDocumentBytes(int size) {
+    return '$size байт';
+  }
+
+  @override
+  String chatDocumentPending(int count) {
+    return 'Документов ожидает отправки: $count';
+  }
+
+  @override
   String get chatPhotoAdd => 'Прикрепить фото';
 
   @override

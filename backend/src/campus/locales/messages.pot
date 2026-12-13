@@ -2316,3 +2316,24 @@ msgstr ""
 
 msgid "Choose a meeting slot, then confirm to book it."
 msgstr ""
+
+msgid "Invalid chat document"
+msgstr ""
+
+msgid "Chat document too large"
+msgstr ""
+
+msgid "Unsupported chat document type"
+msgstr ""
+
+msgid "Chat document changed"
+msgstr ""
+
+msgid "Chat document upload limit"
+msgstr ""
+
+msgid "Chat documents are not available to send"
+msgstr ""
+
+msgid "Chat document temporarily unavailable"
+msgstr ""

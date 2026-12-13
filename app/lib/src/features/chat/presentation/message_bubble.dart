@@ -25,6 +25,7 @@ class MessageBubble extends StatelessWidget {
     this.highlighted = false,
     this.quote,
     this.photos,
+    this.documents,
     this.onActions,
     this.onRetry,
     this.onDiscard,
@@ -45,6 +46,7 @@ class MessageBubble extends StatelessWidget {
   final bool highlighted;
   final Widget? quote;
   final Widget? photos;
+  final Widget? documents;
   final VoidCallback? onActions;
   final VoidCallback? onRetry;
   final VoidCallback? onDiscard;
@@ -128,6 +130,7 @@ class MessageBubble extends StatelessWidget {
                   Text(l10n.timelineViaAssistant, style: metadata),
                 ?quote,
                 ?photos,
+                ?documents,
                 if (text.isNotEmpty)
                   TranslatableText(
                     original: text,

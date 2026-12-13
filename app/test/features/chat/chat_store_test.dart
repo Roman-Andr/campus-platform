@@ -95,6 +95,31 @@ void main() {
     },
   );
 
+  test('delivered document metadata survives cache without bytes', () async {
+    final docs = [
+      {
+        'id': 'document-2',
+        'name': 'agenda.txt',
+        'media_type': 'text/plain',
+        'size_bytes': 3,
+      },
+      {
+        'id': 'document-1',
+        'name': 'schedule.pdf',
+        'media_type': 'application/pdf',
+        'size_bytes': 32,
+      },
+    ];
+    final message = MessageOutput.fromJson({
+      ...messageJson(chatId: chatId, sequence: 1).toJson(),
+      'documents': docs,
+    });
+    await store.saveMessages(owner, chatId, [message]);
+    final restored = (await store.loadMessages(owner, chatId)).single;
+    expect(restored.documents?.map((doc) => doc.toJson()).toList(), docs);
+    expect(await store.loadMessages('different-owner', chatId), isEmpty);
+  });
+
   test('an older version never replaces a newer stored version', () async {
     await store.saveMessages(owner, chatId, [
       messageJson(chatId: chatId, sequence: 1, text: 'newer', version: 2),

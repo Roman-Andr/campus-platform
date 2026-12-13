@@ -45,7 +45,7 @@ from campus.modules.chat.models import (
     ChatMessageHistory,
     ChatMessageSnapshotPhoto,
 )
-from campus.modules.files import File
+from campus.modules.files import CHAT_DOCUMENT, File
 
 logger = structlog.get_logger(__name__)
 
@@ -68,13 +68,13 @@ _ARCHIVE_SQL = text(
         RETURNING message.id, message.chat_id, message.sender_id,
                   message.client_id, message.sequence, message.text,
                   message.reply_to_id, message.version, message.deleted_at,
-                  message.created_at, message.via_assistant
+                  message.created_at, message.via_assistant, message.has_documents
     )
     INSERT INTO chat_message_archive
         (id, chat_id, sender_id, client_id, sequence, text, reply_to_id,
-         version, deleted_at, created_at, via_assistant)
+         version, deleted_at, created_at, via_assistant, has_documents)
     SELECT id, chat_id, sender_id, client_id, sequence, text, reply_to_id,
-           version, deleted_at, created_at, via_assistant
+           version, deleted_at, created_at, via_assistant, has_documents
     FROM moved
     ON CONFLICT (id, created_at) DO NOTHING
     RETURNING id
@@ -97,6 +97,9 @@ async def _purge_photo_objects(
     )
     storage = Storage(settings)
     for file in files:
+        if file.purpose == CHAT_DOCUMENT:
+            await storage_io(storage.delete, file.key)
+            continue
         # A complaint keeps the processed photo and preview, not the source.
         suffixes = ("/source",) if file.id in protected else _PHOTO_SUFFIXES
         for suffix in suffixes:

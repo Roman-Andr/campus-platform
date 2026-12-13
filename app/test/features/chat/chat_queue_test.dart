@@ -400,7 +400,7 @@ void main() {
     expect(await store.loadMessages('another-session', 'chat-1'), isEmpty);
   });
 
-  test('keeps the quote and the photos across an offline restart and repeats '
+  test('keeps the quote, photos and documents across an offline restart and repeats '
       'the same send', () async {
     final directory = await Directory.systemTemp.createTemp('campus-chat-');
     addTearDown(() => directory.delete(recursive: true));
@@ -422,6 +422,11 @@ void main() {
           'with attachments',
           replyTo: quote,
           photoIds: const ['photo-1', 'photo-2'],
+          documentIds: const ['document-2', 'document-1'],
+          expectedSession: container
+              .read(authStorageProvider)
+              .current!
+              .sessionIdentity,
         );
     await pumpEventQueue();
     expect(api.sendCalls, isEmpty);
@@ -435,6 +440,7 @@ void main() {
     final restored = await container.read(chatQueueProvider.future);
     expect(restored.messages.single.replyTo?.messageId, 'server-1');
     expect(restored.messages.single.photoIds, ['photo-1', 'photo-2']);
+    expect(restored.messages.single.documentIds, ['document-2', 'document-1']);
 
     container.read(networkStatusProvider.notifier).reachable();
     await pumpEventQueue(times: 80);
@@ -444,6 +450,93 @@ void main() {
     expect(api.sendCalls.single.clientId, sent.clientId);
     expect(api.sendCalls.single.replyToId, 'server-1');
     expect(api.sendCalls.single.photoIds, ['photo-1', 'photo-2']);
+    expect(api.sendCalls.single.documentIds, ['document-2', 'document-1']);
+  });
+
+  test(
+    'queued documents cannot dispatch with an unpublished new session',
+    () async {
+      await create();
+      final network = container.read(networkStatusProvider.notifier);
+      network.unreachable();
+      final queue = container.read(chatQueueProvider.notifier);
+      final storage = container.read(authStorageProvider);
+      final oldSession = storage.current!.sessionIdentity;
+      final namespace = await storage.cacheNamespace();
+      final sent = await queue.send(
+        'chat-1',
+        '',
+        documentIds: const ['file-a'],
+        expectedSession: oldSession,
+      );
+      expect(api.sendCalls, isEmpty);
+      await storage.write(
+        const AuthToken(
+          accessToken: 'new-session',
+          refreshToken: 'synthetic-refresh-new-session',
+        ),
+      );
+      final newSession = storage.current!.sessionIdentity;
+      expect(identical(oldSession, newSession), isFalse);
+      // No auth provider invalidation: the published generation still owns
+      // the old namespace when the token has already changed.
+      await expectLater(
+        queue.send(
+          'chat-1',
+          '',
+          documentIds: const ['forged'],
+          expectedSession: newSession,
+        ),
+        throwsA(isA<ChatQueueUnauthorized>()),
+      );
+      network.reachable();
+      await queue.drain();
+      await pumpEventQueue();
+      expect(api.sendCalls, isEmpty);
+      final pending = (await ChatStore(database).loadOutbox(namespace)).single;
+      expect(pending.clientId, sent.clientId);
+      expect(pending.state, OutgoingChatState.pending);
+      expect(pending.attempts, 0);
+      expect(container.read(chatQueueProvider).value?.sending, isEmpty);
+    },
+  );
+
+  test('late delivery does not finish an old document queue row', () async {
+    await create();
+    final queue = container.read(chatQueueProvider.notifier);
+    final storage = container.read(authStorageProvider);
+    final namespace = await storage.cacheNamespace();
+    final gate = Completer<void>();
+    api.sendGate = gate;
+    final delivered = <MessageOutput>[];
+    final subscription = queue.delivered.listen(delivered.add);
+    addTearDown(subscription.cancel);
+    await queue.send(
+      'chat-1',
+      'old document',
+      documentIds: const ['file-a'],
+      expectedSession: storage.current!.sessionIdentity,
+    );
+    await pumpEventQueue();
+    expect(api.sendCalls, hasLength(1));
+    await storage.write(
+      const AuthToken(
+        accessToken: 'new-during-send',
+        refreshToken: 'synthetic-refresh-new-during-send',
+      ),
+    );
+    gate.complete();
+    await pumpEventQueue();
+    expect(delivered, isEmpty);
+    expect(
+      (await ChatStore(database).loadOutbox(namespace)).single.state,
+      OutgoingChatState.pending,
+    );
+    expect(
+      await ChatStore(database).loadMessages(namespace, 'chat-1'),
+      isEmpty,
+    );
+    expect(container.read(chatQueueProvider).value?.sending, isEmpty);
   });
 
   test('a photo rejected by the server is a terminal refusal', () async {

@@ -1003,12 +1003,240 @@ i1.GeneratedColumn<String> _column_33(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NULL',
     );
+
+final class Schema7 extends i0.VersionedSchema {
+  Schema7({required super.database}) : super(version: 7);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    preferences,
+    listingFeeds,
+    chatDialogs,
+    chatMessages,
+    chatMessageTombstones,
+    chatOutbox,
+    offlineQrScans,
+  ];
+  late final Shape0 preferences = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'preferences',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY("key")'],
+      columns: [_column_0, _column_1],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 listingFeeds = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'listing_feeds',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(owner, area)'],
+      columns: [_column_2, _column_3, _column_4, _column_33],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 chatDialogs = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'chat_dialogs',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(owner, chat_id)'],
+      columns: [_column_2, _column_5, _column_6, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 chatMessages = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'chat_messages',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(owner, chat_id, client_id)',
+        'UNIQUE(owner, chat_id, sequence)',
+      ],
+      columns: [
+        _column_2,
+        _column_5,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_34,
+        _column_21,
+        _column_12,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 chatMessageTombstones = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'chat_message_tombstones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(owner, chat_id, message_id)'],
+      columns: [
+        _column_2,
+        _column_5,
+        _column_22,
+        _column_9,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 chatOutbox = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'chat_outbox',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(owner, chat_id, client_id)',
+        'UNIQUE(owner, idempotency_key)',
+      ],
+      columns: [
+        _column_2,
+        _column_5,
+        _column_7,
+        _column_13,
+        _column_11,
+        _column_18,
+        _column_19,
+        _column_21,
+        _column_20,
+        _column_35,
+        _column_12,
+        _column_14,
+        _column_15,
+        _column_16,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 offlineQrScans = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'offline_qr_scans',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(owner, confirmation_id)'],
+      columns: [
+        _column_2,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_13,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+}
+
+class Shape10 extends i0.VersionedTable {
+  Shape10({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get owner =>
+      columnsByName['owner']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get chatId =>
+      columnsByName['chat_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get clientId =>
+      columnsByName['client_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get serverId =>
+      columnsByName['server_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get sequence =>
+      columnsByName['sequence']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get senderId =>
+      columnsByName['sender_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get body =>
+      columnsByName['body']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get version =>
+      columnsByName['version']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get replyToId =>
+      columnsByName['reply_to_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get replyToPayload =>
+      columnsByName['reply_to_payload']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get photoIds =>
+      columnsByName['photo_ids']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get documents =>
+      columnsByName['documents']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get quoteRevision =>
+      columnsByName['quote_revision']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_34(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'documents',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape11 extends i0.VersionedTable {
+  Shape11({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get owner =>
+      columnsByName['owner']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get chatId =>
+      columnsByName['chat_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get clientId =>
+      columnsByName['client_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get idempotencyKey =>
+      columnsByName['idempotency_key']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get body =>
+      columnsByName['body']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get replyToId =>
+      columnsByName['reply_to_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get replyToPayload =>
+      columnsByName['reply_to_payload']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get quoteRevision =>
+      columnsByName['quote_revision']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get photoIds =>
+      columnsByName['photo_ids']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get documentIds =>
+      columnsByName['document_ids']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get attempts =>
+      columnsByName['attempts']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get status =>
+      columnsByName['status']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get failure =>
+      columnsByName['failure']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_35(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'document_ids',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1037,6 +1265,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from5To6(migrator, schema);
         return 6;
+      case 6:
+        final schema = Schema7(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from6To7(migrator, schema);
+        return 7;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1049,6 +1282,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -1056,5 +1290,6 @@ i1.OnUpgrade stepByStep({
     from3To4: from3To4,
     from4To5: from4To5,
     from5To6: from5To6,
+    from6To7: from6To7,
   ),
 );

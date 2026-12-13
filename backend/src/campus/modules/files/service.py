@@ -19,7 +19,7 @@ from campus.core.outbox import outbox_handlers
 from campus.core.storage import Storage, storage_io
 from campus.core.web import ProblemError, ProblemType
 from campus.modules.files.archives import DATA_EXPORT_PURPOSE
-from campus.modules.files.models import ASSISTANT_PHOTO, File
+from campus.modules.files.models import ASSISTANT_PHOTO, CHAT_DOCUMENT, File
 from campus.modules.listings import CONFLICT, Listing, register_archive_purger
 
 register_heif_opener()
@@ -130,12 +130,26 @@ def _retains_photo_variants(file: File) -> bool:
     )
 
 
+@outbox_handlers.register("files.cancel_chat_document")
+async def cancel_chat_document_object(session: AsyncSession, job: JobInfo) -> None:
+    file = await locked_file(session, UUID(job.payload["file_id"]))
+    if file is not None and file.purpose == CHAT_DOCUMENT and file.status == "rejected":
+        await storage_io(Storage(get_settings()).delete, file.key)
+        if file.message_id is not None:
+            await session.delete(file)
+
+
 @deadline_handlers.register("files.expire")
 async def expire_photo(session: AsyncSession, job: JobInfo) -> None:
     file = await locked_file(session, UUID(job.payload["file_id"]))
     if file is None or file.expires_at > clock.now():
         return
     storage = Storage(get_settings())
+    if file.purpose == CHAT_DOCUMENT:
+        if file.message_id is None:
+            await storage_io(storage.delete, file.key)
+            await session.delete(file)
+        return
     # Expiry is never earlier than the upload credential expiration. Otherwise
     # a still-valid POST could recreate a source after cleanup removed its row.
     await storage_io(storage.delete, file.key + "/source")
@@ -174,7 +188,7 @@ async def purge_listing_photos(
 
 @on_account_anonymized
 async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) -> None:
-    # Attached chat media and evidence remain with their conversation or case.
+    # Attached chat photos and evidence follow their conversation or case.
     # The assistant handler erases its own photos after locking the dialogue.
     files = list(
         await session.scalars(
@@ -183,6 +197,7 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
                 File.purpose.notin_((DATA_EXPORT_PURPOSE, ASSISTANT_PHOTO)),
                 or_(
                     File.profile_user_id == event.user_id,
+                    (File.owner_id == event.user_id) & (File.purpose == CHAT_DOCUMENT),
                     File.listing_id.in_(
                         select(Listing.id).where(Listing.author_id == event.user_id)
                     ),
@@ -204,6 +219,10 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
         return
     storage = Storage(event.settings)
     for file in files:
+        if file.purpose == CHAT_DOCUMENT:
+            await storage_io(storage.delete, file.key)
+            await session.delete(file)
+            continue
         await delete_photo_variants(storage, file, include_source=True)
         if file.upload_expires_at > clock.now():
             # An already issued upload credential can still write the source.

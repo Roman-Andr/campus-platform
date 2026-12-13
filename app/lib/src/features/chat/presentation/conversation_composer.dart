@@ -7,6 +7,8 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import 'chat_input_limit.dart';
 
+enum _AttachmentSource { gallery, camera, document }
+
 class ConversationComposer extends StatelessWidget {
   const ConversationComposer({
     required this.input,
@@ -17,6 +19,8 @@ class ConversationComposer extends StatelessWidget {
     this.group = false,
     this.quote,
     this.attachments,
+    this.documentAttachment,
+    this.attachTooltip,
     super.key,
   });
 
@@ -28,6 +32,8 @@ class ConversationComposer extends StatelessWidget {
   final bool group;
   final Widget? quote;
   final Widget? attachments;
+  final ({String label, VoidCallback onPick})? documentAttachment;
+  final String? attachTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -94,36 +100,58 @@ class ConversationComposer extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        PopupMenuButton<bool>(
+                        PopupMenuButton<_AttachmentSource>(
                           key: const Key('chat-attach'),
-                          tooltip: l10n.chatPhotoAdd,
+                          tooltip: attachTooltip ?? l10n.chatPhotoAdd,
                           style: IconButton.styleFrom(
                             shape: controlShape,
                             backgroundColor: colors.surfaceContainerHighest,
                           ),
-                          enabled: canAttach,
-                          onSelected: onAttach,
+                          enabled: canAttach || documentAttachment != null,
+                          onSelected: (source) {
+                            switch (source) {
+                              case _AttachmentSource.gallery:
+                                onAttach(false);
+                              case _AttachmentSource.camera:
+                                onAttach(true);
+                              case _AttachmentSource.document:
+                                documentAttachment?.onPick();
+                            }
+                          },
                           itemBuilder: (context) => [
-                            PopupMenuItem(
-                              key: const Key('chat-attach-gallery'),
-                              value: false,
-                              child: ListTile(
-                                leading: const Icon(
-                                  Icons.photo_library_outlined,
+                            if (canAttach)
+                              PopupMenuItem(
+                                key: const Key('chat-attach-gallery'),
+                                value: _AttachmentSource.gallery,
+                                child: ListTile(
+                                  leading: const Icon(
+                                    Icons.photo_library_outlined,
+                                  ),
+                                  title: Text(l10n.photoChoose),
                                 ),
-                                title: Text(l10n.photoChoose),
                               ),
-                            ),
-                            PopupMenuItem(
-                              key: const Key('chat-attach-camera'),
-                              value: true,
-                              child: ListTile(
-                                leading: const Icon(
-                                  Icons.photo_camera_outlined,
+                            if (canAttach)
+                              PopupMenuItem(
+                                key: const Key('chat-attach-camera'),
+                                value: _AttachmentSource.camera,
+                                child: ListTile(
+                                  leading: const Icon(
+                                    Icons.photo_camera_outlined,
+                                  ),
+                                  title: Text(l10n.photoTake),
                                 ),
-                                title: Text(l10n.photoTake),
                               ),
-                            ),
+                            if (documentAttachment case final document?)
+                              PopupMenuItem(
+                                key: const Key('chat-attach-document'),
+                                value: _AttachmentSource.document,
+                                child: ListTile(
+                                  leading: const Icon(
+                                    Icons.description_outlined,
+                                  ),
+                                  title: Text(document.label),
+                                ),
+                              ),
                           ],
                           icon: Transform.rotate(
                             angle: math.pi / 4,

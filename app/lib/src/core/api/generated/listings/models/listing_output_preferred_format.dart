@@ -6,8 +6,8 @@ import 'skill_format.dart';
 sealed class ListingOutputPreferredFormat {
   factory ListingOutputPreferredFormat.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches134(json)) "SkillFormat",
-      if (_matches136(json)) "Null",
+      if (_matches141(json)) "SkillFormat",
+      if (_matches143(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class ListingOutputPreferredFormatNull implements ListingOutputPreferredFormat {
   Object? toJson() => value;
 }
 
-bool _matches134(Object? value) => (_matches135(value));
-bool _matches135(Object? value) =>
+bool _matches141(Object? value) => (_matches142(value));
+bool _matches142(Object? value) =>
     (const <Object?>["in_person", "online", "any"].contains(value)) &&
     ((value is String));
-bool _matches136(Object? value) => ((value == null));
+bool _matches143(Object? value) => ((value == null));

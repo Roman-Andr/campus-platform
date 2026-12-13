@@ -107,6 +107,9 @@ class Storage:
         )
 
     def write_reference_document(self, key: str, data: bytes, media_type: str) -> None:
+        self.write_private_document(key, data, media_type)
+
+    def write_private_document(self, key: str, data: bytes, media_type: str) -> None:
         self.client.put_object(
             Bucket=self.settings.s3_bucket,
             Key=key,

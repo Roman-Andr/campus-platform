@@ -3106,6 +3106,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPhotoExpired => 'The photo upload expired. Add it again.';
 
   @override
+  String get chatAttachmentAdd => 'Add attachment';
+
+  @override
+  String get chatDocumentChoose => 'Choose a document';
+
+  @override
+  String get chatDocumentRemove => 'Remove document';
+
+  @override
+  String get chatDocumentCancel => 'Cancel upload';
+
+  @override
+  String get chatDocumentRetry => 'Retry sending';
+
+  @override
+  String get chatDocumentUnsupported => 'Choose a PDF or TXT file.';
+
+  @override
+  String get chatDocumentTooLarge => 'Choose a file no larger than 10 MiB.';
+
+  @override
+  String get chatDocumentFailed => 'Could not prepare or upload the document.';
+
+  @override
+  String get chatDocumentSave => 'Save document';
+
+  @override
+  String get chatDocumentSaveFailed => 'Could not save the document.';
+
+  @override
+  String chatDocumentBytes(int size) {
+    return '$size bytes';
+  }
+
+  @override
+  String chatDocumentPending(int count) {
+    return '$count documents pending';
+  }
+
+  @override
   String get chatPhotoAdd => 'Attach a photo';
 
   @override

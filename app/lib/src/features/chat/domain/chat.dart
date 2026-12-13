@@ -90,6 +90,7 @@ class OutgoingChatMessage {
     this.replyToId,
     this.replyTo,
     this.photoIds = const [],
+    this.documentIds = const [],
     this.failure,
   });
 
@@ -118,6 +119,9 @@ class OutgoingChatMessage {
   /// Ready photo ids chosen before the first attempt.
   final List<String> photoIds;
 
+  /// Ready document IDs, ordered and unchanged by outbox retries.
+  final List<String> documentIds;
+
   /// When the user sent the message, in UTC.
   final DateTime createdAt;
 
@@ -145,6 +149,7 @@ class ChatThreadItem {
     this.replyToId,
     this.replyTo,
     this.photoIds = const [],
+    this.documents = const [],
     this.outgoing,
     this.viaAssistant = false,
   });
@@ -173,6 +178,8 @@ class ChatThreadItem {
   final ChatQuote? replyTo;
 
   final List<String> photoIds;
+
+  final List<ChatDocumentOutput> documents;
 
   /// The outbox row when the message has not been delivered yet.
   final OutgoingChatMessage? outgoing;
@@ -219,6 +226,7 @@ List<ChatThreadItem> chatThread({
         replyToId: message.replyToId,
         replyTo: quoteOf(message),
         photoIds: message.photoIds ?? const [],
+        documents: message.documents ?? const [],
       ),
     for (final message in pending)
       ChatThreadItem(
