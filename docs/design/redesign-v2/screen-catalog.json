@@ -1361,7 +1361,8 @@
       "title": "Ассистент",
       "sourceClasses": [
         "AssistantScreen",
-        "TemporaryAssistantScreen"
+        "TemporaryAssistantScreen",
+        "AssistantBookmarksScreen"
       ],
       "entry": "Закреплённый вход в чатах или переход с главной. Временный режим открывается отдельной кнопкой ассистента.",
       "layout": "Переписка и компоновщик. Карточки доступны только в обычном режиме; во временном — только текст.",
