@@ -9,6 +9,10 @@ _MARKUP_ESCAPES = str.maketrans(
 
 def data_block(field: str, value: object) -> str:
     """Use JSON escapes so payloads cannot introduce literal markup delimiters."""
-    return json.dumps(
-        {field: value}, ensure_ascii=False, separators=(",", ":")
-    ).translate(_MARKUP_ESCAPES)
+    return data_envelope({field: value})
+
+
+def data_envelope(fields: dict[str, object]) -> str:
+    return json.dumps(fields, ensure_ascii=False, separators=(",", ":")).translate(
+        _MARKUP_ESCAPES
+    )

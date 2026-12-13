@@ -3513,10 +3513,144 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantGalleryBefore": "Before",
+  "@assistantGalleryBefore": {
+    "description": "Assistant listing gallery: Before"
+  },
+  "assistantGalleryAfter": "After",
+  "@assistantGalleryAfter": {
+    "description": "Assistant listing gallery: After"
+  },
+  "assistantGalleryUnavailable": "Photos unavailable or changed. Ask for a new gallery preview.",
+  "@assistantGalleryUnavailable": {
+    "description": "Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview."
+  },
+  "assistantGalleryChoose": "Choose photos",
+  "@assistantGalleryChoose": {
+    "description": "Assistant listing gallery: Choose photos"
+  },
+  "assistantGalleryApply": "Apply gallery changes",
+  "@assistantGalleryApply": {
+    "description": "Assistant listing gallery: Apply gallery changes"
+  },
+  "assistantGalleryEmpty": "No attached photos",
+  "@assistantGalleryEmpty": {
+    "description": "Assistant listing gallery: No attached photos"
+  },
+  "assistantGalleryCover": "Cover",
+  "@assistantGalleryCover": {
+    "description": "Assistant listing gallery: Cover"
+  },
+  "assistantGallerySelectionHelp": "Choose a cover, reorder, or detach photos. Nothing changes until you confirm.",
+  "@assistantGallerySelectionHelp": {
+    "description": "Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm."
+  },
+  "assistantGallerySetCover": "Set as cover",
+  "@assistantGallerySetCover": {
+    "description": "Assistant listing gallery: Set as cover"
+  },
+  "assistantGalleryMoveUp": "Move up",
+  "@assistantGalleryMoveUp": {
+    "description": "Assistant listing gallery: Move up"
+  },
+  "assistantGalleryMoveDown": "Move down",
+  "@assistantGalleryMoveDown": {
+    "description": "Assistant listing gallery: Move down"
+  },
+  "assistantGalleryDetach": "Detach from listing",
+  "@assistantGalleryDetach": {
+    "description": "Assistant listing gallery: Detach from listing"
+  },
+  "assistantGalleryReset": "Reset choices",
+  "@assistantGalleryReset": {
+    "description": "Assistant listing gallery: Reset choices"
+  },
+  "assistantGalleryReview": "Review gallery changes",
+  "@assistantGalleryReview": {
+    "description": "Assistant listing gallery: Review gallery changes"
+  },
+  "assistantShareReview": "Review the shared text before adding it to the draft.",
+  "@assistantShareReview": {
+    "description": "Android text share draft review"
+  },
+  "assistantShareTooLong": "The two texts won’t fit together. Shorten the current draft first.",
+  "@assistantShareTooLong": {
+    "description": "The current draft plus shared text exceeds the limit"
+  },
+  "assistantShareAdd": "Add to draft",
+  "@assistantShareAdd": {
+    "description": "Append the shared text to the current assistant draft"
+  },
+  "assistantShareKeep": "Keep draft as is",
+  "@assistantShareKeep": {
+    "description": "Discard the incoming shared text without changing the existing draft"
+  },
+  "assistantSharePhotoReview": "Review shared photo before adding it to this draft.",
+  "@assistantSharePhotoReview": {},
+  "assistantSharePhotoName": "Shared photo",
+  "@assistantSharePhotoName": {},
+  "assistantShareNoPhotoSlot": "There is no room for this photo in the draft.",
+  "@assistantShareNoPhotoSlot": {},
+  "assistantSharePhotoBusy": "Could not read the shared photo. You can choose it again using Attach photo.",
+  "@assistantSharePhotoBusy": {},
+  "assistantPinLimit": "Unpin a message in this conversation before pinning another one.",
+  "@assistantPinLimit": {},
+  "assistantPinnedMessages": "Pinned messages",
+  "@assistantPinnedMessages": {},
+  "assistantPinMessage": "Pin message",
+  "@assistantPinMessage": {},
+  "assistantUnpinMessage": "Unpin message",
+  "@assistantUnpinMessage": {},
+  "assistantPinsLatest": "Back to latest messages",
+  "@assistantPinsLatest": {},
+  "assistantPinnedPhoto": "Photo message",
+  "@assistantPinnedPhoto": {},
+  "assistantPinnedReply": "Assistant reply",
+  "@assistantPinnedReply": {},
   "assistantTitle": "Assistant",
   "@assistantTitle": {},
   "assistantOpen": "Open assistant",
   "@assistantOpen": {},
+  "assistantPhotoEdit": "Edit photo",
+  "@assistantPhotoEdit": {
+    "description": "Button or title for the local photo editor"
+  },
+  "assistantPhotoEditFailed": "Could not edit this photo. Try a smaller JPG, PNG or WebP.",
+  "@assistantPhotoEditFailed": {
+    "description": "Photo editor error for unsupported or oversized images"
+  },
+  "assistantPhotoEditDrag": "Drag over the area to crop or hide.",
+  "@assistantPhotoEditDrag": {
+    "description": "Instruction for selecting a crop or opaque mask"
+  },
+  "assistantPhotoEditCrop": "Crop",
+  "@assistantPhotoEditCrop": {
+    "description": "Photo editor crop tool"
+  },
+  "assistantPhotoEditRotate": "Rotate right",
+  "@assistantPhotoEditRotate": {
+    "description": "Photo editor clockwise rotation tool"
+  },
+  "assistantPhotoEditMask": "Hide details",
+  "@assistantPhotoEditMask": {
+    "description": "Photo editor tool that permanently covers pixels"
+  },
+  "assistantPhotoEditUndo": "Undo",
+  "@assistantPhotoEditUndo": {
+    "description": "Undo the last local edit"
+  },
+  "assistantPhotoEditApply": "Apply selection",
+  "@assistantPhotoEditApply": {
+    "description": "Apply the selected crop or opaque mask"
+  },
+  "assistantPhotoEditClearSelection": "Clear selection",
+  "@assistantPhotoEditClearSelection": {
+    "description": "Leave the current crop or mask tool without changing the photo"
+  },
+  "assistantPhotoEditUse": "Use edited photo",
+  "@assistantPhotoEditUse": {
+    "description": "Accept the edited photo as the draft attachment, without uploading it"
+  },
   "assistantPhotoAttach": "Attach photo",
   "@assistantPhotoAttach": {},
   "assistantPhoto": "Attached photo",
@@ -3525,6 +3659,10 @@
   "@assistantPhotoUploading": {},
   "assistantPhotoFailed": "Could not upload the photos. Try sending again or remove the file.",
   "@assistantPhotoFailed": {},
+  "assistantPhotoAttaching": "Attaching the photo…",
+  "@assistantPhotoAttaching": {},
+  "assistantPhotoCheckStatus": "Check status",
+  "@assistantPhotoCheckStatus": {},
   "assistantPrompt": "Message the assistant",
   "@assistantPrompt": {},
   "assistantDictationStart": "Dictate on device",
@@ -3545,6 +3683,44 @@
   "@assistantReferenceStarter": {"description": "Assistant official campus reference mode."},
   "assistantReferencePrompt": "Campus reference: ",
   "@assistantReferencePrompt": {"description": "Assistant official campus reference mode."},
+  "assistantAskAboutCard": "Ask the assistant",
+  "@assistantAskAboutCard": {"description": "Assistant context attachment control."},
+  "assistantContextLoading": "Loading attached card…",
+  "@assistantContextLoading": {"description": "Assistant context attachment control."},
+  "assistantContextUnavailable": "Attached card unavailable. Remove it to send.",
+  "@assistantContextUnavailable": {"description": "Assistant context attachment control."},
+  "assistantContextRemove": "Remove attached card",
+  "@assistantContextRemove": {"description": "Assistant context attachment control."},
+  "assistantDocumentChoose": "Choose a document",
+  "@assistantDocumentChoose": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentTypes": "Documents (PDF, DOCX, TXT)",
+  "@assistantDocumentTypes": {"description": "Native file-picker filter name for the three accepted document formats."},
+  "assistantDocumentTooLarge": "The document is too large to preview.",
+  "@assistantDocumentTooLarge": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentNoText": "No readable text. Some scanned PDFs have no text layer.",
+  "@assistantDocumentNoText": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUploadDisclosure": "Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.",
+  "@assistantDocumentUploadDisclosure": {"description": "Explain server processing before opening the document file picker."},
+  "assistantDocumentPrivacy": "The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.",
+  "@assistantDocumentPrivacy": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentPage": "Page {number}",
+  "@assistantDocumentPage": {"description": "Assistant document preview or attachment control.", "placeholders": {"number": {"type": "int"}}},
+  "assistantDocumentSelectPage": "Include this page",
+  "@assistantDocumentSelectPage": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentPreview": "Document text preview",
+  "@assistantDocumentPreview": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUseSelection": "Use highlighted text",
+  "@assistantDocumentUseSelection": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentUsePreview": "Use this whole text",
+  "@assistantDocumentUsePreview": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentSelected": "Text that will be attached",
+  "@assistantDocumentSelected": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentExcerptTooLong": "The selection is too long. Choose a smaller excerpt.",
+  "@assistantDocumentExcerptTooLong": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentAttachSelection": "Attach selected text",
+  "@assistantDocumentAttachSelection": {"description": "Assistant document preview or attachment control."},
+  "assistantDocumentRemove": "Remove document excerpt",
+  "@assistantDocumentRemove": {"description": "Assistant document preview or attachment control."},
   "assistantEmpty": "Ask the assistant a question to start.",
   "@assistantEmpty": {},
   "assistantStarterEvents": "What's happening on campus today?",
@@ -3555,6 +3731,12 @@
   "@assistantStarterRoom": {},
   "assistantSend": "Send message",
   "@assistantSend": {},
+  "assistantStop": "Stop response",
+  "@assistantStop": {},
+  "assistantResponseStopped": "Response stopped. This partial answer is only shown here.",
+  "@assistantResponseStopped": {},
+  "assistantEditAndRetry": "Edit and retry",
+  "@assistantEditAndRetry": {},
   "assistantSpeechPlay": "Read answer aloud",
   "@assistantSpeechPlay": {},
   "assistantSpeechPause": "Pause reading",
@@ -3674,12 +3856,42 @@
   "@assistantConversationDiscardPrompt": {},
   "assistantConversationDiscard": "Discard draft",
   "@assistantConversationDiscard": {},
+  "assistantTemporaryTitle": "Temporary chat",
+  "@assistantTemporaryTitle": {},
+  "assistantTemporaryEnd": "End temporary chat",
+  "@assistantTemporaryEnd": {},
+  "assistantTemporaryNotice": "Text only, without Campus lookups, actions or attachments. This chat is not added to your history and is cleared when you leave the screen or background the app. The AI provider processes the text and may retain it under its policy. Campus keeps usage and short-lived retry data.",
+  "@assistantTemporaryNotice": {},
   "assistantReadCall": "Read function: {name}",
   "@assistantReadCall": {"placeholders": {"name": {"type": "String"}}},
   "assistantListing": "Open listing",
   "@assistantListing": {},
+  "assistantListingEditBefore": "Before",
+  "@assistantListingEditBefore": {
+    "description": "Heading for the original text in a listing edit preview"
+  },
+  "assistantListingEditAfter": "After",
+  "@assistantListingEditAfter": {
+    "description": "Heading for the proposed replacement text in a listing edit preview"
+  },
+  "assistantListingEditTitle": "Title",
+  "@assistantListingEditTitle": {
+    "description": "Title field in a listing edit preview"
+  },
+  "assistantListingEditDescription": "Description",
+  "@assistantListingEditDescription": {
+    "description": "Description field in a listing edit preview"
+  },
+  "assistantListingEditApply": "Apply edit",
+  "@assistantListingEditApply": {
+    "description": "Button to apply the exact listing edit preview"
+  },
   "assistantActionConfirm": "Confirm",
   "@assistantActionConfirm": {},
+  "assistantPublishListing": "Publish",
+  "@assistantPublishListing": {},
+  "assistantOpenListing": "Open listing",
+  "@assistantOpenListing": {},
   "assistantActionEdit": "Edit",
   "@assistantActionEdit": {},
   "assistantActionSendDraft": "Send draft",

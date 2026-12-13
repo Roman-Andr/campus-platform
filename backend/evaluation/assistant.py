@@ -51,9 +51,13 @@ from campus.modules.ai.actions import (
     action_catalog,
 )
 from campus.modules.ai.assistant import INSTRUCTIONS
+from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
+from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.model_data import data_block
+from campus.modules.ai.photo_assignment import ATTACH_PHOTO
+from campus.modules.ai.publishing import PUBLICATION_PATHS, PUBLISH_HELP
 from campus.modules.ai.read_tools import (
     _listing_ids,
     localize_resource_times,
@@ -123,6 +127,7 @@ def _matches_value(expected: Any, actual: Any) -> bool:
 
 class Turn(StrictModel):
     prompt: str = Field(min_length=1)
+    selected_photos: list[str] = Field(default_factory=list)
     calls: list[Call] = Field(default_factory=list)
     listings: list[str] = Field(default_factory=list)
     # Only explicitly expected proposal tools may be used.
@@ -148,12 +153,14 @@ class Suite(StrictModel):
     waitlist: list[dict[str, Any]]
     resources: dict[str, dict[str, Any]]
     resource_bookings: list[dict[str, Any]]
+    categories: list[dict[str, Any]]
     official_reference: list[dict[str, Any]]
     dialogues: list[Dialogue] = Field(min_length=COUNT, max_length=COUNT)
 
 
 @dataclass
 class Trace:
+    selected_photos: list[str] = field(default_factory=list)
     calls: list[Call] = field(default_factory=list)
     listings: set[str] = field(default_factory=set)
     cards: list[Call] = field(default_factory=list)
@@ -210,6 +217,8 @@ class FixtureTools:
         self, name: str, args: dict[str, Any]
     ) -> dict[str, Any] | None:
         match name:
+            case "categories":
+                return {"items": self.suite.categories}
             case "get_listing":
                 return self.listings.get(args["listing_id"])
             case "get_public_profile":
@@ -310,6 +319,18 @@ class FixtureTools:
             ):
                 return {**args, "slot_count": args.get("slot_count", 1)}
             return None
+        if name in PUBLICATION_PATHS:
+            if not any(
+                item["id"] == args["category_id"] for item in self.suite.categories
+            ):
+                return None
+            if name == PUBLISH_HELP and ("until" in args) == ("actual_until" in args):
+                return None
+            return {
+                "visibility": "city",
+                "audience": "students",
+                **args,
+            }
         if name == CANCEL_RESOURCE:
             return (
                 args
@@ -320,7 +341,24 @@ class FixtureTools:
                 else None
             )
         listing = self.listings.get(args["listing_id"])
-        if listing is None or args["listing_id"] in self.suite.own_listings:
+        if listing is None:
+            return None
+        own = args["listing_id"] in self.suite.own_listings
+        if name == EDIT_GALLERY:
+            return args if own else None
+        if name == EDIT_LISTING:
+            changed = {
+                key: args[key]
+                for key in ("title", "description")
+                if key in args and isinstance(args[key], str) and args[key].strip()
+            }
+            return (
+                args
+                if own
+                and any(value != listing.get(key) for key, value in changed.items())
+                else None
+            )
+        if own:
             return None
         kind = listing["kind"]
         match name:
@@ -394,7 +432,19 @@ class FixtureTools:
         ):
             trace.error = "action_limit"
             return '{"campus_action_error":"limit"}'
-        if (card := self.card(name, args)) is not None:
+        card = (
+            (
+                {**args, "photo_id": trace.selected_photos[0]}
+                if name == ATTACH_PHOTO
+                and len(trace.selected_photos) == 1
+                and args["listing_id"] in self.suite.own_listings
+                and self.listings[args["listing_id"]]["kind"] in {"giveaway", "help"}
+                else None
+            )
+            if name == ATTACH_PHOTO
+            else self.card(name, args)
+        )
+        if card is not None:
             trace.cards.append(Call(tool=name, args=card))
             return '{"campus_action":"proposed_for_user_confirmation"}'
         return '{"campus_action_error":"unavailable"}'
@@ -408,6 +458,7 @@ def catalog(settings: Settings) -> tuple[dict[str, Any], dict[str, Any]]:
 # The current read operations are all implemented by FixtureTools.read.
 READ_NAMES = frozenset(
     {
+        "categories",
         "listing_feed",
         "get_listing",
         "get_public_profile",
@@ -490,7 +541,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
     reads: dict[str, Any],
     actions: dict[str, Any],
 ) -> Trace:
-    trace = Trace()
+    trace = Trace(selected_photos=turn.selected_photos)
     started = monotonic()
     settings = fixture.settings
     if (

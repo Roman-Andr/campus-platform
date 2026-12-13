@@ -13,6 +13,7 @@ import '../../core/api/mutation_keys.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/photos/photo_image.dart';
 import '../../core/photos/photo_upload.dart';
+import '../assistant/presentation/assistant_context.dart';
 import '../campus_reference/reference_screen.dart';
 import '../complaints/presentation/complaint_form.dart';
 import '../forum/forum_screens.dart';
@@ -717,6 +718,10 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(l.pageSubscriberCount(page.subscriberCount)),
+              if (page.kind == PageKind.club)
+                AssistantContextButton(
+                  target: (kind: AssistantContextKind.club, id: id),
+                ),
               if (page.canSubscribe || page.subscribed)
                 OutlinedButton(
                   onPressed: _saving

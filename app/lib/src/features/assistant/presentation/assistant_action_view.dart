@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,9 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../listings/presentation/components/food_time_left.dart';
+import 'assistant_gallery_view.dart';
+import 'assistant_photo_view.dart';
+import 'assistant_publication_view.dart';
 
 class AssistantActionView extends StatefulWidget {
   const AssistantActionView({
@@ -16,6 +20,9 @@ class AssistantActionView extends StatefulWidget {
     this.onConfirm,
     this.onEdit,
     this.onReject,
+    this.onRefresh,
+    this.onSelectGallery,
+    this.gallerySession,
     super.key,
   });
 
@@ -24,6 +31,9 @@ class AssistantActionView extends StatefulWidget {
   final VoidCallback? onConfirm;
   final VoidCallback? onEdit;
   final VoidCallback? onReject;
+  final VoidCallback? onRefresh;
+  final ValueChanged<List<String>>? onSelectGallery;
+  final CancelToken? gallerySession;
 
   @override
   State<AssistantActionView> createState() => _AssistantActionViewState();
@@ -32,6 +42,7 @@ class AssistantActionView extends StatefulWidget {
 class _AssistantActionViewState extends State<AssistantActionView> {
   Timer? _timer;
   bool _elapsed = false;
+  String? _loadedPhoto;
 
   @override
   void initState() {
@@ -67,12 +78,14 @@ class _AssistantActionViewState extends State<AssistantActionView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final card = widget.card;
-    final draft = card.operation == 'draft_message';
+    final attachment = card.operation == 'attach_assistant_photo';
+    final listingEdit = card.operation == 'edit_own_listing_text';
     final state = _elapsed && card.state == ActionState.proposed
         ? ActionState.expired
         : card.state;
     final status = switch (state) {
       ActionState.proposed => null,
+      ActionState.confirmed when attachment => l10n.assistantPhotoAttaching,
       ActionState.confirmed => l10n.assistantActionConfirmed,
       ActionState.executed => l10n.assistantActionExecuted,
       ActionState.failed => l10n.assistantActionFailed,
@@ -81,6 +94,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
       _ => null,
     };
     final data = card.parameters;
+    final listingPreview = card.listingPreview;
+    final galleryAction = card.operation == 'edit_own_listing_gallery';
     final targetId = Uri.encodeComponent(card.targetId);
     final path = switch (card.operation) {
       'draft_message' => '/users/$targetId',
@@ -99,10 +114,17 @@ class _AssistantActionViewState extends State<AssistantActionView> {
           spacing: CampusSpace.xs,
           children: [
             Text(card.label, style: Theme.of(context).textTheme.titleMedium),
-            TextButton(
-              onPressed: () => context.push(path),
-              child: Text(card.targetLabel),
-            ),
+            if (listingPreview != null)
+              AssistantPublicationView(listingPreview),
+            if (listingPreview == null || state == ActionState.executed)
+              TextButton(
+                onPressed: () => context.push(path),
+                child: Text(
+                  listingPreview == null
+                      ? card.targetLabel
+                      : l10n.assistantOpenListing,
+                ),
+              ),
             if (data.foodExpiresAt case final deadline?) FoodTimeLeft(deadline),
             if (data.slotCount case final count?)
               Text(l10n.bookingSlotCount(count)),
@@ -118,9 +140,31 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               Text(l10n.assistantActionStart(start, zone)),
             if (data.interactionId case final interaction?)
               SelectableText(l10n.assistantActionInteraction(interaction)),
-            if (data.text case final draftText?) SelectableText(draftText),
+            if (data.text case final draftText? when listingPreview == null)
+              SelectableText(draftText),
+            if (data.photoId case final id?)
+              AssistantPhotoView(
+                key: ValueKey(id),
+                id: id,
+                onReady: () => setState(() => _loadedPhoto = id),
+              ),
+            if (data.listingEdit case final preview?)
+              _ListingEditDiff(preview: preview),
             Text(card.consequence),
+            if (state == ActionState.proposed && data.gallery != null)
+              AssistantGalleryView(
+                listingId: card.targetId,
+                preview: data.gallery!,
+                onSelect: widget.onSelectGallery,
+                session: widget.gallerySession,
+                onConfirm: widget.onConfirm,
+              ),
             if (status != null) Text(status),
+            if (attachment && state == ActionState.confirmed)
+              TextButton(
+                onPressed: widget.onRefresh,
+                child: Text(l10n.assistantPhotoCheckStatus),
+              ),
             if (widget.error ?? card.failureText case final error?)
               Text(
                 error,
@@ -136,18 +180,29 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               Wrap(
                 spacing: CampusSpace.xs,
                 children: [
-                  FilledButton(
-                    onPressed: widget.onConfirm,
-                    child: Text(
-                      draft
-                          ? l10n.assistantActionSendDraft
-                          : l10n.assistantActionConfirm,
+                  if (!galleryAction)
+                    FilledButton(
+                      onPressed:
+                          (listingEdit && data.listingEdit == null) ||
+                              (attachment &&
+                                  (_loadedPhoto == null ||
+                                      _loadedPhoto != data.photoId))
+                          ? null
+                          : widget.onConfirm,
+                      child: Text(switch (card.operation) {
+                        'draft_message' => l10n.assistantActionSendDraft,
+                        'edit_own_listing_text' =>
+                          l10n.assistantListingEditApply,
+                        _ when listingPreview != null =>
+                          l10n.assistantPublishListing,
+                        _ => l10n.assistantActionConfirm,
+                      }),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: widget.onEdit,
-                    child: Text(l10n.assistantActionEdit),
-                  ),
+                  if (!galleryAction)
+                    TextButton(
+                      onPressed: widget.onEdit,
+                      child: Text(l10n.assistantActionEdit),
+                    ),
                   TextButton(
                     onPressed: widget.onReject,
                     child: Text(l10n.consentCancel),
@@ -157,6 +212,43 @@ class _AssistantActionViewState extends State<AssistantActionView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ListingEditDiff extends StatelessWidget {
+  const _ListingEditDiff({required this.preview});
+
+  final AssistantListingEditPreview preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context).textTheme;
+    final before = preview.before;
+    final after = preview.after;
+
+    List<Widget> field(String label, String oldText, String newText) => [
+      Text(label, style: theme.titleSmall),
+      Text(l10n.assistantListingEditBefore, style: theme.labelMedium),
+      SelectableText(oldText),
+      Text(l10n.assistantListingEditAfter, style: theme.labelMedium),
+      SelectableText(newText),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CampusSpace.xs,
+      children: [
+        if (before.title != after.title)
+          ...field(l10n.assistantListingEditTitle, before.title, after.title),
+        if (before.description != after.description)
+          ...field(
+            l10n.assistantListingEditDescription,
+            before.description,
+            after.description,
+          ),
+      ],
     );
   }
 }

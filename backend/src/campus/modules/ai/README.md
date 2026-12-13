@@ -105,3 +105,79 @@ are rechecked after model selection, so a replaced or removed document
 cannot be quoted from the read snapshot. Links use the
 existing fragment screen and the IDs in the bounded tool response, not
 addresses returned by a model.
+
+### Pinned messages
+
+A saved dialogue can pin up to five prompt or reply parts independently. A pin
+is a nullable timestamp on the original completed turn, not another message or
+a global bookmark. History returns a scoped, derived preview; pin mutations
+return the current list and do not cache old previews for replay. The existing
+owner lock serializes the limit check with other pin writes and history erasure.
+Pins never extend retention or enter provider context; expiration, clear and
+account erasure leave no separate record. The history endpoint accepts an owned
+retained turn as the first item of an older window, then ordinary signed cursors
+continue toward older turns.
+
+## Draft context from an existing Campus card
+
+The UI forwards only the kind and UUID of a selected listing, public club
+or the caller's resource booking. Preview and send both resolve the same
+ordinary-member view; private or removed records stay unavailable. The
+turn remembers only the typed reference for retry/idempotency comparison.
+The optional `campus_context` model field is a server-generated allowlist
+of facts, separately encoded from the user's prompt, with its title run
+through the existing pseudonymizer. It is data, not permission to act.
+
+Official reference mode does not pass the attached card to the model or use
+it as evidence. Submission and retries still recheck access to the card.
+
+## Temporary assistant chat
+
+The separate temporary endpoint uses the account's existing model consent,
+quotas and pseudonymization. It does not expose Campus reads, attachments,
+mutating actions, or any history from saved conversations. It receives only
+the current prompt and a bounded slice of text from that temporary session.
+Flutter keeps the draft and exchanges in the temporary screen's memory and
+cancels and clears them when leaving or backgrounding that screen.
+
+The server does not write temporary prompts or replies to its conversation
+tables, and temporary exchanges never appear in search, attachments, saved
+messages, or pins. Requests still generate ordinary usage records and
+operational events. A content-free Redis admission marker suppresses
+duplicates for the configured retry window (10 minutes by default); the
+response is never cached or replayed. The existing gateway requests no
+provider-side response storage when supported; its setting does not promise
+that the processing provider or its infrastructure never retains data.
+
+Temporary retries use one capped sorted set per owner, with opaque keyed
+member digests, individual expiry and no cached response. Missing consent
+and exhausted quota do not enter the set; the gateway still checks consent
+and reserves the actual quota. Rejected requests do not renew its TTL.
+An unavailable replay store fails closed before any provider request.
+
+## Transient PDF, DOCX and TXT preview
+
+The authenticated upload takes one binary body, not a filename or URL.
+It is capped while reading and rate-limited per account. The local parser
+runs with separate time, CPU and address-space limits, does not persist the
+original, and returns plain text only, without loading external links,
+running document code, rendering HTML, or calling an AI provider. The
+archive preflight rejects encrypted entries, excessive expansion, macros,
+embedded objects and XML DTDs. PDF keeps actual page numbers; DOCX and UTF-8
+TXT do not have invented pages. Image-only PDFs without extractable text
+are unsupported; [pypdf does not perform OCR][pypdf]. DOCX text uses the
+existing [python-docx paragraph/table API][docx].
+
+The app sends only the explicitly chosen text when the user sends the draft.
+The raw document, file name and unselected preview text are never sent to
+the model. The selection is pseudonymized and separately encoded as
+untrusted data. The turn's replay binding includes only a keyed fingerprint
+of the excerpt (plus any existing typed card reference), not the excerpt
+itself. As with ordinary dialogue, text quoted in the assistant's answer
+may be retained in private chat history until cleared or expired.
+
+[pypdf]: https://pypdf.readthedocs.io/en/7.0.0/user/extract-text.html
+[docx]: https://python-docx.readthedocs.io/en/stable/api/document.html
+
+Official-reference requests still bind the selection for replay, but do not
+pass it to the model or use it as official evidence.

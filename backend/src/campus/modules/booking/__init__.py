@@ -9,7 +9,7 @@ from campus.modules.booking.models import (
     Resource,
     SlotQueueEntry,
 )
-from campus.modules.booking.service import resource_and_zone
+from campus.modules.booking.service import owned_bookings, resource_and_zone
 
 __all__ = [
     "BookedSlot",
@@ -19,6 +19,7 @@ __all__ = [
     "Resource",
     "SlotQueueEntry",
     "calendar_bookings",
+    "owned_bookings",
     "resource_and_zone",
     "router",
 ]

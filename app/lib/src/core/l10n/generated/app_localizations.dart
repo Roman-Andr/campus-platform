@@ -10088,6 +10088,180 @@ abstract class AppLocalizations {
   /// **'Копировать код'**
   String get assistantCopyCode;
 
+  /// Assistant listing gallery: Before
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantGalleryBefore;
+
+  /// Assistant listing gallery: After
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantGalleryAfter;
+
+  /// Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото недоступны или изменились. Запросите новый предпросмотр галереи.'**
+  String get assistantGalleryUnavailable;
+
+  /// Assistant listing gallery: Choose photos
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать фото'**
+  String get assistantGalleryChoose;
+
+  /// Assistant listing gallery: Apply gallery changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения галереи'**
+  String get assistantGalleryApply;
+
+  /// Assistant listing gallery: No attached photos
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет прикреплённых фото'**
+  String get assistantGalleryEmpty;
+
+  /// Assistant listing gallery: Cover
+  ///
+  /// In ru, this message translates to:
+  /// **'Обложка'**
+  String get assistantGalleryCover;
+
+  /// Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.'**
+  String get assistantGallerySelectionHelp;
+
+  /// Assistant listing gallery: Set as cover
+  ///
+  /// In ru, this message translates to:
+  /// **'Сделать обложкой'**
+  String get assistantGallerySetCover;
+
+  /// Assistant listing gallery: Move up
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить вверх'**
+  String get assistantGalleryMoveUp;
+
+  /// Assistant listing gallery: Move down
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить вниз'**
+  String get assistantGalleryMoveDown;
+
+  /// Assistant listing gallery: Detach from listing
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить от объявления'**
+  String get assistantGalleryDetach;
+
+  /// Assistant listing gallery: Reset choices
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбросить выбор'**
+  String get assistantGalleryReset;
+
+  /// Assistant listing gallery: Review gallery changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр изменений'**
+  String get assistantGalleryReview;
+
+  /// Android text share draft review
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте текст, прежде чем добавить его в черновик.'**
+  String get assistantShareReview;
+
+  /// The current draft plus shared text exceeds the limit
+  ///
+  /// In ru, this message translates to:
+  /// **'Два текста не помещаются вместе. Сначала сократите текущий черновик.'**
+  String get assistantShareTooLong;
+
+  /// Append the shared text to the current assistant draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в черновик'**
+  String get assistantShareAdd;
+
+  /// Discard the incoming shared text without changing the existing draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить черновик как есть'**
+  String get assistantShareKeep;
+
+  /// No description provided for @assistantSharePhotoReview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте фото перед добавлением в этот черновик.'**
+  String get assistantSharePhotoReview;
+
+  /// No description provided for @assistantSharePhotoName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Полученное фото'**
+  String get assistantSharePhotoName;
+
+  /// No description provided for @assistantShareNoPhotoSlot.
+  ///
+  /// In ru, this message translates to:
+  /// **'В черновике нет места для этого фото.'**
+  String get assistantShareNoPhotoSlot;
+
+  /// No description provided for @assistantSharePhotoBusy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».'**
+  String get assistantSharePhotoBusy;
+
+  /// No description provided for @assistantPinLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.'**
+  String get assistantPinLimit;
+
+  /// No description provided for @assistantPinnedMessages.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплённые сообщения'**
+  String get assistantPinnedMessages;
+
+  /// No description provided for @assistantPinMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить сообщение'**
+  String get assistantPinMessage;
+
+  /// No description provided for @assistantUnpinMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить сообщение'**
+  String get assistantUnpinMessage;
+
+  /// No description provided for @assistantPinsLatest.
+  ///
+  /// In ru, this message translates to:
+  /// **'К последним сообщениям'**
+  String get assistantPinsLatest;
+
+  /// No description provided for @assistantPinnedPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение с фото'**
+  String get assistantPinnedPhoto;
+
+  /// No description provided for @assistantPinnedReply.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ ассистента'**
+  String get assistantPinnedReply;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:
@@ -10099,6 +10273,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открыть ассистента'**
   String get assistantOpen;
+
+  /// Button or title for the local photo editor
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить фото'**
+  String get assistantPhotoEdit;
+
+  /// Photo editor error for unsupported or oversized images
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.'**
+  String get assistantPhotoEditFailed;
+
+  /// Instruction for selecting a crop or opaque mask
+  ///
+  /// In ru, this message translates to:
+  /// **'Выделите нужную область на фото.'**
+  String get assistantPhotoEditDrag;
+
+  /// Photo editor crop tool
+  ///
+  /// In ru, this message translates to:
+  /// **'Обрезать'**
+  String get assistantPhotoEditCrop;
+
+  /// Photo editor clockwise rotation tool
+  ///
+  /// In ru, this message translates to:
+  /// **'Повернуть вправо'**
+  String get assistantPhotoEditRotate;
+
+  /// Photo editor tool that permanently covers pixels
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть детали'**
+  String get assistantPhotoEditMask;
+
+  /// Undo the last local edit
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить правку'**
+  String get assistantPhotoEditUndo;
+
+  /// Apply the selected crop or opaque mask
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить выделение'**
+  String get assistantPhotoEditApply;
+
+  /// Leave the current crop or mask tool without changing the photo
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять выделение'**
+  String get assistantPhotoEditClearSelection;
+
+  /// Accept the edited photo as the draft attachment, without uploading it
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать изменённое фото'**
+  String get assistantPhotoEditUse;
 
   /// No description provided for @assistantPhotoAttach.
   ///
@@ -10123,6 +10357,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
   String get assistantPhotoFailed;
+
+  /// No description provided for @assistantPhotoAttaching.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепляем фото…'**
+  String get assistantPhotoAttaching;
+
+  /// No description provided for @assistantPhotoCheckStatus.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить статус'**
+  String get assistantPhotoCheckStatus;
 
   /// No description provided for @assistantPrompt.
   ///
@@ -10184,6 +10430,120 @@ abstract class AppLocalizations {
   /// **'Справка: '**
   String get assistantReferencePrompt;
 
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить ассистента'**
+  String get assistantAskAboutCard;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем карточку…'**
+  String get assistantContextLoading;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Карточка недоступна. Уберите её, чтобы отправить сообщение.'**
+  String get assistantContextUnavailable;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать карточку'**
+  String get assistantContextRemove;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать документ'**
+  String get assistantDocumentChoose;
+
+  /// Native file-picker filter name for the three accepted document formats.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документы (PDF, DOCX, TXT)'**
+  String get assistantDocumentTypes;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документ слишком большой для предпросмотра.'**
+  String get assistantDocumentTooLarge;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать текст. У PDF со сканами может не быть текстового слоя.'**
+  String get assistantDocumentNoText;
+
+  /// Explain server processing before opening the document file picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбранный файл отправится на сервер «Кампуса» для извлечения текста. «Кампус» не сохраняет оригинал и не отправляет его ИИ-модели. Модель получит только выбранный вами текст и только после нажатия «Отправить».'**
+  String get assistantDocumentUploadDisclosure;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Файл используется только для предпросмотра. При отправке ассистент получит только выбранный текст; он может появиться в ответе.'**
+  String get assistantDocumentPrivacy;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Страница {number}'**
+  String assistantDocumentPage(int number);
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать эту страницу'**
+  String get assistantDocumentSelectPage;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр текста'**
+  String get assistantDocumentPreview;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать выделенный текст'**
+  String get assistantDocumentUseSelection;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать весь этот текст'**
+  String get assistantDocumentUsePreview;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текст для прикрепления'**
+  String get assistantDocumentSelected;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрано слишком много. Сократите отрывок.'**
+  String get assistantDocumentExcerptTooLong;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить выбранный текст'**
+  String get assistantDocumentAttachSelection;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать отрывок документа'**
+  String get assistantDocumentRemove;
+
   /// No description provided for @assistantEmpty.
   ///
   /// In ru, this message translates to:
@@ -10213,6 +10573,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Отправить сообщение'**
   String get assistantSend;
+
+  /// No description provided for @assistantStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить ответ'**
+  String get assistantStop;
+
+  /// No description provided for @assistantResponseStopped.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ остановлен. Этот фрагмент виден только здесь.'**
+  String get assistantResponseStopped;
+
+  /// No description provided for @assistantEditAndRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить и повторить'**
+  String get assistantEditAndRetry;
 
   /// No description provided for @assistantSpeechPlay.
   ///
@@ -10544,6 +10922,24 @@ abstract class AppLocalizations {
   /// **'Удалить черновик'**
   String get assistantConversationDiscard;
 
+  /// No description provided for @assistantTemporaryTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Временный чат'**
+  String get assistantTemporaryTitle;
+
+  /// No description provided for @assistantTemporaryEnd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить временный чат'**
+  String get assistantTemporaryEnd;
+
+  /// No description provided for @assistantTemporaryNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.'**
+  String get assistantTemporaryNotice;
+
   /// No description provided for @assistantReadCall.
   ///
   /// In ru, this message translates to:
@@ -10556,11 +10952,53 @@ abstract class AppLocalizations {
   /// **'Открыть объявление'**
   String get assistantListing;
 
+  /// Heading for the original text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantListingEditBefore;
+
+  /// Heading for the proposed replacement text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantListingEditAfter;
+
+  /// Title field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get assistantListingEditTitle;
+
+  /// Description field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание'**
+  String get assistantListingEditDescription;
+
+  /// Button to apply the exact listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения'**
+  String get assistantListingEditApply;
+
   /// No description provided for @assistantActionConfirm.
   ///
   /// In ru, this message translates to:
   /// **'Подтвердить'**
   String get assistantActionConfirm;
+
+  /// No description provided for @assistantPublishListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать'**
+  String get assistantPublishListing;
+
+  /// No description provided for @assistantOpenListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть объявление'**
+  String get assistantOpenListing;
 
   /// No description provided for @assistantActionEdit.
   ///
