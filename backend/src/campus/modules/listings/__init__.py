@@ -9,6 +9,7 @@ from campus.modules.listings.anonymization import (
 from campus.modules.listings.api import (
     Preview,
     attach_previews,
+    create_private_help_draft,
     publication_admin_router,
     readable,
     register_preview_loader,
@@ -219,6 +220,7 @@ __all__ = [
     "clear_waitlist",
     "close_purchase_collection",
     "confirm_no_meeting",
+    "create_private_help_draft",
     "decline_offer",
     "ensure_can_respond",
     "feed_scope",

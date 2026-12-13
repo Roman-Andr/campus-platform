@@ -1097,6 +1097,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingCancel => 'Cancel listing';
 
   @override
+  String get helpDraftDiscard => 'Discard private draft';
+
+  @override
+  String get helpDraftDiscardTitle => 'Discard this private draft?';
+
+  @override
+  String get helpDraftDiscardBody =>
+      'The draft and its listing photos will be removed. It will not be published.';
+
+  @override
   String get listingCancelTitle => 'Cancel the listing?';
 
   @override

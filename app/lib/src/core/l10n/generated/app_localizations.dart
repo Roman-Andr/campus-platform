@@ -2000,6 +2000,24 @@ abstract class AppLocalizations {
   /// **'Отменить объявление'**
   String get listingCancel;
 
+  /// No description provided for @helpDraftDiscard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить закрытый черновик'**
+  String get helpDraftDiscard;
+
+  /// No description provided for @helpDraftDiscardTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить закрытый черновик?'**
+  String get helpDraftDiscardTitle;
+
+  /// No description provided for @helpDraftDiscardBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик и его фотографии будут удалены. Объявление не будет опубликовано.'**
+  String get helpDraftDiscardBody;
+
   /// Title of the cancellation dialog.
   ///
   /// In ru, this message translates to:

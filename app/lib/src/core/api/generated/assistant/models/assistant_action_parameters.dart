@@ -16,6 +16,7 @@ class AssistantActionParameters {
     this.timezone,
     this.interactionId,
     this.photoId,
+    this.listingVersion,
     this.gallery,
     this.listingEdit,
     this.additionalProperties = const {},
@@ -51,6 +52,9 @@ class AssistantActionParameters {
         ? json["interaction_id"] as String?
         : null,
     photoId: json.containsKey("photo_id") ? json["photo_id"] as String? : null,
+    listingVersion: json.containsKey("listing_version")
+        ? _readJsonInteger(json["listing_version"])
+        : null,
     gallery: json.containsKey("gallery")
         ? AssistantGalleryPreview.fromJson(
             json["gallery"] as Map<String, Object?>,
@@ -86,6 +90,8 @@ class AssistantActionParameters {
 
   final String? photoId;
 
+  final int? listingVersion;
+
   final AssistantGalleryPreview? gallery;
 
   final AssistantListingEditPreview? listingEdit;
@@ -100,6 +106,7 @@ class AssistantActionParameters {
     "timezone",
     "interaction_id",
     "photo_id",
+    "listing_version",
     "gallery",
     "listing_edit",
   };
@@ -119,6 +126,7 @@ class AssistantActionParameters {
     if (this.timezone != null) "timezone": this.timezone,
     if (this.interactionId != null) "interaction_id": this.interactionId,
     if (this.photoId != null) "photo_id": this.photoId,
+    if (this.listingVersion != null) "listing_version": this.listingVersion,
     if (this.gallery != null) "gallery": this.gallery?.toJson(),
     if (this.listingEdit != null) "listing_edit": this.listingEdit?.toJson(),
   };
