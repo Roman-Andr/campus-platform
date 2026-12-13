@@ -9,9 +9,24 @@ from sqlalchemy import func, select
 from campus.core.outbox import OutboxMessage
 from campus.core.storage import Storage
 from tests.test_chat import ROOT, account, chat_auth, create_chat
+from tests.test_chat_document_delivery import keyed
 from tests.test_identity import Auth
+from tests.test_profile import Account
 
 __all__ = ["chat_auth"]
+
+
+async def check_required_keys(alice: Account, content: str, item: str) -> None:
+    api = alice.auth.client
+    for method, path in (("PUT", content), ("DELETE", item)):
+        missing = await api.request(method, path, headers=alice.headers)
+        assert missing.status_code == 400
+        assert missing.json()["code"] == "idempotency_key_missing"
+        bad_key = await api.request(
+            method, path, headers={**alice.headers, "Idempotency-Key": "not-a-uuid"}
+        )
+        assert bad_key.status_code == 400
+        assert bad_key.json()["code"] == "idempotency_key_invalid"
 
 
 async def test_chat_documents_are_staged_once_and_never_exposed_as_photos(
@@ -49,14 +64,15 @@ async def test_chat_documents_are_staged_once_and_never_exposed_as_photos(
     assert bad.status_code == 409
     item = f"{uploads}/{receipt['id']}"
     content = f"{item}/content"
+    await check_required_keys(alice, content, item)
     assert (
         await api.put(
             content,
-            headers={**bob.headers, "Content-Type": "text/plain"},
+            headers={**keyed(bob), "Content-Type": "text/plain"},
             content=b"hello",
         )
     ).status_code == 404
-    actor = {**alice.headers, "Content-Type": "text/plain"}
+    actor = {**keyed(alice), "Content-Type": "text/plain"}
     assert (await api.put(content, headers=actor, content=b"x")).status_code == 422
     first = await api.put(content, headers=actor, content=b"hello")
     assert first.status_code == 200, first.text
@@ -65,14 +81,19 @@ async def test_chat_documents_are_staged_once_and_never_exposed_as_photos(
         await api.put(content, headers=actor, content=b"hello")
     ).json() == first.json()
     assert (await api.put(content, headers=actor, content=b"other")).status_code == 409
+    other_key = {**keyed(alice), "Content-Type": "text/plain"}
+    assert (
+        await api.put(content, headers=other_key, content=b"hello")
+    ).json() == first.json()
     assert len(objects) == 1
     assert objects[0][1:] == (b"hello", "text/plain")
 
     legacy = await api.get(f"/api/v1/files/{receipt['id']}", headers=alice.headers)
     assert legacy.status_code == 404
-    assert (await api.delete(item, headers=bob.headers)).status_code == 404
-    assert (await api.delete(item, headers=alice.headers)).status_code == 204
-    assert (await api.delete(item, headers=alice.headers)).status_code == 204
+    assert (await api.delete(item, headers=keyed(bob))).status_code == 404
+    cancellation = keyed(alice)
+    assert (await api.delete(item, headers=cancellation)).status_code == 204
+    assert (await api.delete(item, headers=cancellation)).status_code == 204
     assert (await api.put(content, headers=actor, content=b"hello")).status_code == 409
     assert (await api.post(uploads, headers=headers, json=data)).status_code == 409
     assert len(objects) == 1

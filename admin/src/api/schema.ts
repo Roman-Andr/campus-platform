@@ -47132,6 +47132,8 @@ export interface operations {
         'X-Client-Platform': components['schemas']['ClientPlatform'];
         /** @description Client version, e.g. 1.4.0. */
         'X-Client-Version': string;
+        /** @description Required mutation UUID. Retry the same upload ID and bytes for PUT, or the same upload ID for DELETE. */
+        'Idempotency-Key': string;
       };
       path: {
         chat_id: string;
@@ -47264,6 +47266,8 @@ export interface operations {
         'X-Client-Platform': components['schemas']['ClientPlatform'];
         /** @description Client version, e.g. 1.4.0. */
         'X-Client-Version': string;
+        /** @description Required mutation UUID. Retry the same upload ID and bytes for PUT, or the same upload ID for DELETE. */
+        'Idempotency-Key': string;
       };
       path: {
         chat_id: string;

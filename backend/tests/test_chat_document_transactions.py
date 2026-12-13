@@ -93,7 +93,7 @@ async def test_slow_upload_releases_api_lease_and_rechecks_signout(
     upload = asyncio.create_task(
         api.put(
             f"{uploads}/{reserved.json()['id']}/content",
-            headers={**sender.headers, "Content-Type": "text/plain"},
+            headers={**keyed(sender), "Content-Type": "text/plain"},
             content=slow_body(),
         )
     )

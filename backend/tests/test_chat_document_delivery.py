@@ -40,7 +40,7 @@ async def stage(actor: Account, root: str, name: str, payload: bytes) -> str:
     document_id: str = reserved.json()["id"]
     result = await api.put(
         f"{uploads}/{document_id}/content",
-        headers={**actor.headers, "Content-Type": "text/plain"},
+        headers={**keyed(actor), "Content-Type": "text/plain"},
         content=payload,
     )
     assert result.status_code == 200, result.text

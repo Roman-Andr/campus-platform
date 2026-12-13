@@ -47217,6 +47217,18 @@
               "title": "X-Client-Version"
             },
             "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Required mutation UUID. Retry the same upload ID and bytes for PUT, or the same upload ID for DELETE.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Required mutation UUID. Retry the same upload ID and bytes for PUT, or the same upload ID for DELETE."
           }
         ],
         "responses": {
@@ -47416,6 +47428,18 @@
               "title": "X-Client-Version"
             },
             "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Required mutation UUID. Retry the same upload ID and bytes for PUT, or the same upload ID for DELETE.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Required mutation UUID. Retry the same upload ID and bytes for PUT, or the same upload ID for DELETE."
           }
         ],
         "responses": {

@@ -4,12 +4,12 @@ import asyncio
 from collections.abc import Iterator
 from contextlib import contextmanager
 from hashlib import sha256
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from anyio import CapacityLimiter, WouldBlock
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Header, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +34,11 @@ from campus.core.web.auth import (
     authenticate,
 )
 from campus.core.web.problems import NOT_FOUND
-from campus.core.web.routing import ApiRoute, check_account_gates
+from campus.core.web.routing import (
+    IDEMPOTENCY_KEY_HEADER,
+    ApiRoute,
+    check_account_gates,
+)
 from campus.modules.chat.document_validation import (
     DOCUMENT_MAX_BYTES,
     DocumentTooLargeError,
@@ -68,9 +72,24 @@ class DocumentAllocationRoute(ApiRoute):
 
 
 class DocumentStreamRoute(ApiRoute):
-    # Generic idempotency reads the entire request body to fingerprint it.
-    # This endpoint validates a bounded stream and tracks content by digest.
-    requires_idempotency_key = False
+    # Keep UUID validation, but never buffer the body for generic replay.
+    # PUT uses the file ID and validated digest; DELETE is naturally idempotent.
+    stores_mutation_response = False
+
+    @staticmethod
+    async def idempotency_header(
+        key: Annotated[
+            UUID,
+            Header(
+                alias=IDEMPOTENCY_KEY_HEADER,
+                description=(
+                    "Required mutation UUID. Retry the same upload ID and "
+                    "bytes for PUT, or the same upload ID for DELETE."
+                ),
+            ),
+        ],
+    ) -> None:
+        del key
 
 
 allocation_router = APIRouter(route_class=DocumentAllocationRoute)
