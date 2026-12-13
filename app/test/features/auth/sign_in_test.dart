@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/auth/application/sign_in_flow.dart';
@@ -84,6 +85,51 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  testWidgets('email error follows the locale', (tester) async {
+    await start(tester, language: 'en');
+    await requestCode(tester, 'invalid');
+    expect(find.textContaining('Enter an e-mail address'), findsOneWidget);
+    tester.platformDispatcher.localesTestValue = const [Locale('ru')];
+    await tester.pumpAndSettle();
+    expect(find.text('Электронная почта'), findsOneWidget);
+    expect(find.textContaining('Введите адрес почты'), findsOneWidget);
+    expect(find.textContaining('Enter an e-mail address'), findsNothing);
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Enter an e-mail address'), findsOneWidget);
+    expect(find.textContaining('Введите адрес почты'), findsNothing);
+    expect(find.text('invalid'), findsOneWidget);
+    expect(sentTo(_codes), isEmpty);
+  });
+
+  testWidgets('offline email fits above the IME at 200%', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(914, 411);
+    tester.view.padding = const FakeViewPadding(top: 24);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewInsets);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final container = await start(tester);
+    container.read(networkStatusProvider.notifier).unreachable();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_email);
+    await tester.enterText(_email, 'invalid');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 261);
+    await tester.pumpAndSettle();
+    final editable = find.byType(EditableText);
+    await tester.ensureVisible(editable);
+    await tester.pumpAndSettle();
+    final input = tester.getRect(editable);
+    final banner = find.text('Нет подключения к сети');
+    expect(editable.hitTestable(), findsOneWidget);
+    expect(input.bottom, lessThanOrEqualTo(150));
+    expect(input.top, greaterThanOrEqualTo(tester.getBottomLeft(banner).dy));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('opens the legal documents from the e-mail step', (tester) async {
