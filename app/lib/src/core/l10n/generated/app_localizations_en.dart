@@ -5942,6 +5942,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantPhotoUploading => 'Uploading photos';
 
   @override
+  String get assistantPhotoRejected =>
+      'Photo rejected. Remove the marked file and choose another photo.';
+
+  @override
   String get assistantPhotoFailed =>
       'Could not upload the photos. Try sending again or remove the file.';
 

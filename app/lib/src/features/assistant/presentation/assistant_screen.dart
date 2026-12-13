@@ -581,7 +581,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               )
               .asData
               ?.value;
-    if ((target != null && preview == null) ||
+    if (photos.any((photo) => photo.rejected) ||
+        (target != null && preview == null) ||
         !ref.read(networkStatusProvider) ||
         _busy ||
         _anchor != null ||
@@ -625,8 +626,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
         final uploader = ref.read(assistantPhotosProvider);
         for (final photo in photos) {
-          photo.beginUpload();
-          ids.add(await uploader.upload(photo, uploadCancel!));
+          ids.add(await photo.uploadWith(uploader, uploadCancel!));
           if (!mounted ||
               session.isCancelled ||
               !_ownsDraftSession(draftOwner)) {
@@ -729,7 +729,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       clearedRemotely = code == ProblemCode.assistantCleared;
       setState(() {
         if (_uploadingPhotos) {
-          _photoError = context.l10n.assistantPhotoFailed;
+          _photoError = error is AssistantPhotoRejected
+              ? null
+              : context.l10n.assistantPhotoFailed;
         } else {
           _error = code == ProblemCode.aiConsentRequired ? null : error;
         }
@@ -1394,8 +1396,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               conversationId: widget.conversationId,
             )),
           );
+    final hasRejectedPhoto = _photos.any((photo) => photo.rejected);
     final canSend =
         canCompose &&
+        !hasRejectedPhoto &&
         !_previewingDocument &&
         (target == null || preview?.asData?.value != null);
     final interrupted = _interrupted;
@@ -1674,7 +1678,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 _sharedTextReview(shared, canCompose)
               else
                 _sharedPhotoReview(shared, canCompose, sharedPreviewAllowed),
-            if (_photoError case final message?)
+            if (hasRejectedPhoto)
+              InlineNotice(
+                message: l10n.assistantPhotoRejected,
+                tone: NoticeTone.error,
+              )
+            else if (_photoError case final message?)
               InlineNotice(message: message, tone: NoticeTone.error),
             if (_photos.isNotEmpty)
               Wrap(
@@ -1709,6 +1718,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (photo.rejected)
+                              Icon(
+                                Icons.error_outline,
+                                color: Theme.of(context).colorScheme.error,
+                                size: 16,
+                              ),
                             if (photo.canEdit)
                               const Icon(Icons.edit_outlined, size: 16),
                           ],

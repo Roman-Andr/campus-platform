@@ -364,7 +364,7 @@ void main() {
   ) async {
     final api = _AssistantFixture();
     final uploaded = Completer<void>();
-    final photos = _FakePhotos(rejectFirst: false, uploadBarrier: uploaded);
+    final photos = _FakePhotos(failFirst: false, uploadBarrier: uploaded);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -452,17 +452,17 @@ class _FakePicker implements PhotoPicker {
 }
 
 class _FakePhotos implements AssistantPhotos {
-  _FakePhotos({this.rejectFirst = true, this.uploadBarrier});
+  _FakePhotos({this.failFirst = true, this.uploadBarrier});
 
-  final bool rejectFirst;
+  final bool failFirst;
   final Completer<void>? uploadBarrier;
   final attempts = <AssistantPhotoDraft>[];
 
   @override
   Future<String> upload(AssistantPhotoDraft draft, CancelToken cancel) async {
     attempts.add(draft);
-    if (rejectFirst && attempts.length == 1) {
-      throw const AssistantPhotoRejected();
+    if (failFirst && attempts.length == 1) {
+      throw const NetworkFailure();
     }
     await uploadBarrier?.future;
     return 'photo-1';

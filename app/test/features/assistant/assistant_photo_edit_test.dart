@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -13,8 +14,11 @@ import 'package:campus/src/features/assistant/data/assistant_photo_raster.dart';
 import 'package:campus/src/features/assistant/data/assistant_photos.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_conversations.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_draft_thumbnail.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_photo_editor.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_view.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -227,31 +231,176 @@ void main() {
     expect(uploader.attempts.single.canEdit, isFalse);
   });
 
+  testWidgets('repeated rejected file requires replacement', (tester) async {
+    final api = FakeHttpAdapter();
+    final storage = await _attachPhoto(tester, api);
+    api
+      ..reply(201, _form)
+      ..reply(202, _file('rejected'));
+    final send = find.byTooltip('Send message');
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    // The adapter keeps returning the same live rejection on further GETs.
+    final count = api.sent.length;
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(api.sent, hasLength(count));
+    expect(find.byIcon(Icons.error_outline), findsWidgets);
+    expect(storage.sent, hasLength(1));
+    expect(find.textContaining('choose another photo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove photo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('choose another photo'), findsNothing);
+    expect(find.text('Unsent text'), findsOneWidget);
+    await tester.tap(find.byTooltip('Attach photo'));
+    await tester.pumpAndSettle();
+    api
+      ..reply(201, {..._form, 'file_id': 'photo-2'})
+      ..reply(202, {..._file('rejected'), 'id': 'photo-2'});
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(storage.sent, hasLength(2));
+    expect(api.sent.last.path, contains('photo-2'));
+    expect(find.textContaining('choose another photo'), findsOneWidget);
+  });
+
+  testWidgets('temporary failure resumes the same upload before rejection', (
+    tester,
+  ) async {
+    final api = FakeHttpAdapter();
+    final storage = await _attachPhoto(tester, api);
+    api
+      ..reply(201, _form)
+      ..reply(503, {'title': 'Unavailable'})
+      ..reply(200, _file('rejected'));
+    final send = find.byTooltip('Send message');
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Try sending again'), findsOneWidget);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(api.sent.last.method, 'GET');
+    expect(api.sent.last.path, contains('photo-1'));
+    expect(storage.sent, hasLength(1));
+    expect(find.textContaining('choose another photo'), findsOneWidget);
+  });
+
+  testWidgets('cancel during PNG encoding keeps the chat and original draft', (
+    tester,
+  ) async {
+    final encoded = Completer<Uint8List>();
+    late ui.Image edited;
+    await _attachPhoto(
+      tester,
+      FakeHttpAdapter(),
+      encode: (image, limit) {
+        edited = image;
+        return encoded.future;
+      },
+    );
+    await tester.tap(find.text('source-with-private-name.jpg'));
+    await _waitForRaster(tester, (image) => image.width == 8);
+    await tester.tap(find.text('Rotate right'));
+    await _waitForRaster(tester, (image) => image.width == 6);
+    await tester.tap(find.text('Use edited photo'));
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
+    final editor = tester.element(
+      find.byType(AssistantPhotoEditor, skipOffstage: false),
+    );
+    expect(ModalRoute.of(editor)!.animation!.status, AnimationStatus.reverse);
+    final png = await tester.runAsync(
+      () => encodeAssistantPhoto(edited, _editConfig.maxBytes),
+    );
+    encoded.complete(png!);
+    await tester.pump();
+    expect(editor.mounted, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(AssistantScreen), findsOneWidget);
+    expect(find.text('Unsent text'), findsOneWidget);
+    expect(
+      tester
+          .widget<AssistantPhotoDraftThumbnail>(
+            find.byType(AssistantPhotoDraftThumbnail),
+          )
+          .bytes,
+      assistantPhotoWithExif(),
+    );
+  });
+
+  testWidgets('landscape crop keeps selection and controls reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('ru'),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: ProviderScope(
+          child: AssistantPhotoEditor(
+            source: assistantPhotoWithExif(),
+            config: _editConfig,
+          ),
+        ),
+      ),
+    );
+    await _waitForRaster(tester, (image) => image.width == 8);
+    final preview = find.byKey(const ValueKey('assistant-photo-edit-preview'));
+    for (final label in ['Снять выделение', 'Применить выделение']) {
+      final crop = find.text('Обрезать');
+      await tester.ensureVisible(crop);
+      await tester.pumpAndSettle();
+      await tester.tap(crop);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(preview);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(preview);
+      final start = rect.topLeft + const Offset(12, 10);
+      final drag = await tester.startGesture(start);
+      await drag.moveBy(const Offset(2, 24));
+      await tester.pump();
+      await drag.moveBy(const Offset(72, 55));
+      await drag.up();
+      await tester.pumpAndSettle();
+      final action = find.text(label);
+      // Swipe beside the photo, as a user would, without moving the selection.
+      final viewport = tester.getRect(find.byType(SingleChildScrollView));
+      await tester.dragFrom(
+        Offset(viewport.left + 12, viewport.bottom - 10),
+        const Offset(0, -320),
+      );
+      await tester.pumpAndSettle();
+      expect(action.hitTestable(), findsOneWidget);
+      await tester.tap(action);
+      if (label == 'Снять выделение') {
+        await tester.pumpAndSettle();
+      } else {
+        await _waitForRaster(tester, (image) => image.width < 8);
+      }
+    }
+  });
+
   testWidgets(
     'preview and undo are local; storage gets only the final edited PNG',
     (tester) async {
-      final api = FakeHttpAdapter()
-        ..reply(200, {
-          'items': <Object?>[],
-          'next_page': null,
-          'photo_limit': 3,
-          'provider_consent_required': false,
-          'message_max_chars': 2000,
-        })
-        ..reply(201, {
-          'file_id': 'photo-1',
-          'url': 'https://storage.test/signed',
-          'fields': {'key': 'photos/photo-1'},
-          'expires_at': '2099-02-01T00:00:00Z',
-        })
-        ..reply(202, {
-          'id': 'photo-1',
-          'purpose': 'assistant_photo',
-          'status': 'ready',
-          'size': 64,
-          'rejection_reason': null,
-          'expires_at': '2099-02-01T00:00:00Z',
-        })
+      final api = FakeHttpAdapter();
+      final storage = await _attachPhoto(tester, api, text: '');
+      api
+        ..reply(201, _form)
+        ..reply(202, _file('ready'))
         ..route(
           (_) => ResponseBody.fromString(
             'event: done\ndata: ${jsonEncode({
@@ -273,34 +422,6 @@ void main() {
           ),
         )
         ..reply(404, {'title': 'Preview unavailable in this test'});
-      final storage = FakeHttpAdapter()..reply(204, null);
-      final dio = Dio()..httpClientAdapter = api;
-      final storageDio = Dio()..httpClientAdapter = storage;
-      addTearDown(() {
-        dio.close(force: true);
-        storageDio.close(force: true);
-      });
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            campusApiProvider.overrideWithValue(CampusApi(dio)),
-            storageDioProvider.overrideWithValue(storageDio),
-            photoConfigProvider.overrideWithValue(_editConfig),
-            photoPickerProvider.overrideWithValue(_Picker()),
-          ],
-          child: MaterialApp(
-            theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('en'),
-            home: const AssistantScreen(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Attach photo'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('source-with-private-name.jpg'));
       await _waitForRaster(tester, (image) => image.width == 8);
       expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
@@ -536,6 +657,72 @@ Future<void> _pumpUntil(WidgetTester tester, bool Function() done) async {
     }
   }
   fail('Timed out waiting for the local photo editor');
+}
+
+const _form = {
+  'file_id': 'photo-1',
+  'url': 'https://storage.test/signed',
+  'fields': {'key': 'photos/photo-1'},
+  'expires_at': '2099-02-01T00:00:00Z',
+};
+
+Map<String, Object?> _file(String status) => {
+  'id': 'photo-1',
+  'purpose': 'assistant_photo',
+  'status': status,
+  'size': 64,
+  'rejection_reason': status == 'rejected' ? 'invalid_image' : null,
+  'expires_at': '2099-02-01T00:00:00Z',
+};
+
+Future<FakeHttpAdapter> _attachPhoto(
+  WidgetTester tester,
+  FakeHttpAdapter api, {
+  String text = 'Unsent text',
+  Future<Uint8List> Function(ui.Image, int)? encode,
+}) async {
+  api.reply(200, {
+    'items': <Object?>[],
+    'next_page': null,
+    'photo_limit': 3,
+    'provider_consent_required': false,
+    'message_max_chars': 2000,
+  });
+  final storage = FakeHttpAdapter()..reply(204, null);
+  final dio = Dio()..httpClientAdapter = api;
+  final storageDio = Dio()..httpClientAdapter = storage;
+  addTearDown(() {
+    dio.close(force: true);
+    storageDio.close(force: true);
+  });
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        campusApiProvider.overrideWithValue(CampusApi(dio)),
+        storageDioProvider.overrideWithValue(storageDio),
+        if (encode != null)
+          assistantPhotoEncoderProvider.overrideWithValue(encode),
+        photoConfigProvider.overrideWithValue(_editConfig),
+        photoPickerProvider.overrideWithValue(_Picker()),
+      ],
+      child: MaterialApp(
+        theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        routes: {
+          '/': (_) => const SizedBox(),
+          '/chat': (_) => const AssistantScreen(),
+        },
+        initialRoute: '/chat',
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  if (text.isNotEmpty) await tester.enterText(find.byType(EditableText), text);
+  await tester.tap(find.byTooltip('Attach photo'));
+  await tester.pumpAndSettle();
+  return storage;
 }
 
 class _Picker implements PhotoPicker {
