@@ -1,7 +1,7 @@
 """Community pages, editorial actions and the panel's staff operations."""
 
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import Depends, Query, Response
@@ -21,6 +21,7 @@ from campus.core.web import (
     Problem,
     ProblemError,
     api_router,
+    replayed_response,
 )
 from campus.core.web.pagination import Page as CursorPage
 from campus.core.web.pagination import paginate
@@ -43,13 +44,16 @@ from campus.modules.communities.media import (
 from campus.modules.communities.service import (
     assign_editor,
     can_edit,
+    current_page_name,
     get_page,
     get_post,
     has_role,
     lock_candidate,
+    moderation_page,
     own_area,
-    remove_club,
+    reader_page,
     remove_editor,
+    remove_page,
     require_club,
     require_post_editor,
     set_owner,
@@ -70,6 +74,7 @@ from campus.modules.identity import (
     ProfiledUser,
     Role,
     User,
+    blocked_between,
     require_roles,
 )
 from campus.modules.listings import ListingStatus, locked
@@ -126,7 +131,12 @@ class AreaPageInput(CommunityPageInput):
     area_id: UUID
 
 
+class CommentSettings(BaseModel):
+    policy: Literal["everyone", "subscribers", "nobody"]
+
+
 class CommunityPageOutput(BaseModel):
+    comment_policy: str | None = None
     id: UUID
     kind: PageKind
     name: str
@@ -242,6 +252,9 @@ async def page_outputs(
                 id=page.id,
                 kind=PageKind(page.kind),
                 name=page.name,
+                comment_policy=page.comment_policy
+                if page.kind == PageKind.PERSONAL
+                else None,
                 description=page.description,
                 area_id=page.dormitory_id or page.faculty_id,
                 owner_id=page.owner_id,
@@ -289,7 +302,8 @@ async def post_output(  # noqa: PLR0913 - output context
         if post.pinned_until and post.pinned_until > clock.now()
         else None,
         closed=post.closed,
-        can_edit=editor or post.author_id == actor.user_id,
+        can_edit=editor
+        or (page.kind != PageKind.PERSONAL and post.author_id == actor.user_id),
         poll=await poll_result(session, page, post, actor, evidence=evidence)
         if post.kind == "poll"
         else None,
@@ -402,6 +416,56 @@ async def list_club_suggestions(
     )
 
 
+async def personal_page_access(
+    owner_id: UUID, session: DbSession, actor: Permissions
+) -> Page | None:
+    # Dependencies run even when ApiRoute serves a saved response. Serialize
+    # first opens and replays with owner anonymization.
+    owner = await session.get(
+        User, owner_id, with_for_update=True, populate_existing=True
+    )
+    if (
+        owner is None
+        or owner.anonymized_at is not None
+        or await blocked_between(session, actor.user_id, owner_id)
+    ):
+        raise ProblemError(NOT_FOUND)
+    page_id = await session.scalar(
+        select(Page.id).where(Page.kind == PageKind.PERSONAL, Page.owner_id == owner_id)
+    )
+    if page_id is not None:
+        return await moderation_page(session, page_id)
+    if replayed_response() is not None:
+        raise ProblemError(NOT_FOUND)
+    return None
+
+
+@router.put("/personal/{owner_id}")
+async def open_personal_page(
+    owner_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    page: Annotated[Page | None, Depends(personal_page_access)],
+) -> CommunityPageOutput:
+    if page is None:
+        page = Page(kind=PageKind.PERSONAL, owner_id=owner_id, name="", description="")
+        session.add(page)
+        await session.flush()
+        page = await moderation_page(session, page.id)
+    return await page_output(session, page, actor, settings)
+
+
+@router.put("/{page_id}/comments", status_code=204)
+async def set_page_comments(
+    page_id: UUID, data: CommentSettings, session: DbSession, actor: Permissions
+) -> None:
+    page = await reader_page(session, page_id, actor.user_id, lock=True)
+    if page.kind != PageKind.PERSONAL or not await can_edit(session, page, actor):
+        raise ProblemError(FORBIDDEN)
+    page.comment_policy = data.policy
+
+
 @router.get("/subscriptions")
 async def list_page_subscriptions(
     session: DbSession,
@@ -411,6 +475,7 @@ async def list_page_subscriptions(
 ) -> CursorPage[PageSubscriptionOutput]:
     query = (
         select(Page)
+        .options(current_page_name())
         .join(PageSubscription, PageSubscription.page_id == Page.id)
         .join(User, User.id == PageSubscription.user_id)
         .where(
@@ -453,7 +518,9 @@ async def get_community_page(
     actor: Permissions,
     settings: CommunitySettings,
 ) -> CommunityPageOutput:
-    return await page_output(session, await get_page(session, page_id), actor, settings)
+    return await page_output(
+        session, await reader_page(session, page_id, actor.user_id), actor, settings
+    )
 
 
 @router.post("/clubs", status_code=201)
@@ -679,7 +746,7 @@ async def delete_club(
     require_club(page)
     if page.owner_id != actor.user_id and not has_role(actor, Role.ADMINISTRATOR):
         raise ProblemError(FORBIDDEN)
-    await remove_club(session, page)
+    await remove_page(session, page)
     cover = await session.scalar(
         select(File).where(File.page_id == page_id).with_for_update()
     )
@@ -705,7 +772,7 @@ async def list_page_posts(  # noqa: PLR0913, PLR0917 - request context and pagin
     limit: ListLimit = 30,
 ) -> PagePostList:
     response.headers["Cache-Control"] = "private, no-store"
-    page = await get_page(session, page_id)
+    page = await reader_page(session, page_id, actor.user_id)
     if not await can_view_page_content(session, page.id, actor):
         raise ProblemError(FORBIDDEN)
     editor = await can_edit(session, page, actor)
@@ -800,7 +867,7 @@ async def publish_page_post(
     actor: Permissions,
     settings: CommunitySettings,
 ) -> PagePostOutput:
-    page = await get_page(session, page_id, lock=True)
+    page = await reader_page(session, page_id, actor.user_id, lock=True)
     if page.frozen:
         raise ProblemError(CONFLICT)
     if not await can_edit(session, page, actor):
@@ -819,13 +886,31 @@ async def publish_page_post(
 
 
 async def page_post(
-    session: DbSession, page_id: UUID, post_id: UUID
+    session: DbSession, page_id: UUID, post_id: UUID, actor: Permissions
 ) -> tuple[Page, Post]:
-    page = await get_page(session, page_id, lock=True)
+    page = await reader_page(session, page_id, actor.user_id, lock=True)
     post = await get_post(session, post_id, lock=True)
     if post.page_id != page.id:
         raise ProblemError(NOT_FOUND)
     return page, post
+
+
+@router.put("/{page_id}/posts/{post_id}/comments", status_code=204)
+async def set_post_comments(
+    page_id: UUID, post_id: UUID, closed: bool, session: DbSession, actor: Permissions
+) -> None:
+    page, post = await page_post(session, page_id, post_id, actor)
+    await require_post_editor(session, page, post, actor)
+    if post.status != PostStatus.PUBLISHED:
+        raise ProblemError(CONFLICT)
+    post.closed = closed
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.post.edit",
+        object_type="publication",
+        object_id=post.id,
+    )
 
 
 @router.put("/{page_id}/posts/{post_id}/vote", status_code=204)
@@ -842,7 +927,7 @@ async def vote_on_page_poll(
     )
     if user.anonymized_at is not None or user.account_type != actor.account_type:
         raise ProblemError(FORBIDDEN)
-    page, post = await page_post(session, page_id, post_id)
+    page, post = await page_post(session, page_id, post_id, actor)
     if not await can_vote_on_page(session, page, actor):
         raise ProblemError(FORBIDDEN)
     await cast_vote(session, post, await get_poll(session, post), actor.user_id, data)
@@ -860,7 +945,7 @@ async def list_page_poll_voters(  # noqa: PLR0913, PLR0917 - request context
     response: Response,
 ) -> CursorPage[PollVoter]:
     response.headers["Cache-Control"] = "private, no-store"
-    page = await get_page(session, page_id)
+    page = await reader_page(session, page_id, actor.user_id)
     if not await can_view_page_content(session, page.id, actor):
         raise ProblemError(FORBIDDEN)
     post = await get_post(session, post_id)
@@ -889,7 +974,7 @@ async def edit_page_post(  # noqa: PLR0913, PLR0917 - route parameters and conte
     actor: Permissions,
     settings: CommunitySettings,
 ) -> PagePostOutput:
-    page, post = await page_post(session, page_id, post_id)
+    page, post = await page_post(session, page_id, post_id, actor)
     await require_post_editor(session, page, post, actor)
     if post.status != PostStatus.PUBLISHED:
         raise ProblemError(CONFLICT)
@@ -904,7 +989,7 @@ async def delete_page_post(
     session: DbSession,
     actor: Permissions,
 ) -> None:
-    page, post = await page_post(session, page_id, post_id)
+    page, post = await page_post(session, page_id, post_id, actor)
     await require_post_editor(session, page, post, actor)
     mark_deleted(post)
     await record_action(
