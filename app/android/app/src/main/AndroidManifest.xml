@@ -42,6 +42,8 @@
                 <data android:mimeType="image/png"/>
                 <data android:mimeType="image/webp"/>
                 <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document"/>
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
