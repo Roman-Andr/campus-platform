@@ -936,7 +936,52 @@ def replay_matches(
     )
 
 
-async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
+async def require_send_destination(
+    session: AsyncSession,
+    chat_id: UUID,
+    sender_id: UUID,
+    *,
+    lock: bool = True,
+    additional_chat: UUID | None = None,
+) -> None:
+    """The ordinary destination membership and contact policy.
+
+    Forwarding also serializes two chats in stable order, after taking
+    the destination contact pair. No parent key changes in that branch,
+    so the chat locks must remain compatible with foreign-key checks.
+    """
+    chat = await require_membership(session, chat_id, sender_id)
+    recipient_id = personal_peer(chat, sender_id)
+    if chat.kind == PERSONAL_KIND and recipient_id is None:
+        raise ProblemError(CHAT_NOT_FOUND)
+    if lock and recipient_id is not None:
+        await serialize_contact_pair(session, sender_id, recipient_id)
+    if additional_chat is not None:
+        required = {chat_id, additional_chat}
+        locked = set(
+            await session.scalars(
+                select(Chat.id)
+                .where(Chat.id.in_(required))
+                .order_by(Chat.id)
+                .with_for_update(of=Chat, key_share=True)
+            )
+        )
+        if locked != required:
+            raise ProblemError(CHAT_NOT_FOUND)
+        # New statement after waiting for both chat locks.
+        chat = await require_membership(session, chat_id, sender_id)
+    elif lock:
+        chat = await require_membership(session, chat_id, sender_id, lock=True)
+    if recipient_id is not None and not await can_contact(
+        session,
+        sender_id,
+        recipient_id,
+        linked=chat.listing_id is not None or chat.interaction_id is not None,
+    ):
+        raise ProblemError(CHAT_FORBIDDEN)
+
+
+async def post_message(  # noqa: PLR0913 - ordinary message inputs
     session: AsyncSession,
     *,
     chat_id: UUID,
@@ -948,39 +993,35 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
     photo_ids: Sequence[UUID] | None = None,
     document_ids: Sequence[UUID] = (),
 ) -> tuple[ChatMessage | ChatMessageHistory, bool]:
-    """Store a message once, deduplicated by its client identifier.
+    """Authorize and store an ordinary message with its existing dedup format."""
+    await require_send_destination(session, chat_id, sender_id)
+    return await store_authorized_message(
+        session,
+        chat_id=chat_id,
+        sender_id=sender_id,
+        client_id=client_id,
+        text=text,
+        settings=settings,
+        reply_to_id=reply_to_id,
+        photo_ids=photo_ids,
+        document_ids=document_ids,
+    )
 
-    The second result is ``False`` for a repeat of the same client UUID and
-    content: the stored message is returned, no new order number is taken
-    and the outbox gets no new publication.
 
-    Read the chat without its row lock, take the pair lock, and only then
-    take the chat lock. Creation uses the same order, so a concurrent
-    message and create cannot wait on each other's locks.
-    """
-    chat = await require_membership(session, chat_id, sender_id)
-    # A personal block changes only a personal dialog. A group chat is
-    # shared by the organiser and the accepted participants and keeps their
-    # messages visible, as the specification requires, so it is not filtered
-    # by the pair policy.
-    if chat.kind == PERSONAL_KIND:
-        recipient_id = (
-            chat.user_high_id if chat.user_low_id == sender_id else chat.user_low_id
-        )
-        assert recipient_id is not None  # noqa: S101 - a personal chat has a pair
-        await serialize_contact_pair(session, sender_id, recipient_id)
-        # Recheck membership under the row lock: a concurrent leave may have
-        # committed while this request waited for the pair.
-        chat = await require_membership(session, chat_id, sender_id, lock=True)
-        if not await can_contact(
-            session,
-            sender_id,
-            recipient_id,
-            linked=chat.listing_id is not None or chat.interaction_id is not None,
-        ):
-            raise ProblemError(CHAT_FORBIDDEN)
-    else:
-        chat = await require_membership(session, chat_id, sender_id, lock=True)
+async def store_authorized_message(  # noqa: PLR0913 - message workflow
+    session: AsyncSession,
+    *,
+    chat_id: UUID,
+    sender_id: UUID,
+    client_id: UUID,
+    text: str,
+    settings: Settings,
+    reply_to_id: UUID | None = None,
+    photo_ids: Sequence[UUID] | None = None,
+    document_ids: Sequence[UUID] = (),
+    forward_fingerprint: str | None = None,
+) -> tuple[ChatMessage | ChatMessageHistory, bool]:
+    """Store once while holding the authorized destination chat row lock."""
     if (not text.strip() and not document_ids) or len(
         text
     ) > settings.chat_message_max_length:
@@ -988,7 +1029,9 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
     await serialize_sender(session, sender_id)
     photo_ids = list(photo_ids or [])
     text_hash = content_hash(text)
-    fingerprint = body_fingerprint(text_hash, reply_to_id, photo_ids, document_ids)
+    fingerprint = forward_fingerprint or body_fingerprint(
+        text_hash, reply_to_id, photo_ids, document_ids
+    )
     existing = await session.scalar(
         select(ChatMessageDedup).where(
             ChatMessageDedup.chat_id == chat_id,
@@ -1073,6 +1116,7 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
         version=1,
         via_assistant=member_action_actor.get() == sender_id,
         has_documents=bool(documents),
+        forwarded=forward_fingerprint is not None,
         created_at=now,
     )
     session.add(message)

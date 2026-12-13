@@ -39,6 +39,8 @@ from campus.modules.chat.documents import (
     document_metadata,
     stream_router,
 )
+from campus.modules.chat.forwarding import preview_router as forward_preview_router
+from campus.modules.chat.forwarding import router as forwarding_router
 from campus.modules.chat.groups import organizer_id, require_group, set_summary_enabled
 from campus.modules.chat.models import (
     GROUP_CHATS,
@@ -89,6 +91,8 @@ router.include_router(stream_router)
 router.include_router(shared_router)
 router.include_router(reactions_router)
 router.include_router(pins_router)
+router.include_router(forward_preview_router)
+router.include_router(forwarding_router)
 
 
 class ParticipantOutput(BaseModel):
@@ -118,6 +122,7 @@ class MessageOutput(BaseModel):
     )
     text: str
     via_assistant: bool = False
+    forwarded: bool = False
     reply_to_id: UUID | None = None
     reply_to: QuoteOutput | None = None
     version: int = 1

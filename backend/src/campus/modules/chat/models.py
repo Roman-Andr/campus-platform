@@ -250,6 +250,7 @@ class _PartitionedMessage:
     sequence: Mapped[int] = mapped_column(BigInteger)
     via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     has_documents: Mapped[bool] = mapped_column(server_default=text("false"))
+    forwarded: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     # The message this one quotes; validated to be in the same chat and
     # visible when the reply is sent. No FK: messages are partitioned.
@@ -321,6 +322,7 @@ class ChatMessageHistory(Base):
     sequence: Mapped[int] = mapped_column(BigInteger)
     via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     has_documents: Mapped[bool] = mapped_column(server_default=text("false"))
+    forwarded: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     reply_to_id: Mapped[UUID | None]
     version: Mapped[int]

@@ -14,6 +14,8 @@ import 'package:dio/dio.dart'
         ListFormat;
 
 import 'models/chat_file_output.dart' as models show ChatFileOutput;
+import 'models/chat_forward_preview.dart' as models show ChatForwardPreview;
+import 'models/chat_forward_receipt.dart' as models show ChatForwardReceipt;
 import 'models/chat_input.dart' as models show ChatInput;
 import 'models/chat_output.dart' as models show ChatOutput;
 import 'models/chat_output_last_message.dart' as models show MessageOutput;
@@ -25,6 +27,8 @@ import 'models/chat_summary_settings.dart' as models show ChatSummarySettings;
 import 'models/chat_upload_output.dart' as models show ChatUploadOutput;
 import 'models/document_declaration.dart' as models show DocumentDeclaration;
 import 'models/document_receipt.dart' as models show DocumentReceipt;
+import 'models/forward_confirm.dart' as models show ForwardConfirm;
+import 'models/forward_source.dart' as models show ForwardSource;
 import 'models/list_chat_shared_section.dart'
     as models
     show ListChatSharedSection;
@@ -583,6 +587,95 @@ class ChatsClient {
           Uri.encodeComponent(messageId),
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// Preview Chat Forward
+  ///
+  /// Return the exact eligible text and a short-lived proof, without storing it.
+  Future<models.ChatForwardPreview> previewChatForward({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required models.ForwardSource body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" + Uri.encodeComponent(chatId) + "/forward-preview",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ChatForwardPreview.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Confirm Chat Forward
+  ///
+  /// Send separate destination text once; retained delivery has no source relation.
+  Future<models.ChatForwardReceipt> confirmChatForward({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required models.ForwardConfirm body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) =>
+          status != null && (status == 200 || status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" + Uri.encodeComponent(chatId) + "/forwards",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ChatForwardReceipt.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 

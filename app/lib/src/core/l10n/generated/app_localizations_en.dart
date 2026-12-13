@@ -7937,4 +7937,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPinLimit => 'Unpin a message before pinning another.';
+
+  @override
+  String get chatForwardAction => 'Forward';
+
+  @override
+  String get chatForwardTitle => 'Forward message';
+
+  @override
+  String get chatForwardChange => 'Choose another chat';
+
+  @override
+  String get chatForwardEmpty => 'No available chats on this page.';
+
+  @override
+  String get chatForwardUnavailable => 'The message or chat is unavailable.';
+
+  @override
+  String get chatForwardUnsupported =>
+      'Only plain text without links, quotes, or attachments can be forwarded.';
+
+  @override
+  String get chatForwardStale =>
+      'The preview is no longer current. Choose the chat again to review a fresh preview.';
+
+  @override
+  String get chatForwardUncertain =>
+      'This message might already have been forwarded. Check the destination chat before starting again.';
+
+  @override
+  String get chatForwardBadge => 'Forwarded';
 }

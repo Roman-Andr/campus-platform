@@ -50,8 +50,8 @@ class AccountBlockInfo implements TokensAccountBlock, WebTokensAccountBlock {
 sealed class TokensAccountBlock {
   factory TokensAccountBlock.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches405(json)) "AccountBlockInfo",
-      if (_matches410(json)) "Null",
+      if (_matches406(json)) "AccountBlockInfo",
+      if (_matches411(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -79,8 +79,8 @@ class TokensAccountBlockNull implements TokensAccountBlock {
 sealed class WebTokensAccountBlock {
   factory WebTokensAccountBlock.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches411(json)) "AccountBlockInfo",
-      if (_matches412(json)) "Null",
+      if (_matches412(json)) "AccountBlockInfo",
+      if (_matches413(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -105,24 +105,24 @@ class WebTokensAccountBlockNull implements WebTokensAccountBlock {
   Object? toJson() => value;
 }
 
-bool _matches405(Object? value) => (_matches406(value));
-bool _matches406(Object? value) =>
+bool _matches406(Object? value) => (_matches407(value));
+bool _matches407(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("decision_id")) &&
     (value is! Map<String, Object?> || value.containsKey("reason")) &&
     (value is! Map<String, Object?> || value.containsKey("ends_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("decision_id") ||
-        _matches407(value["decision_id"])) &&
+        _matches408(value["decision_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches408(value["reason"])) &&
+        _matches409(value["reason"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("ends_at") ||
-        _matches409(value["ends_at"])) &&
+        _matches410(value["ends_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches407(Object? value) => ((value is String));
 bool _matches408(Object? value) => ((value is String));
-bool _matches409(Object? value) => ((value is String) || (value == null));
-bool _matches410(Object? value) => ((value == null));
-bool _matches411(Object? value) => (_matches406(value));
-bool _matches412(Object? value) => ((value == null));
+bool _matches409(Object? value) => ((value is String));
+bool _matches410(Object? value) => ((value is String) || (value == null));
+bool _matches411(Object? value) => ((value == null));
+bool _matches412(Object? value) => (_matches407(value));
+bool _matches413(Object? value) => ((value == null));

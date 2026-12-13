@@ -126,8 +126,8 @@ class MeetingOutput
 sealed class InteractionOutputMeeting {
   factory InteractionOutputMeeting.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches125(json)) "MeetingOutput",
-      if (_matches138(json)) "Null",
+      if (_matches126(json)) "MeetingOutput",
+      if (_matches139(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -155,8 +155,8 @@ class InteractionOutputMeetingNull implements InteractionOutputMeeting {
 sealed class ParticipationOutputMeeting {
   factory ParticipationOutputMeeting.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches228(json)) "MeetingOutput",
-      if (_matches229(json)) "Null",
+      if (_matches229(json)) "MeetingOutput",
+      if (_matches230(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -184,8 +184,8 @@ class ParticipationOutputMeetingNull implements ParticipationOutputMeeting {
 sealed class PurchaseShareOutputMeeting {
   factory PurchaseShareOutputMeeting.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches300(json)) "MeetingOutput",
-      if (_matches301(json)) "Null",
+      if (_matches301(json)) "MeetingOutput",
+      if (_matches302(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -210,8 +210,8 @@ class PurchaseShareOutputMeetingNull implements PurchaseShareOutputMeeting {
   Object? toJson() => value;
 }
 
-bool _matches125(Object? value) => (_matches126(value));
-bool _matches126(Object? value) =>
+bool _matches126(Object? value) => (_matches127(value));
+bool _matches127(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("version")) &&
     (value is! Map<String, Object?> || value.containsKey("status")) &&
@@ -225,55 +225,55 @@ bool _matches126(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("proposed_by_id")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches127(value["id"])) &&
+        _matches128(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("version") ||
-        _matches128(value["version"])) &&
+        _matches129(value["version"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("status") ||
-        _matches129(value["status"])) &&
+        _matches130(value["status"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("scheduled_at") ||
-        _matches130(value["scheduled_at"])) &&
+        _matches131(value["scheduled_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("location") ||
-        _matches131(value["location"])) &&
+        _matches132(value["location"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("online") ||
-        _matches132(value["online"])) &&
+        _matches133(value["online"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("scheduled_by_id") ||
-        _matches133(value["scheduled_by_id"])) &&
+        _matches134(value["scheduled_by_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("proposed_at") ||
-        _matches134(value["proposed_at"])) &&
+        _matches135(value["proposed_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("proposed_location") ||
-        _matches135(value["proposed_location"])) &&
+        _matches136(value["proposed_location"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("proposed_by_id") ||
-        _matches136(value["proposed_by_id"])) &&
+        _matches137(value["proposed_by_id"])) &&
     ((value is Map<String, Object?>));
-bool _matches127(Object? value) => ((value is String));
-bool _matches128(Object? value) =>
+bool _matches128(Object? value) => ((value is String));
+bool _matches129(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches129(Object? value) => (_matches137(value));
-bool _matches137(Object? value) =>
+bool _matches130(Object? value) => (_matches138(value));
+bool _matches138(Object? value) =>
     (const <Object?>["proposed", "scheduled"].contains(value)) &&
     ((value is String));
-bool _matches130(Object? value) => ((value is String) || (value == null));
 bool _matches131(Object? value) => ((value is String) || (value == null));
-bool _matches132(Object? value) => ((value is bool));
-bool _matches133(Object? value) => ((value is String) || (value == null));
+bool _matches132(Object? value) => ((value is String) || (value == null));
+bool _matches133(Object? value) => ((value is bool));
 bool _matches134(Object? value) => ((value is String) || (value == null));
 bool _matches135(Object? value) => ((value is String) || (value == null));
 bool _matches136(Object? value) => ((value is String) || (value == null));
-bool _matches138(Object? value) => ((value == null));
-bool _matches228(Object? value) => (_matches126(value));
-bool _matches229(Object? value) => ((value == null));
-bool _matches300(Object? value) => (_matches126(value));
-bool _matches301(Object? value) => ((value == null));
+bool _matches137(Object? value) => ((value is String) || (value == null));
+bool _matches139(Object? value) => ((value == null));
+bool _matches229(Object? value) => (_matches127(value));
+bool _matches230(Object? value) => ((value == null));
+bool _matches301(Object? value) => (_matches127(value));
+bool _matches302(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

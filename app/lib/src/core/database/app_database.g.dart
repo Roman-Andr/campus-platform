@@ -911,6 +911,21 @@ class $ChatMessagesTable extends ChatMessages
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _forwardedMeta = const VerificationMeta(
+    'forwarded',
+  );
+  @override
+  late final GeneratedColumn<bool> forwarded = GeneratedColumn<bool>(
+    'forwarded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("forwarded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _versionMeta = const VerificationMeta(
     'version',
   );
@@ -999,6 +1014,7 @@ class $ChatMessagesTable extends ChatMessages
     sequence,
     senderId,
     body,
+    forwarded,
     version,
     replyToId,
     replyToPayload,
@@ -1074,6 +1090,12 @@ class $ChatMessagesTable extends ChatMessages
       );
     } else if (isInserting) {
       context.missing(_bodyMeta);
+    }
+    if (data.containsKey('forwarded')) {
+      context.handle(
+        _forwardedMeta,
+        forwarded.isAcceptableOrUnknown(data['forwarded']!, _forwardedMeta),
+      );
     }
     if (data.containsKey('version')) {
       context.handle(
@@ -1166,6 +1188,10 @@ class $ChatMessagesTable extends ChatMessages
         DriftSqlType.string,
         data['${effectivePrefix}body'],
       )!,
+      forwarded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}forwarded'],
+      )!,
       version: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}version'],
@@ -1211,6 +1237,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
   final int sequence;
   final String senderId;
   final String body;
+  final bool forwarded;
   final int version;
   final String? replyToId;
 
@@ -1240,6 +1267,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     required this.sequence,
     required this.senderId,
     required this.body,
+    required this.forwarded,
     required this.version,
     this.replyToId,
     this.replyToPayload,
@@ -1258,6 +1286,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     map['sequence'] = Variable<int>(sequence);
     map['sender_id'] = Variable<String>(senderId);
     map['body'] = Variable<String>(body);
+    map['forwarded'] = Variable<bool>(forwarded);
     map['version'] = Variable<int>(version);
     if (!nullToAbsent || replyToId != null) {
       map['reply_to_id'] = Variable<String>(replyToId);
@@ -1285,6 +1314,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       sequence: Value(sequence),
       senderId: Value(senderId),
       body: Value(body),
+      forwarded: Value(forwarded),
       version: Value(version),
       replyToId: replyToId == null && nullToAbsent
           ? const Value.absent()
@@ -1316,6 +1346,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       sequence: serializer.fromJson<int>(json['sequence']),
       senderId: serializer.fromJson<String>(json['senderId']),
       body: serializer.fromJson<String>(json['body']),
+      forwarded: serializer.fromJson<bool>(json['forwarded']),
       version: serializer.fromJson<int>(json['version']),
       replyToId: serializer.fromJson<String?>(json['replyToId']),
       replyToPayload: serializer.fromJson<String?>(json['replyToPayload']),
@@ -1336,6 +1367,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       'sequence': serializer.toJson<int>(sequence),
       'senderId': serializer.toJson<String>(senderId),
       'body': serializer.toJson<String>(body),
+      'forwarded': serializer.toJson<bool>(forwarded),
       'version': serializer.toJson<int>(version),
       'replyToId': serializer.toJson<String?>(replyToId),
       'replyToPayload': serializer.toJson<String?>(replyToPayload),
@@ -1354,6 +1386,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     int? sequence,
     String? senderId,
     String? body,
+    bool? forwarded,
     int? version,
     Value<String?> replyToId = const Value.absent(),
     Value<String?> replyToPayload = const Value.absent(),
@@ -1369,6 +1402,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     sequence: sequence ?? this.sequence,
     senderId: senderId ?? this.senderId,
     body: body ?? this.body,
+    forwarded: forwarded ?? this.forwarded,
     version: version ?? this.version,
     replyToId: replyToId.present ? replyToId.value : this.replyToId,
     replyToPayload: replyToPayload.present
@@ -1388,6 +1422,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
       sequence: data.sequence.present ? data.sequence.value : this.sequence,
       senderId: data.senderId.present ? data.senderId.value : this.senderId,
       body: data.body.present ? data.body.value : this.body,
+      forwarded: data.forwarded.present ? data.forwarded.value : this.forwarded,
       version: data.version.present ? data.version.value : this.version,
       replyToId: data.replyToId.present ? data.replyToId.value : this.replyToId,
       replyToPayload: data.replyToPayload.present
@@ -1412,6 +1447,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
           ..write('sequence: $sequence, ')
           ..write('senderId: $senderId, ')
           ..write('body: $body, ')
+          ..write('forwarded: $forwarded, ')
           ..write('version: $version, ')
           ..write('replyToId: $replyToId, ')
           ..write('replyToPayload: $replyToPayload, ')
@@ -1432,6 +1468,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
     sequence,
     senderId,
     body,
+    forwarded,
     version,
     replyToId,
     replyToPayload,
@@ -1451,6 +1488,7 @@ class ChatMessageRow extends DataClass implements Insertable<ChatMessageRow> {
           other.sequence == this.sequence &&
           other.senderId == this.senderId &&
           other.body == this.body &&
+          other.forwarded == this.forwarded &&
           other.version == this.version &&
           other.replyToId == this.replyToId &&
           other.replyToPayload == this.replyToPayload &&
@@ -1468,6 +1506,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
   final Value<int> sequence;
   final Value<String> senderId;
   final Value<String> body;
+  final Value<bool> forwarded;
   final Value<int> version;
   final Value<String?> replyToId;
   final Value<String?> replyToPayload;
@@ -1484,6 +1523,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     this.sequence = const Value.absent(),
     this.senderId = const Value.absent(),
     this.body = const Value.absent(),
+    this.forwarded = const Value.absent(),
     this.version = const Value.absent(),
     this.replyToId = const Value.absent(),
     this.replyToPayload = const Value.absent(),
@@ -1501,6 +1541,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     required int sequence,
     required String senderId,
     required String body,
+    this.forwarded = const Value.absent(),
     this.version = const Value.absent(),
     this.replyToId = const Value.absent(),
     this.replyToPayload = const Value.absent(),
@@ -1525,6 +1566,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     Expression<int>? sequence,
     Expression<String>? senderId,
     Expression<String>? body,
+    Expression<bool>? forwarded,
     Expression<int>? version,
     Expression<String>? replyToId,
     Expression<String>? replyToPayload,
@@ -1542,6 +1584,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
       if (sequence != null) 'sequence': sequence,
       if (senderId != null) 'sender_id': senderId,
       if (body != null) 'body': body,
+      if (forwarded != null) 'forwarded': forwarded,
       if (version != null) 'version': version,
       if (replyToId != null) 'reply_to_id': replyToId,
       if (replyToPayload != null) 'reply_to_payload': replyToPayload,
@@ -1561,6 +1604,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     Value<int>? sequence,
     Value<String>? senderId,
     Value<String>? body,
+    Value<bool>? forwarded,
     Value<int>? version,
     Value<String?>? replyToId,
     Value<String?>? replyToPayload,
@@ -1578,6 +1622,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
       sequence: sequence ?? this.sequence,
       senderId: senderId ?? this.senderId,
       body: body ?? this.body,
+      forwarded: forwarded ?? this.forwarded,
       version: version ?? this.version,
       replyToId: replyToId ?? this.replyToId,
       replyToPayload: replyToPayload ?? this.replyToPayload,
@@ -1612,6 +1657,9 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
     }
     if (body.present) {
       map['body'] = Variable<String>(body.value);
+    }
+    if (forwarded.present) {
+      map['forwarded'] = Variable<bool>(forwarded.value);
     }
     if (version.present) {
       map['version'] = Variable<int>(version.value);
@@ -1650,6 +1698,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessageRow> {
           ..write('sequence: $sequence, ')
           ..write('senderId: $senderId, ')
           ..write('body: $body, ')
+          ..write('forwarded: $forwarded, ')
           ..write('version: $version, ')
           ..write('replyToId: $replyToId, ')
           ..write('replyToPayload: $replyToPayload, ')
@@ -4111,6 +4160,7 @@ typedef $$ChatMessagesTableCreateCompanionBuilder =
       required int sequence,
       required String senderId,
       required String body,
+      Value<bool> forwarded,
       Value<int> version,
       Value<String?> replyToId,
       Value<String?> replyToPayload,
@@ -4129,6 +4179,7 @@ typedef $$ChatMessagesTableUpdateCompanionBuilder =
       Value<int> sequence,
       Value<String> senderId,
       Value<String> body,
+      Value<bool> forwarded,
       Value<int> version,
       Value<String?> replyToId,
       Value<String?> replyToPayload,
@@ -4180,6 +4231,11 @@ class $$ChatMessagesTableFilterComposer
 
   ColumnFilters<String> get body => $composableBuilder(
     column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get forwarded => $composableBuilder(
+    column: $table.forwarded,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4263,6 +4319,11 @@ class $$ChatMessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get forwarded => $composableBuilder(
+    column: $table.forwarded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get version => $composableBuilder(
     column: $table.version,
     builder: (column) => ColumnOrderings(column),
@@ -4329,6 +4390,9 @@ class $$ChatMessagesTableAnnotationComposer
   GeneratedColumn<String> get body =>
       $composableBuilder(column: $table.body, builder: (column) => column);
 
+  GeneratedColumn<bool> get forwarded =>
+      $composableBuilder(column: $table.forwarded, builder: (column) => column);
+
   GeneratedColumn<int> get version =>
       $composableBuilder(column: $table.version, builder: (column) => column);
 
@@ -4393,6 +4457,7 @@ class $$ChatMessagesTableTableManager
                 Value<int> sequence = const Value.absent(),
                 Value<String> senderId = const Value.absent(),
                 Value<String> body = const Value.absent(),
+                Value<bool> forwarded = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<String?> replyToId = const Value.absent(),
                 Value<String?> replyToPayload = const Value.absent(),
@@ -4409,6 +4474,7 @@ class $$ChatMessagesTableTableManager
                 sequence: sequence,
                 senderId: senderId,
                 body: body,
+                forwarded: forwarded,
                 version: version,
                 replyToId: replyToId,
                 replyToPayload: replyToPayload,
@@ -4427,6 +4493,7 @@ class $$ChatMessagesTableTableManager
                 required int sequence,
                 required String senderId,
                 required String body,
+                Value<bool> forwarded = const Value.absent(),
                 Value<int> version = const Value.absent(),
                 Value<String?> replyToId = const Value.absent(),
                 Value<String?> replyToPayload = const Value.absent(),
@@ -4443,6 +4510,7 @@ class $$ChatMessagesTableTableManager
                 sequence: sequence,
                 senderId: senderId,
                 body: body,
+                forwarded: forwarded,
                 version: version,
                 replyToId: replyToId,
                 replyToPayload: replyToPayload,

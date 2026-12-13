@@ -120,6 +120,31 @@ void main() {
     expect(await store.loadMessages('different-owner', chatId), isEmpty);
   });
 
+  test(
+    'the forwarded marker survives an older wire shape without origin',
+    () async {
+      final plain = messageJson(chatId: chatId, sequence: 1);
+      final forwarded = MessageOutput.fromJson({
+        ...plain.toJson(),
+        'forwarded': true,
+        'source_chat_id': 'unavailable-origin',
+      });
+      await store.saveMessages(owner, chatId, [forwarded]);
+      final initial = (await store.loadMessages(owner, chatId)).single;
+      expect(initial.forwarded, isTrue);
+      expect(initial.toJson().keys, isNot(contains('source_chat_id')));
+      final olderWire = plain.toJson()..remove('forwarded');
+      await store.saveMessages(owner, chatId, [
+        MessageOutput.fromJson(olderWire),
+      ]);
+      final restored = (await store.loadMessages(owner, chatId)).single;
+      expect(restored.forwarded, isTrue);
+      expect(restored.toJson().keys, isNot(contains('source_chat_id')));
+      expect(await store.loadMessages('different-owner', chatId), isEmpty);
+      expect(MessageOutput.fromJson(olderWire).forwarded, isFalse);
+    },
+  );
+
   test('an older version never replaces a newer stored version', () async {
     await store.saveMessages(owner, chatId, [
       messageJson(chatId: chatId, sequence: 1, text: 'newer', version: 2),

@@ -45,6 +45,7 @@ import '../data/chat_reactions_api.dart';
 import '../domain/chat.dart';
 import 'attachment_strip.dart';
 import 'chat_document_draft_tile.dart';
+import 'chat_forward_dialog.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
 import 'chat_message_documents.dart';
@@ -218,6 +219,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void didUpdateWidget(ChatScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
+      _sharedContentChanges.add(null);
       _dropDocumentScope();
       _resetPinScope();
       _reactions.dispose();
@@ -233,6 +235,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     unawaited(_reactionAuthEvents?.cancel());
     _reactions.dispose();
     _lifecycle.dispose();
+    _sharedContentChanges.add(null);
     unawaited(_sharedContentChanges.close());
     _activity?.setVisible(false);
     _historyListener?.close();
@@ -929,11 +932,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     final owner = _reactionSession();
     final chat = widget.id;
+    final forwardOwner = ref.read(authStorageProvider).current?.sessionIdentity;
+    final source = _forwardSource(chat, item.id!);
+    final route = ModalRoute.of(context);
     final action = await showMessageActions(context, [
       if (!blocked) MessageAction.reply,
       if (!blocked && owner != null) MessageAction.react,
       if (mine) ...[MessageAction.edit, MessageAction.delete],
       if (me != null && !mine) MessageAction.report,
+      if (forwardOwner != null && me != null && source != null)
+        MessageAction.forward,
     ], pinAction: pinAction);
     if (!mounted || action == null) return;
     switch (action) {
@@ -964,11 +972,99 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         await _deleteMessage(item);
       case MessageAction.report:
         await _reportMessage(item.id!);
+      case MessageAction.forward:
+        if (forwardOwner != null &&
+            me != null &&
+            source != null &&
+            (route?.isCurrent ?? true)) {
+          await _forwardMessage(source, forwardOwner, me.id);
+        }
       case MessageAction.pin:
       case MessageAction.unpin:
         if (scope != null && pin != null) {
           await _changePin(scope, pin, action == MessageAction.pin);
         }
+    }
+  }
+
+  MessageOutput? _forwardSource(String chat, String id) {
+    final message = ref
+        .read(chatHistoryProvider(chat))
+        .value
+        ?.messages
+        .where((value) => value.chatId == chat && value.id == id)
+        .firstOrNull;
+    if (message == null ||
+        message.sequence <= 0 ||
+        message.text.trim().isEmpty ||
+        message.replyToId != null ||
+        message.replyTo != null ||
+        (message.photoIds?.isNotEmpty ?? false) ||
+        (message.documents?.isNotEmpty ?? false)) {
+      return null;
+    }
+    return message;
+  }
+
+  Future<void> _forwardMessage(
+    MessageOutput source,
+    Object owner,
+    String myId,
+  ) async {
+    final chat = source.chatId;
+    final route = ModalRoute.of(context);
+    bool currentSource() {
+      if (!mounted ||
+          !_foreground ||
+          widget.id != chat ||
+          !(route?.isActive ?? true) ||
+          ref.read(myProfileProvider).value?.id != myId ||
+          !identical(
+            owner,
+            ref.read(authStorageProvider).current?.sessionIdentity,
+          ) ||
+          ref.read(chatAccessProvider).containsKey(chat)) {
+        return false;
+      }
+      final current = _forwardSource(chat, source.id);
+      return current != null &&
+          current.sequence == source.sequence &&
+          current.version == source.version &&
+          current.text == source.text;
+    }
+
+    if (!currentSource()) return;
+    final changes = StreamController<void>.broadcast();
+    final history = ref.listenManual(chatHistoryProvider(chat), (_, _) {
+      if (!changes.isClosed) changes.add(null);
+    });
+    final realtime = _sharedContentChanges.stream.listen((_) {
+      if (!changes.isClosed) changes.add(null);
+    });
+    try {
+      final delivered = await showChatForwardDialog(
+        context,
+        source: (chatId: chat, messageId: source.id),
+        currentUserId: myId,
+        owner: owner,
+        sourceIsCurrent: currentSource,
+        sourceChanges: changes.stream,
+      );
+      if (delivered == true &&
+          mounted &&
+          _foreground &&
+          widget.id == chat &&
+          (route?.isCurrent ?? true) &&
+          identical(
+            owner,
+            ref.read(authStorageProvider).current?.sessionIdentity,
+          )) {
+        ref.invalidate(chatDialogsProvider);
+      }
+    } finally {
+      history.close();
+      await realtime.cancel();
+      await changes.close();
     }
   }
 
@@ -1652,6 +1748,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   : null,
               edited: item.edited,
               viaAssistant: item.viaAssistant,
+              forwarded: item.forwarded,
               highlighted: target,
               delivery: delivery,
               deliveryLabel: switch (delivery) {
