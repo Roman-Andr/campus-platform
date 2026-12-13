@@ -112,6 +112,9 @@ def add_account(
         id=account.id,
         email=email,
         created_at=joined_at,
+        # Backdate registration for archive history, but give active fixtures
+        # current proof before the scheduler can see the committed snapshot.
+        status_confirmed_at=now if account.kind in ("student", "employee") else None,
         first_name="Synthetic",
         last_name=f"Person {index + 1:05d}",
         account_type=account.kind,
