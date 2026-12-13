@@ -204,7 +204,10 @@ void main() {
       unawaited(runtime.router.push<void>(AppRoutes.assistantFor('planning')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'keep this draft');
-      final branch = find.byTooltip('Branch from this message', skipOffstage: false);
+      final branch = find.byTooltip(
+        'Branch from this message',
+        skipOffstage: false,
+      );
       expect(branch, findsOneWidget);
       runtime.native.pending = _documentOffer;
       runtime.native.documentReply = {
