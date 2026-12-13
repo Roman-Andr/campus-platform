@@ -10892,6 +10892,30 @@ abstract class AppLocalizations {
   /// **'Более ранние закладки'**
   String get assistantBookmarksEarlier;
 
+  /// No description provided for @assistantBranch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ветку отсюда'**
+  String get assistantBranch;
+
+  /// No description provided for @assistantBranchHelp.
+  ///
+  /// In ru, this message translates to:
+  /// **'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. Ассистент не получит нового запроса.'**
+  String get assistantBranchHelp;
+
+  /// No description provided for @assistantBranchTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название нового чата (необязательно)'**
+  String get assistantBranchTitle;
+
+  /// No description provided for @assistantBranchCreate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ветку'**
+  String get assistantBranchCreate;
+
   /// No description provided for @assistantBookmarkLatest.
   ///
   /// In ru, this message translates to:

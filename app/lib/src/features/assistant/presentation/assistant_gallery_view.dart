@@ -30,15 +30,19 @@ class AssistantGalleryView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gallery = ref.watch(listingPhotosProvider(listingId));
-    final photos = gallery.asData?.value;
-    if (gallery.isLoading) return const LinearProgressIndicator();
+    // Keep the picker mounted while signed links for this snapshot renew.
+    final photos = gallery.hasError ? null : gallery.value;
+    if (photos == null && gallery.isLoading) {
+      return const LinearProgressIndicator();
+    }
     if (photos == null ||
         !listEquals(preview.before, photos.map((p) => p.id).toList())) {
       return Text(context.l10n.assistantGalleryUnavailable);
     }
     final factory = ref.watch(photoImageProvider);
     return _GalleryPreview(
-      key: ValueKey(Object.hashAll(photos.map((photo) => photo.previewUrl))),
+      key: ValueKey((listingId, Object.hashAll(preview.before))),
+      urls: [for (final photo in photos) photo.previewUrl],
       assets: {
         for (final photo in photos)
           photo.id: factory(photo.previewUrl, cacheKey: 'preview:${photo.id}'),
@@ -54,6 +58,7 @@ class AssistantGalleryView extends ConsumerWidget {
 class _GalleryPreview extends StatefulWidget {
   const _GalleryPreview({
     required this.assets,
+    required this.urls,
     required this.preview,
     this.session,
     this.onSelect,
@@ -61,6 +66,7 @@ class _GalleryPreview extends StatefulWidget {
     super.key,
   });
 
+  final List<String> urls;
   final Map<String, ImageProvider> assets;
   final AssistantGalleryPreview preview;
   final CancelToken? session;
@@ -78,6 +84,12 @@ class _GalleryPreviewState extends State<_GalleryPreview> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _images ??= _load();
+  }
+
+  @override
+  void didUpdateWidget(_GalleryPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(oldWidget.urls, widget.urls)) _images = _load();
   }
 
   Future<bool> _load() async {

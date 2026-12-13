@@ -733,6 +733,11 @@ msgstr "Взаимодействие уже подтверждено"
 msgid "Internal error"
 msgstr "Внутренняя ошибка"
 
+msgid ""
+"In official reference mode, the selected excerpt was not sent to the "
+"model."
+msgstr "В режиме официальной справки выбранный отрывок не передан модели."
+
 msgid "Invalid Telegram launch data"
 msgstr "Некорректные данные запуска Telegram"
 

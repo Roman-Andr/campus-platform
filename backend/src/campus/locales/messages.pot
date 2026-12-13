@@ -673,6 +673,11 @@ msgstr ""
 msgid "Internal error"
 msgstr ""
 
+msgid ""
+"In official reference mode, the selected excerpt was not sent to the "
+"model."
+msgstr ""
+
 msgid "Invalid Telegram launch data"
 msgstr ""
 

@@ -186,7 +186,7 @@ async def test_quote_card_document_is_bound_before_replay_and_expiry(
     assert len(calls) == 1
 
 
-async def test_official_mode_validates_but_does_not_forward_the_quote_attachment(
+async def test_official_mode_excludes_both_attachments_and_replays_document_notice(
     borrower: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await allow_actions(borrower)
@@ -194,12 +194,37 @@ async def test_official_mode_validates_but_does_not_forward_the_quote_attachment
     quote = await _locator(borrower, conversation, turn)
     calls = _capture_provider(monkeypatch)
     params = {"conversation_id": conversation}
-    key = headers_for(borrower.headers)
-    body = {"text": "Справка: где деканат?", "quote": quote}
+    key = headers_for(borrower.headers | {"Accept-Language": "en"})
+    document_excerpt = "Synthetic excluded document excerpt."
+    body = {
+        "text": "Справка: где деканат?",
+        "quote": quote,
+        "document_excerpt": document_excerpt,
+    }
     sent = await borrower.auth.client.post(URL, headers=key, params=params, json=body)
     assert sent.status_code == 200
     assert calls
-    assert all("campus_quote_excerpt" not in frame for frame in calls)
+    assert calls == [{"campus_user_request": body["text"]}]
+    replay = await borrower.auth.client.post(URL, headers=key, params=params, json=body)
+    assert replay.text == sent.text
+    done = [
+        json.loads(line[6:])
+        for line in sent.text.splitlines()
+        if line.startswith("data: ")
+    ][-1]
+    assert done["event"] == "done"
+    assert done["exchange"]["action_notices"] == [
+        {
+            "document_excluded": True,
+            "text": (
+                "In official reference mode, the selected excerpt "
+                "was not sent to the model."
+            ),
+            "options": [],
+        }
+    ]
+    assert document_excerpt not in sent.text
+    assert "🧪 visible text." not in sent.text
     denied = await borrower.auth.client.post(
         URL,
         headers=key,
