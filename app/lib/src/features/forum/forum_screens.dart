@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_failure_message.dart';
 import '../../core/api/mutation_keys.dart';
 import '../../core/l10n/l10n.dart';
+import '../communities/publication_reaction_dialog.dart';
 import '../complaints/presentation/complaint_form.dart';
 import '../discussion_summary/discussion_summary.dart';
 
@@ -498,6 +499,19 @@ class _ForumTopicScreenState extends ConsumerState<ForumTopicScreen> {
                 key: ValueKey(topic.id),
                 objectId: topic.id,
                 source: SummarySource.forumTopic,
+              ),
+            if (topic.status == PostStatus.published)
+              _action(
+                l.publicationReactionsTitle,
+                () => openPublicationReactions<TopicOutput>(
+                  context: context,
+                  ref: ref,
+                  publicationId: topic.id,
+                  source: _topic(topic.id),
+                  stillPresent: (current) =>
+                      current.id == topic.id &&
+                      current.status == PostStatus.published,
+                ),
               ),
             if (topic.canEdit)
               _action(l.forumEditTopic, () => _editTopic(topic)),

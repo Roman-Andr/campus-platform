@@ -7488,5 +7488,61 @@
   "pageThreadPosted": "Комментарий опубликован.",
   "@pageThreadPosted": {
     "description": "Page discussion label: Comment posted."
+  },
+  "publicationReactionsTitle": "Реакции",
+  "@publicationReactionsTitle": {
+    "description": "Publication reaction: publicationReactionsTitle"
+  },
+  "publicationReactionsLoad": "Загрузить реакции",
+  "@publicationReactionsLoad": {
+    "description": "Publication reaction: publicationReactionsLoad"
+  },
+  "publicationReactionsError": "Не удалось обновить реакции.",
+  "@publicationReactionsError": {
+    "description": "Publication reaction: publicationReactionsError"
+  },
+  "publicationReactionsUncertain": "Возможно, реакция уже сохранена. Проверьте перед новым изменением.",
+  "@publicationReactionsUncertain": {
+    "description": "Publication reaction: publicationReactionsUncertain"
+  },
+  "publicationReactionLike": "Нравится",
+  "@publicationReactionLike": {
+    "description": "Publication reaction: publicationReactionLike"
+  },
+  "publicationReactionLove": "Обожаю",
+  "@publicationReactionLove": {
+    "description": "Publication reaction: publicationReactionLove"
+  },
+  "publicationReactionLaugh": "Смешно",
+  "@publicationReactionLaugh": {
+    "description": "Publication reaction: publicationReactionLaugh"
+  },
+  "publicationReactionWow": "Удивляет",
+  "@publicationReactionWow": {
+    "description": "Publication reaction: publicationReactionWow"
+  },
+  "publicationReactionSad": "Грустно",
+  "@publicationReactionSad": {
+    "description": "Publication reaction: publicationReactionSad"
+  },
+  "publicationReactionCount": "{label}: {count}",
+  "@publicationReactionCount": {
+    "description": "Publication reaction: publicationReactionCount",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "publicationReactionsRefreshFailed": "Реакция сохранена, но не удалось обновить счётчики.",
+  "@publicationReactionsRefreshFailed": {
+    "description": "Publication reaction: publicationReactionsRefreshFailed"
+  },
+  "publicationReactionsUnavailable": "Реакции недоступны.",
+  "@publicationReactionsUnavailable": {
+    "description": "Publication reaction: publicationReactionsUnavailable"
   }
 }

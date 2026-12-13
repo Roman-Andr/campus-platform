@@ -33,6 +33,8 @@ from campus.modules.publications.models import (
     PostStatus,
     Publication,
     PublicationComment,
+    PublicationReaction,
+    PublicationReactionKind,
     PublicationVersion,
 )
 from campus.modules.publications.polls import (
@@ -46,6 +48,15 @@ from campus.modules.publications.polls import (
     poll_result,
     poll_voters,
     write_poll,
+)
+from campus.modules.publications.reactions import (
+    PublicationReactionInput,
+    PublicationReactionState,
+    lock_publication_reactor,
+    read_profiled_publication_reactions,
+    read_publication_reactions,
+    require_publication_reaction_write,
+    set_publication_reaction,
 )
 from campus.modules.publications.subscriptions import is_page_subscriber
 from campus.modules.publications.tagging import CONFLICT, require_club_editor
@@ -70,6 +81,10 @@ __all__ = [
     "PostStatus",
     "Publication",
     "PublicationComment",
+    "PublicationReaction",
+    "PublicationReactionInput",
+    "PublicationReactionKind",
+    "PublicationReactionState",
     "PublicationVersion",
     "ReplyInput",
     "add_comment",
@@ -83,14 +98,19 @@ __all__ = [
     "get_section",
     "get_topic",
     "is_page_subscriber",
+    "lock_publication_reactor",
     "mark_deleted",
     "poll_result",
     "poll_voters",
     "purge_comments",
+    "read_profiled_publication_reactions",
+    "read_publication_reactions",
     "read_thread_comments",
     "require_club_editor",
+    "require_publication_reaction_write",
     "require_visible_topic",
     "revise_comment",
+    "set_publication_reaction",
     "visible_sections",
     "write_poll",
 ]

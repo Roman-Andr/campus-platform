@@ -24,6 +24,7 @@ import 'club_catalog.dart';
 import 'page_comment_api.dart';
 import 'page_comment_thread.dart';
 import 'page_polls.dart';
+import 'publication_reaction_dialog.dart';
 
 const communityPath = '/community-pages';
 const clubCatalogPath = '/clubs';
@@ -1103,6 +1104,25 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                     onPressed: () => _openPageComments(page, post),
                     icon: const Icon(Icons.chat_bubble_outline),
                     label: Text(l.pageThreadTitle),
+                  ),
+                if (post.status == PostStatus.published)
+                  TextButton.icon(
+                    key: ValueKey('page-reactions:${post.id}'),
+                    onPressed: () => openPublicationReactions<_Posts>(
+                      context: context,
+                      ref: ref,
+                      publicationId: post.id,
+                      pageId: page.id,
+                      source: _postsProvider(page.id),
+                      stillPresent: (result) => result.items.any(
+                        (item) =>
+                            item.id == post.id &&
+                            item.pageId == page.id &&
+                            item.status == PostStatus.published,
+                      ),
+                    ),
+                    icon: const Icon(Icons.favorite_border),
+                    label: Text(l.publicationReactionsTitle),
                   ),
                 if (post.status == PostStatus.published)
                   ReportContentButton(

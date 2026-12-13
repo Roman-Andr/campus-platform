@@ -8081,4 +8081,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pageThreadPosted => 'Comment posted.';
+
+  @override
+  String get publicationReactionsTitle => 'Reactions';
+
+  @override
+  String get publicationReactionsLoad => 'Load reactions';
+
+  @override
+  String get publicationReactionsError => 'Couldn’t update reactions.';
+
+  @override
+  String get publicationReactionsUncertain =>
+      'The change may already be saved. Check before changing it again.';
+
+  @override
+  String get publicationReactionLike => 'Like';
+
+  @override
+  String get publicationReactionLove => 'Love';
+
+  @override
+  String get publicationReactionLaugh => 'Funny';
+
+  @override
+  String get publicationReactionWow => 'Wow';
+
+  @override
+  String get publicationReactionSad => 'Sad';
+
+  @override
+  String publicationReactionCount(String label, int count) {
+    return '$label: $count';
+  }
+
+  @override
+  String get publicationReactionsRefreshFailed =>
+      'Reaction saved, but the counts couldn’t refresh.';
+
+  @override
+  String get publicationReactionsUnavailable => 'Reactions are unavailable.';
 }

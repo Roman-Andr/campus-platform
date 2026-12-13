@@ -8096,4 +8096,44 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pageThreadPosted => 'Комментарий опубликован.';
+
+  @override
+  String get publicationReactionsTitle => 'Реакции';
+
+  @override
+  String get publicationReactionsLoad => 'Загрузить реакции';
+
+  @override
+  String get publicationReactionsError => 'Не удалось обновить реакции.';
+
+  @override
+  String get publicationReactionsUncertain =>
+      'Возможно, реакция уже сохранена. Проверьте перед новым изменением.';
+
+  @override
+  String get publicationReactionLike => 'Нравится';
+
+  @override
+  String get publicationReactionLove => 'Обожаю';
+
+  @override
+  String get publicationReactionLaugh => 'Смешно';
+
+  @override
+  String get publicationReactionWow => 'Удивляет';
+
+  @override
+  String get publicationReactionSad => 'Грустно';
+
+  @override
+  String publicationReactionCount(String label, int count) {
+    return '$label: $count';
+  }
+
+  @override
+  String get publicationReactionsRefreshFailed =>
+      'Реакция сохранена, но не удалось обновить счётчики.';
+
+  @override
+  String get publicationReactionsUnavailable => 'Реакции недоступны.';
 }

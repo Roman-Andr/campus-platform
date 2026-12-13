@@ -775,6 +775,92 @@ void main() {
     expect(calls.last.headers['Authorization'], isNotEmpty);
   });
 
+  testWidgets(
+    'post reactions read once on open and only set or remove on taps',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const base = '/api/v1/community-pages/club';
+      const read = '$base/posts/poll/reactions';
+      const write = '$base/posts/poll/reaction';
+      String? selected;
+      var failRefresh = false;
+      final adapter = FakeHttpAdapter()
+        ..route((options) {
+          return switch ((options.path, options.method)) {
+            ('/api/v1/auth/token/refresh', _) => jsonBody(200, tokensJson(1)),
+            (base, 'GET') => jsonBody(200, _pollPage),
+            ('$base/posts', 'GET') => jsonBody(200, {
+              'items': [
+                {..._pollPost(voted: [], anonymous: true), 'poll': null},
+              ],
+            }),
+            (read, 'GET') when failRefresh => (() {
+              failRefresh = false;
+              return problemBody(503, 'internal_error');
+            })(),
+            (read, 'GET') => jsonBody(200, {
+              'counts': [
+                if (selected != null) {'kind': selected, 'count': 1},
+              ],
+              'own_kind': selected,
+              'can_react': true,
+            }),
+            (write, 'PUT') => (() {
+              selected = SentRequest(options).json['kind'] as String;
+              failRefresh = true;
+              return ResponseBody.fromString('', 204);
+            })(),
+            (write, 'DELETE') => (() {
+              selected = null;
+              return ResponseBody.fromString('', 204);
+            })(),
+            _ => jsonBody(200, {'items': <Object?>[], 'next_page': null}),
+          };
+        });
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(
+          const AppSettings(language: AppLanguage.english),
+        ),
+        adapter: adapter,
+      );
+      container.read(appRouterProvider).go(AppRoutes.communityPageOf('club'));
+      await tester.pumpAndSettle();
+      expect(
+        adapter.sent.where((r) => r.path == read || r.path == write),
+        isEmpty,
+      );
+      final open = find.byKey(const ValueKey('page-reactions:poll'));
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(adapter.sent.where((r) => r.path == read), hasLength(1));
+      const actionKey = Key('publication-reaction-action-like');
+      await tester.tap(find.byKey(actionKey));
+      await tester.pumpAndSettle();
+      expect(selected, 'like');
+      expect(find.textContaining('Reaction saved'), findsOneWidget);
+      expect(
+        find.byKey(const Key('publication-reaction-retry-write')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const Key('publication-reaction-read')));
+      await tester.pumpAndSettle();
+      expect(adapter.sent.where((r) => r.path == write), hasLength(1));
+      await tester.tap(find.byKey(actionKey));
+      await tester.pumpAndSettle();
+      expect(selected, isNull);
+      final writes = adapter.sent.where((r) => r.path == write).toList();
+      expect(writes.map((r) => r.method), ['PUT', 'DELETE']);
+      expect(
+        writes.map((r) => r.headers['Idempotency-Key']).toSet(),
+        hasLength(2),
+      );
+      expect(writes.every((r) => r.headers['Authorization'] != null), isTrue);
+      expect(adapter.sent.where((r) => r.path == read), hasLength(4));
+    },
+  );
+
   testWidgets('subscription feed opens by choice and rechecks an exact card', (
     tester,
   ) async {
