@@ -60,6 +60,7 @@ class ChatMessages extends Table {
   IntColumn get sequence => integer()();
   TextColumn get senderId => text()();
   TextColumn get body => text()();
+  BoolColumn get forwarded => boolean().withDefault(const Constant(false))();
   IntColumn get version => integer().withDefault(const Constant(1))();
   TextColumn get replyToId => text().nullable()();
 

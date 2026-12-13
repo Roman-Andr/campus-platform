@@ -7950,4 +7950,34 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get chatPinLimit =>
       'Открепите одно сообщение, прежде чем закрепить другое.';
+
+  @override
+  String get chatForwardAction => 'Переслать';
+
+  @override
+  String get chatForwardTitle => 'Пересылка сообщения';
+
+  @override
+  String get chatForwardChange => 'Выбрать другой чат';
+
+  @override
+  String get chatForwardEmpty => 'На этой странице нет доступных чатов.';
+
+  @override
+  String get chatForwardUnavailable => 'Сообщение или чат недоступны.';
+
+  @override
+  String get chatForwardUnsupported =>
+      'Можно переслать только текст без ссылок, цитат и вложений.';
+
+  @override
+  String get chatForwardStale =>
+      'Предпросмотр устарел. Выберите чат снова и проверьте новый предпросмотр.';
+
+  @override
+  String get chatForwardUncertain =>
+      'Возможно, сообщение уже переслано. Проверьте чат получателя, прежде чем начать заново.';
+
+  @override
+  String get chatForwardBadge => 'Переслано';
 }

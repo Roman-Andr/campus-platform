@@ -109,8 +109,8 @@ class AdminDisputeDetailOutPaymentNull implements AdminDisputeDetailOutPayment {
 sealed class DisputeDetailOutPayment {
   factory DisputeDetailOutPayment.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches95(json)) "DisputePaymentOut",
-      if (_matches96(json)) "Null",
+      if (_matches96(json)) "DisputePaymentOut",
+      if (_matches97(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -171,8 +171,8 @@ bool _matches16(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
 bool _matches17(Object? value) => ((value == null));
-bool _matches95(Object? value) => (_matches10(value));
-bool _matches96(Object? value) => ((value == null));
+bool _matches96(Object? value) => (_matches10(value));
+bool _matches97(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

@@ -1835,6 +1835,12 @@ msgstr ""
 msgid "This code belongs to the other attendance mode of the event."
 msgstr ""
 
+msgid "Only plain text without links, quotes or attachments can be forwarded."
+msgstr ""
+
+msgid "Open a new forwarding preview."
+msgstr ""
+
 msgid "This chat already has five pinned messages."
 msgstr ""
 

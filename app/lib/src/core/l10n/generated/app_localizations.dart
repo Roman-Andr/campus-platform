@@ -13932,6 +13932,60 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открепите одно сообщение, прежде чем закрепить другое.'**
   String get chatPinLimit;
+
+  /// Forward an ordinary chat message
+  ///
+  /// In ru, this message translates to:
+  /// **'Переслать'**
+  String get chatForwardAction;
+
+  /// Chat forwarding dialog title
+  ///
+  /// In ru, this message translates to:
+  /// **'Пересылка сообщения'**
+  String get chatForwardTitle;
+
+  /// Change the selected forward destination
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать другой чат'**
+  String get chatForwardChange;
+
+  /// Forward destination picker has no chats on the current page
+  ///
+  /// In ru, this message translates to:
+  /// **'На этой странице нет доступных чатов.'**
+  String get chatForwardEmpty;
+
+  /// Neutral forwarding access or preview error
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение или чат недоступны.'**
+  String get chatForwardUnavailable;
+
+  /// Only a supported complete plain text message can be forwarded
+  ///
+  /// In ru, this message translates to:
+  /// **'Можно переслать только текст без ссылок, цитат и вложений.'**
+  String get chatForwardUnsupported;
+
+  /// Forwarding preview became stale before a known successful send
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр устарел. Выберите чат снова и проверьте новый предпросмотр.'**
+  String get chatForwardStale;
+
+  /// Warning after a possibly committed forward with an unavailable receipt
+  ///
+  /// In ru, this message translates to:
+  /// **'Возможно, сообщение уже переслано. Проверьте чат получателя, прежде чем начать заново.'**
+  String get chatForwardUncertain;
+
+  /// Destination bubble marker identifying forwarded content without source attribution
+  ///
+  /// In ru, this message translates to:
+  /// **'Переслано'**
+  String get chatForwardBadge;
 }
 
 class _AppLocalizationsDelegate

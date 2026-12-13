@@ -299,6 +299,9 @@ class ChatStore {
             sequence: message.sequence,
             senderId: message.senderId,
             body: message.text,
+            forwarded: Value(
+              message.forwarded || (existing?.forwarded ?? false),
+            ),
             version: Value(message.version),
             replyToId: Value(message.replyToId),
             replyToPayload: Value(
@@ -397,6 +400,7 @@ class ChatStore {
     clientId: row.clientId,
     sequence: row.sequence,
     text: row.body,
+    forwarded: row.forwarded,
     replyToId: row.replyToId,
     replyTo: _replyOf(row.replyToPayload),
     version: row.version,

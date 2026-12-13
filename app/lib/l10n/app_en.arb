@@ -4963,5 +4963,41 @@
   "chatPinLimit": "Unpin a message before pinning another.",
   "@chatPinLimit": {
     "description": "Shared ordinary chat message pins"
+  },
+  "chatForwardAction": "Forward",
+  "@chatForwardAction": {
+    "description": "Forward an ordinary chat message"
+  },
+  "chatForwardTitle": "Forward message",
+  "@chatForwardTitle": {
+    "description": "Chat forwarding dialog title"
+  },
+  "chatForwardChange": "Choose another chat",
+  "@chatForwardChange": {
+    "description": "Change the selected forward destination"
+  },
+  "chatForwardEmpty": "No available chats on this page.",
+  "@chatForwardEmpty": {
+    "description": "Forward destination picker has no chats on the current page"
+  },
+  "chatForwardUnavailable": "The message or chat is unavailable.",
+  "@chatForwardUnavailable": {
+    "description": "Neutral forwarding access or preview error"
+  },
+  "chatForwardUnsupported": "Only plain text without links, quotes, or attachments can be forwarded.",
+  "@chatForwardUnsupported": {
+    "description": "Only a supported complete plain text message can be forwarded"
+  },
+  "chatForwardStale": "The preview is no longer current. Choose the chat again to review a fresh preview.",
+  "@chatForwardStale": {
+    "description": "Forwarding preview became stale before a known successful send"
+  },
+  "chatForwardUncertain": "This message might already have been forwarded. Check the destination chat before starting again.",
+  "@chatForwardUncertain": {
+    "description": "Warning after a possibly committed forward with an unavailable receipt"
+  },
+  "chatForwardBadge": "Forwarded",
+  "@chatForwardBadge": {
+    "description": "Destination bubble marker identifying forwarded content without source attribution"
   }
 }

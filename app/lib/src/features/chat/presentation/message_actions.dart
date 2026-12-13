@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 
-enum MessageAction { reply, react, edit, delete, report, pin, unpin }
+enum MessageAction { reply, react, edit, delete, report, forward, pin, unpin }
 
 Future<MessageAction?> showMessageActions(
   BuildContext context,
@@ -48,6 +48,7 @@ Widget _actionTile(BuildContext context, MessageAction action) {
       MessageAction.edit => Icons.edit_outlined,
       MessageAction.delete => Icons.delete_outline,
       MessageAction.report => Icons.flag_outlined,
+      MessageAction.forward => Icons.forward_outlined,
       MessageAction.pin => Icons.push_pin_outlined,
       MessageAction.unpin => Icons.push_pin,
     }),
@@ -57,6 +58,7 @@ Widget _actionTile(BuildContext context, MessageAction action) {
       MessageAction.edit => l10n.chatEdit,
       MessageAction.delete => l10n.chatDelete,
       MessageAction.report => l10n.complaintAction,
+      MessageAction.forward => l10n.chatForwardAction,
       MessageAction.pin => l10n.chatPinMessage,
       MessageAction.unpin => l10n.chatUnpinMessage,
     }),

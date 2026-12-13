@@ -7320,5 +7320,41 @@
   "chatPinLimit": "Открепите одно сообщение, прежде чем закрепить другое.",
   "@chatPinLimit": {
     "description": "Shared ordinary chat message pins"
+  },
+  "chatForwardAction": "Переслать",
+  "@chatForwardAction": {
+    "description": "Forward an ordinary chat message"
+  },
+  "chatForwardTitle": "Пересылка сообщения",
+  "@chatForwardTitle": {
+    "description": "Chat forwarding dialog title"
+  },
+  "chatForwardChange": "Выбрать другой чат",
+  "@chatForwardChange": {
+    "description": "Change the selected forward destination"
+  },
+  "chatForwardEmpty": "На этой странице нет доступных чатов.",
+  "@chatForwardEmpty": {
+    "description": "Forward destination picker has no chats on the current page"
+  },
+  "chatForwardUnavailable": "Сообщение или чат недоступны.",
+  "@chatForwardUnavailable": {
+    "description": "Neutral forwarding access or preview error"
+  },
+  "chatForwardUnsupported": "Можно переслать только текст без ссылок, цитат и вложений.",
+  "@chatForwardUnsupported": {
+    "description": "Only a supported complete plain text message can be forwarded"
+  },
+  "chatForwardStale": "Предпросмотр устарел. Выберите чат снова и проверьте новый предпросмотр.",
+  "@chatForwardStale": {
+    "description": "Forwarding preview became stale before a known successful send"
+  },
+  "chatForwardUncertain": "Возможно, сообщение уже переслано. Проверьте чат получателя, прежде чем начать заново.",
+  "@chatForwardUncertain": {
+    "description": "Warning after a possibly committed forward with an unavailable receipt"
+  },
+  "chatForwardBadge": "Переслано",
+  "@chatForwardBadge": {
+    "description": "Destination bubble marker identifying forwarded content without source attribution"
   }
 }

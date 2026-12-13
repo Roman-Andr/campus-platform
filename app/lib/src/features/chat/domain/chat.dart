@@ -152,6 +152,7 @@ class ChatThreadItem {
     this.documents = const [],
     this.outgoing,
     this.viaAssistant = false,
+    this.forwarded = false,
   });
 
   /// Server id; null for a message that is still in the outbox.
@@ -161,6 +162,7 @@ class ChatThreadItem {
   final String senderId;
   final String text;
   final bool viaAssistant;
+  final bool forwarded;
 
   /// Server creation time for a delivered message, local send time for a
   /// pending one.
@@ -220,6 +222,7 @@ List<ChatThreadItem> chatThread({
         senderId: message.senderId,
         text: message.text,
         viaAssistant: message.viaAssistant,
+        forwarded: message.forwarded,
         createdAt: message.createdAt,
         sequence: message.sequence,
         version: message.version,

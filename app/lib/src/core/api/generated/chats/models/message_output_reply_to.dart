@@ -49,8 +49,8 @@ class QuoteOutput implements MessageOutputReplyTo {
 sealed class MessageOutputReplyTo {
   factory MessageOutputReplyTo.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches61(json)) "QuoteOutput",
-      if (_matches62(json)) "Null",
+      if (_matches62(json)) "QuoteOutput",
+      if (_matches63(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -75,27 +75,27 @@ class MessageOutputReplyToNull implements MessageOutputReplyTo {
   Object? toJson() => value;
 }
 
-bool _matches61(Object? value) => (_matches65(value));
-bool _matches65(Object? value) =>
+bool _matches62(Object? value) => (_matches66(value));
+bool _matches66(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("sender_id")) &&
     (value is! Map<String, Object?> || value.containsKey("text")) &&
     (value is! Map<String, Object?> || value.containsKey("created_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches67(value["id"])) &&
+        _matches68(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("sender_id") ||
-        _matches68(value["sender_id"])) &&
+        _matches69(value["sender_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("text") ||
-        _matches69(value["text"])) &&
+        _matches70(value["text"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("created_at") ||
-        _matches70(value["created_at"])) &&
+        _matches71(value["created_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches67(Object? value) => ((value is String));
 bool _matches68(Object? value) => ((value is String));
 bool _matches69(Object? value) => ((value is String));
 bool _matches70(Object? value) => ((value is String));
-bool _matches62(Object? value) => ((value == null));
+bool _matches71(Object? value) => ((value is String));
+bool _matches63(Object? value) => ((value == null));

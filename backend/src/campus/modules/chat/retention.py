@@ -68,13 +68,14 @@ _ARCHIVE_SQL = text(
         RETURNING message.id, message.chat_id, message.sender_id,
                   message.client_id, message.sequence, message.text,
                   message.reply_to_id, message.version, message.deleted_at,
-                  message.created_at, message.via_assistant, message.has_documents
+                  message.created_at, message.via_assistant, message.has_documents,
+                  message.forwarded
     )
     INSERT INTO chat_message_archive
         (id, chat_id, sender_id, client_id, sequence, text, reply_to_id,
-         version, deleted_at, created_at, via_assistant, has_documents)
+         version, deleted_at, created_at, via_assistant, has_documents, forwarded)
     SELECT id, chat_id, sender_id, client_id, sequence, text, reply_to_id,
-           version, deleted_at, created_at, via_assistant, has_documents
+           version, deleted_at, created_at, via_assistant, has_documents, forwarded
     FROM moved
     ON CONFLICT (id, created_at) DO NOTHING
     RETURNING id

@@ -63,6 +63,8 @@ enum ProblemCodeValue {
   chatMessageDocumentsInvalid("chat-message-documents-invalid"),
   chatSummaryUnavailable("chat-summary-unavailable"),
   chatForbidden("chat_forbidden"),
+  chatForwardStale("chat_forward_stale"),
+  chatForwardUnsupported("chat_forward_unsupported"),
   chatGroupManaged("chat_group_managed"),
   chatLinkInvalid("chat_link_invalid"),
   chatMessageConflict("chat_message_conflict"),
@@ -501,6 +503,12 @@ sealed class ProblemCode {
     ProblemCodeValue.chatSummaryUnavailable,
   );
   static const chatForbidden = ProblemCodeKnown(ProblemCodeValue.chatForbidden);
+  static const chatForwardStale = ProblemCodeKnown(
+    ProblemCodeValue.chatForwardStale,
+  );
+  static const chatForwardUnsupported = ProblemCodeKnown(
+    ProblemCodeValue.chatForwardUnsupported,
+  );
   static const chatGroupManaged = ProblemCodeKnown(
     ProblemCodeValue.chatGroupManaged,
   );

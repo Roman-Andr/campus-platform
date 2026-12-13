@@ -20,6 +20,7 @@ class MessageBubble extends StatelessWidget {
     this.time,
     this.edited = false,
     this.viaAssistant = false,
+    this.forwarded = false,
     this.delivery,
     this.deliveryLabel,
     this.highlighted = false,
@@ -41,6 +42,7 @@ class MessageBubble extends StatelessWidget {
   final String? time;
   final bool edited;
   final bool viaAssistant;
+  final bool forwarded;
   final MessageDelivery? delivery;
   final String? deliveryLabel;
   final bool highlighted;
@@ -128,6 +130,12 @@ class MessageBubble extends StatelessWidget {
                   ),
                 if (viaAssistant)
                   Text(l10n.timelineViaAssistant, style: metadata),
+                if (forwarded)
+                  Text(
+                    l10n.chatForwardBadge,
+                    key: ValueKey('chat-forwarded-$id'),
+                    style: metadata,
+                  ),
                 ?quote,
                 ?photos,
                 ?documents,
