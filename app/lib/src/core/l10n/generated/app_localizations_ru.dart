@@ -1098,6 +1098,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingCancel => 'Отменить объявление';
 
   @override
+  String get helpDraftDiscard => 'Удалить закрытый черновик';
+
+  @override
+  String get helpDraftDiscardTitle => 'Удалить закрытый черновик?';
+
+  @override
+  String get helpDraftDiscardBody =>
+      'Черновик и его фотографии будут удалены. Объявление не будет опубликовано.';
+
+  @override
   String get listingCancelTitle => 'Отменить объявление?';
 
   @override

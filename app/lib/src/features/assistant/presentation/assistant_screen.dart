@@ -23,6 +23,7 @@ import '../../booking/application/booking.dart';
 import '../../listings/application/assistant_listing_seed.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/create_listing_screen.dart';
+import '../../listings/presentation/help_screen.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/assistant_share.dart';
 import '../application/assistant_share_document.dart';
@@ -1069,7 +1070,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         (exchange) => (exchange.actions ?? const <AssistantActionCard>[]).any(
           (candidate) =>
               candidate.id == card.id &&
-              candidate.operation == assistantGiveawayPhotoDraftOperation &&
+              candidate.operation == card.operation &&
               candidate.parameters.photoId == card.parameters.photoId,
         ),
       );
@@ -1079,11 +1080,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final session = _cancel;
     final conversationId = _activeConversation ?? widget.conversationId;
     final card = _resolvedActions[original.id] ?? original;
+    final kind = assistantPhotoDraftKind(card.operation);
     if (owner == null ||
         conversationId == null ||
         _busy ||
         !ref.read(networkStatusProvider) ||
-        card.operation != assistantGiveawayPhotoDraftOperation ||
+        kind == null ||
         card.state != ActionState.executed) {
       return;
     }
@@ -1104,8 +1106,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (!visible()) return;
       if (listing.id != card.targetId ||
           listing.authorId != viewer.id ||
-          listing.kind != 'giveaway' ||
-          listing.status != ListingStatus.draft) {
+          listing.kind != kind ||
+          listing.status != ListingStatus.draft ||
+          (kind == 'help' &&
+              listing.version != card.parameters.listingVersion)) {
         setState(
           () => _actionErrors[card.id] = l10n.assistantPhotoDraftUnavailable,
         );
@@ -1119,7 +1123,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             builder: (_) => FutureBuilder<DioException>(
               future: session.whenCancel,
               builder: (context, _) => owns()
-                  ? CreateListingScreen(initial: listing)
+                  ? kind == 'help'
+                        ? CreateHelpScreen.forPhotoDraft(listing, session)
+                        : CreateListingScreen(initial: listing)
                   : Scaffold(appBar: AppBar(leading: const BackButton())),
             ),
           ),
@@ -1143,7 +1149,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     String? galleryConversation,
   }) async {
     final session = gallerySession ?? _cancel;
-    final privateDraft = card.operation == assistantGiveawayPhotoDraftOperation;
+    final privateDraft = assistantPhotoDraftKind(card.operation) != null;
     final route = privateDraft ? ModalRoute.of(context) : null;
     bool active() =>
         mounted &&
@@ -1223,6 +1229,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             refreshListings(ref);
           case 'draft_message':
           case assistantGiveawayPhotoDraftOperation:
+          case assistantHelpPhotoDraftOperation:
             break;
           case 'publish_giveaway':
           case 'publish_help_request':
@@ -2043,8 +2050,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                           : AssistantDecision.confirm,
                                       gallerySession:
                                           card.parameters.gallery == null &&
-                                              card.operation !=
-                                                  assistantGiveawayPhotoDraftOperation
+                                              assistantPhotoDraftKind(
+                                                    card.operation,
+                                                  ) ==
+                                                  null
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
@@ -2057,8 +2066,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       AssistantDecision.reject,
                                       gallerySession:
                                           card.parameters.gallery == null &&
-                                              card.operation !=
-                                                  assistantGiveawayPhotoDraftOperation
+                                              assistantPhotoDraftKind(
+                                                    card.operation,
+                                                  ) ==
+                                                  null
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,

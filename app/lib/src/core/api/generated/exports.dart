@@ -370,6 +370,7 @@ export 'listings/models/exchange_offer_input.dart';
 export 'listings/models/exchange_offer_list.dart';
 export 'listings/models/favorite_output.dart';
 export 'listings/models/giveaway_input.dart';
+export 'listings/models/help_draft_publication_input.dart';
 export 'listings/models/help_request_input.dart';
 export 'listings/models/interaction_cancellation_preview.dart';
 export 'listings/models/interaction_output_cancelled_by.dart';
