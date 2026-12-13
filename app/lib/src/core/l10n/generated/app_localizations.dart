@@ -10460,6 +10460,36 @@ abstract class AppLocalizations {
   /// **'Убрать карточку'**
   String get assistantContextRemove;
 
+  /// No description provided for @assistantQuotePick.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цитировать ответ'**
+  String get assistantQuotePick;
+
+  /// No description provided for @assistantQuoteHelp.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выделите до 400 символов в одном фрагменте. Цитата добавится только в черновик.'**
+  String get assistantQuoteHelp;
+
+  /// No description provided for @assistantQuoteAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить цитату'**
+  String get assistantQuoteAttach;
+
+  /// No description provided for @assistantQuoteRemove.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать цитату'**
+  String get assistantQuoteRemove;
+
+  /// No description provided for @assistantQuoteUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом ответе нет доступных фрагментов для цитирования.'**
+  String get assistantQuoteUnavailable;
+
   /// Assistant document preview or attachment control.
   ///
   /// In ru, this message translates to:
@@ -12164,6 +12194,12 @@ abstract class AppLocalizations {
   /// **'Вход через Telegram недоступен. Используйте код из письма.'**
   String get telegramSignInUnavailable;
 
+  /// No description provided for @foodReplacementLifetime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый срок актуальности еды (минуты)'**
+  String get foodReplacementLifetime;
+
   /// No description provided for @foodLifetime.
   ///
   /// In ru, this message translates to:
@@ -12499,6 +12535,60 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Публикации'**
   String get communityPosts;
+
+  /// Personal page: personalPageTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Личная страница'**
+  String get personalPageTitle;
+
+  /// Personal page: pageCommentPolicy
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто может комментировать'**
+  String get pageCommentPolicy;
+
+  /// Load the next page of posts
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать ещё публикации'**
+  String get pageMorePosts;
+
+  /// Personal page: pageEveryone
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get pageEveryone;
+
+  /// Personal page: pageSubscribers
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписчики'**
+  String get pageSubscribers;
+
+  /// Personal page: pageNobody
+  ///
+  /// In ru, this message translates to:
+  /// **'Никто'**
+  String get pageNobody;
+
+  /// Personal page: pageCloseComments
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть комментарии'**
+  String get pageCloseComments;
+
+  /// Personal page: pageOpenComments
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть комментарии'**
+  String get pageOpenComments;
+
+  /// Personal page: pageUnavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Страница недоступна.'**
+  String get pageUnavailable;
 
   /// communityNoPosts
   ///
