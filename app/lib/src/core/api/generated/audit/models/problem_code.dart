@@ -35,6 +35,10 @@ enum ProblemCodeValue {
   assistantPhotoNotAttached("assistant-photo-not-attached"),
   assistantPhotoSelectionRequired("assistant-photo-selection-required"),
   assistantPinLimit("assistant-pin-limit"),
+  assistantDocumentPreviewUnavailable("assistant_document_preview_unavailable"),
+  assistantDocumentTooLarge("assistant_document_too_large"),
+  assistantDocumentUnreadable("assistant_document_unreadable"),
+  assistantDocumentUnsupported("assistant_document_unsupported"),
   badRequest("bad_request"),
   blockSelf("block_self"),
   bookingAlreadyCancelled("booking_already_cancelled"),
@@ -409,6 +413,18 @@ sealed class ProblemCode {
   );
   static const assistantPinLimit = ProblemCodeKnown(
     ProblemCodeValue.assistantPinLimit,
+  );
+  static const assistantDocumentPreviewUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentPreviewUnavailable,
+  );
+  static const assistantDocumentTooLarge = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentTooLarge,
+  );
+  static const assistantDocumentUnreadable = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentUnreadable,
+  );
+  static const assistantDocumentUnsupported = ProblemCodeKnown(
+    ProblemCodeValue.assistantDocumentUnsupported,
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);

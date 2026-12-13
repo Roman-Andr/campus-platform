@@ -10472,6 +10472,96 @@ abstract class AppLocalizations {
   /// **'Убрать карточку'**
   String get assistantContextRemove;
 
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать документ'**
+  String get assistantDocumentChoose;
+
+  /// Native file-picker filter name for the three accepted document formats.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документы (PDF, DOCX, TXT)'**
+  String get assistantDocumentTypes;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документ слишком большой для предпросмотра.'**
+  String get assistantDocumentTooLarge;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать текст. У PDF со сканами может не быть текстового слоя.'**
+  String get assistantDocumentNoText;
+
+  /// Explain server processing before opening the document file picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбранный файл отправится на сервер «Кампуса» для извлечения текста. «Кампус» не сохраняет оригинал и не отправляет его ИИ-модели. Модель получит только выбранный вами текст и только после нажатия «Отправить».'**
+  String get assistantDocumentUploadDisclosure;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Файл используется только для предпросмотра. При отправке ассистент получит только выбранный текст; он может появиться в ответе.'**
+  String get assistantDocumentPrivacy;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Страница {number}'**
+  String assistantDocumentPage(int number);
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать эту страницу'**
+  String get assistantDocumentSelectPage;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр текста'**
+  String get assistantDocumentPreview;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать выделенный текст'**
+  String get assistantDocumentUseSelection;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать весь этот текст'**
+  String get assistantDocumentUsePreview;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текст для прикрепления'**
+  String get assistantDocumentSelected;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрано слишком много. Сократите отрывок.'**
+  String get assistantDocumentExcerptTooLong;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить выбранный текст'**
+  String get assistantDocumentAttachSelection;
+
+  /// Assistant document preview or attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать отрывок документа'**
+  String get assistantDocumentRemove;
+
   /// No description provided for @assistantEmpty.
   ///
   /// In ru, this message translates to:

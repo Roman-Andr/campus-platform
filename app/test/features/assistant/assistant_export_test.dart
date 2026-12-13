@@ -101,6 +101,7 @@ class _ExportHistory implements AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
   }) => throw UnimplementedError();
 }
 

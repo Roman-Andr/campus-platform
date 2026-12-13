@@ -7,6 +7,7 @@ class AssistantInput {
     required this.text,
     this.photoIds,
     this.context,
+    this.documentExcerpt,
     this.additionalProperties = const {},
   });
 
@@ -20,6 +21,9 @@ class AssistantInput {
     context: json.containsKey("context")
         ? AssistantContextRef.fromJson(json["context"] as Map<String, Object?>)
         : null,
+    documentExcerpt: json.containsKey("document_excerpt")
+        ? json["document_excerpt"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -32,7 +36,14 @@ class AssistantInput {
 
   final AssistantContextRef? context;
 
-  static const _knownKeys = <String>{"text", "photo_ids", "context"};
+  final String? documentExcerpt;
+
+  static const _knownKeys = <String>{
+    "text",
+    "photo_ids",
+    "context",
+    "document_excerpt",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -43,5 +54,6 @@ class AssistantInput {
     if (this.photoIds != null)
       "photo_ids": this.photoIds?.map((item) => item).toList(),
     if (this.context != null) "context": this.context?.toJson(),
+    if (this.documentExcerpt != null) "document_excerpt": this.documentExcerpt,
   };
 }

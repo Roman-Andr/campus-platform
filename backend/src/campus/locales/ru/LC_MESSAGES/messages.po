@@ -371,6 +371,9 @@ msgstr "Уточните время в объявлении или выбери�
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr "Выберите файл CSV размером не более {max_bytes} байт."
 
+msgid "Choose a PDF, DOCX or UTF-8 TXT file."
+msgstr "Выберите файл PDF, DOCX или TXT в кодировке UTF-8."
+
 msgid "Choose a campus city."
 msgstr "Выберите город-кампус."
 
@@ -536,6 +539,9 @@ msgstr "Вложения спора недоступны"
 
 msgid "Document photos are forbidden"
 msgstr "Фотографии документов запрещены"
+
+msgid "Document preview is temporarily unavailable."
+msgstr "Предпросмотр документа временно недоступен."
 
 msgid "Document storage is temporarily unavailable."
 msgstr "Хранилище документов временно недоступно."
@@ -959,6 +965,9 @@ msgstr "Отметка неявки закрыта."
 
 msgid "Not enough units left."
 msgstr "Не хватает свободных единиц."
+
+msgid "No readable text could be extracted within the document preview limits."
+msgstr "Не удалось извлечь читаемый текст в пределах ограничений предпросмотра."
 
 msgid "Not found"
 msgstr "Не найдено"
@@ -1488,6 +1497,9 @@ msgstr "Время или место мероприятия изменено."
 
 msgid "The evidence photo could not be retrieved. Try again later."
 msgstr "Не удалось получить приложенное фото. Повторите попытку позже."
+
+msgid "The file is too large to preview."
+msgstr "Файл слишком большой для предпросмотра."
 
 msgid "The food offer expired and the reservation was cancelled."
 msgstr "Срок актуальности еды истёк, бронь отменена."

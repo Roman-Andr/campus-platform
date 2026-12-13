@@ -155,7 +155,34 @@ and exhausted quota do not enter the set; the gateway still checks consent
 and reserves the actual quota. Rejected requests do not renew its TTL.
 An unavailable replay store fails closed before any provider request.
 
-### Private Giveaway draft with a selected chat photo
+## Transient PDF, DOCX and TXT preview
+
+The authenticated upload takes one binary body, not a filename or URL.
+It is capped while reading and rate-limited per account. The local parser
+runs with separate time, CPU and address-space limits, does not persist the
+original, and returns plain text only, without loading external links,
+running document code, rendering HTML, or calling an AI provider. The
+archive preflight rejects encrypted entries, excessive expansion, macros,
+embedded objects and XML DTDs. PDF keeps actual page numbers; DOCX and UTF-8
+TXT do not have invented pages. Image-only PDFs without extractable text
+are unsupported; [pypdf does not perform OCR][pypdf]. DOCX text uses the
+existing [python-docx paragraph/table API][docx].
+
+The app sends only the explicitly chosen text when the user sends the draft.
+The raw document, file name and unselected preview text are never sent to
+the model. The selection is pseudonymized and separately encoded as
+untrusted data. The turn's replay binding includes only a keyed fingerprint
+of the excerpt (plus any existing typed card reference), not the excerpt
+itself. As with ordinary dialogue, text quoted in the assistant's answer
+may be retained in private chat history until cleared or expired.
+
+[pypdf]: https://pypdf.readthedocs.io/en/7.0.0/user/extract-text.html
+[docx]: https://python-docx.readthedocs.io/en/stable/api/document.html
+
+Official-reference requests still bind the selection for replay, but do not
+pass it to the model or use it as official evidence.
+
+## Private Giveaway draft with a selected chat photo
 
 A separate proposal can select one existing assistant photo for a fresh
 private Giveaway draft. It does not write a draft before confirmation and

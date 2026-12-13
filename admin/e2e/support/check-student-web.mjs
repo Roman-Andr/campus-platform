@@ -6,7 +6,8 @@ import { chromium, expect, firefox } from '@playwright/test';
 
 import { enableWebPush, receiveWithTabClosed } from './check-web-push.mjs';
 
-const origin = 'https://localhost';
+const origin = new URL(process.env.CAMPUS_WEB_ORIGIN || 'https://localhost').origin;
+const composeOverride = process.env.CAMPUS_CI_WEB_COMPOSE_OVERRIDE;
 const cookieName = '__Secure-campus-web-refresh';
 const browserOptions = {
   ignoreHTTPSErrors: true,
@@ -24,6 +25,7 @@ function fixture(...args) {
     '.env.example',
     '-f',
     'compose.yaml',
+    ...(composeOverride ? ['-f', composeOverride] : []),
     'exec',
     '-T',
     'api',
