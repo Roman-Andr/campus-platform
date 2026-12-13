@@ -2727,10 +2727,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatFailureUnexpected => 'The message was not sent. Try again.';
 
   @override
+  String get chatSharedTitle => 'Shared content';
+
+  @override
+  String get chatSharedMedia => 'Media';
+
+  @override
+  String get chatSharedLinks => 'Links';
+
+  @override
+  String get chatSharedSearch => 'Search shared content';
+
+  @override
+  String get chatSharedEmptyWindow =>
+      'No matches in this batch. More messages may be available.';
+
+  @override
+  String get chatSharedEmpty => 'No shared content found.';
+
+  @override
+  String get chatSharedUnavailable => 'Shared content is no longer available.';
+
+  @override
+  String get chatSharedRefreshHint =>
+      'Search or refresh to see current shared content.';
+
+  @override
+  String get chatSharedOpenSource => 'Open original message';
+
+  @override
+  String get chatSharedMore => 'More';
+
+  @override
+  String get chatSharedClose => 'Close';
+
+  @override
+  String chatSharedPhotos(int count) {
+    return '$count photos';
+  }
+
+  @override
   String get chatSearchTitle => 'Search chats';
 
   @override
   String get chatSearchHint => 'Word or phrase';
+
+  @override
+  String get chatSharedFiles => 'Files';
+
+  @override
+  String get chatSharedFileSearch => 'Search by filename';
 
   @override
   String get chatSearchClear => 'Clear search';

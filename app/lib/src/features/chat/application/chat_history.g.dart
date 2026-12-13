@@ -86,7 +86,7 @@ final class ChatHistoryProvider
   }
 }
 
-String _$chatHistoryHash() => r'a818f79904e4c97528e9fa16ae44c2d77715119b';
+String _$chatHistoryHash() => r'7cbf6fa52ec1fc605fc05f4cf59fd2c28ffaaeaa';
 
 /// Loads and reconciles the history of one dialog.
 ///

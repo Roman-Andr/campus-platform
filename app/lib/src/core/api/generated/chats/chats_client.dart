@@ -15,6 +15,9 @@ import 'models/chat_summary_settings.dart' as models show ChatSummarySettings;
 import 'models/chat_upload_output.dart' as models show ChatUploadOutput;
 import 'models/document_declaration.dart' as models show DocumentDeclaration;
 import 'models/document_receipt.dart' as models show DocumentReceipt;
+import 'models/list_chat_shared_section.dart'
+    as models
+    show ListChatSharedSection;
 import 'models/list_chats_kind.dart' as models show ListChatsKind;
 import 'models/list_chats_order_by.dart' as models show ListChatsOrderBy;
 import 'models/member_output.dart' as models show MemberOutput;
@@ -27,6 +30,9 @@ import 'models/page_chat_output.dart' as models show PageChatOutput;
 import 'models/page_chat_search_result.dart'
     as models
     show PageChatSearchResult;
+import 'models/page_chat_shared_message.dart'
+    as models
+    show PageChatSharedMessage;
 import 'models/page_message_output.dart' as models show PageMessageOutput;
 import 'models/presence_heartbeat_input.dart'
     as models
@@ -259,6 +265,70 @@ class ChatsClient {
           Uri.encodeComponent(documentId),
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// List Chat Shared
+  ///
+  /// List current chat media, inert URL text or file metadata by source message.
+  ///
+  /// Items may be empty despite a continuation when no row in that scan
+  /// window matched. File bytes and external previews are not included.
+  Future<models.PageChatSharedMessage> listChatShared({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required models.ListChatSharedSection section,
+
+    /// Search media captions, displayed links or attached filenames.
+    String? q,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((section.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" +
+          Uri.encodeComponent(chatId) +
+          "/shared/" +
+          Uri.encodeComponent((section.toJson()).toString()),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (q != null) "q": q,
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageChatSharedMessage.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 

@@ -218,6 +218,95 @@ void main() {
     expect(find.text(label), findsNothing);
   });
 
+  testWidgets('shared search and More scroll above a short IME at 200%', (
+    tester,
+  ) async {
+    const label = 'https://links.invalid/inert';
+    final shared = _SharedUiApi()
+      ..reply = (kind, cursor) async => switch ((kind, cursor)) {
+        (ChatSharedKind.links, null) => const ChatSharedPage(
+          items: [],
+          nextPage: 'compact-next',
+        ),
+        (ChatSharedKind.links, 'compact-next') => const ChatSharedPage(
+          items: [
+            ChatSharedItem(
+              id: 'compact-source',
+              chatId: testChatId,
+              messageId: 'compact-source',
+              sequence: 7,
+              kind: ChatSharedKind.links,
+              linkLabels: [label],
+            ),
+          ],
+        ),
+        _ => const ChatSharedPage(items: []),
+      };
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(640, 380);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpChats(
+      tester,
+      api: FakeChatApi(chats: [chatJson(id: testChatId)]),
+      extraOverrides: [chatSharedApiProvider.overrideWithValue(shared)],
+    );
+    await openChat(tester);
+    await tester.tap(find.byKey(const Key('chat-shared-open')));
+    await tester.pumpAndSettle();
+    final scroll = find.byKey(const Key('chat-shared-scroll'));
+    final scrollable = find.descendant(
+      of: scroll,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    expect(scrollable, findsOneWidget);
+    final links = find.text('Links');
+    await tester.ensureVisible(links);
+    await tester.tap(links);
+    await tester.pumpAndSettle();
+    final query = find.byKey(const Key('chat-shared-query'));
+    await tester.scrollUntilVisible(query, 32, scrollable: scrollable);
+    await tester.showKeyboard(query);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await tester.pumpAndSettle();
+    await tester.enterText(query, 'inert');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(shared.calls.last.query, 'inert');
+    expect(shared.calls.last.cursor, isNull);
+    expect(tester.takeException(), isNull);
+
+    final more = find.byKey(const Key('chat-shared-more'));
+    final callsBeforeMore = shared.calls.length;
+    await tester.scrollUntilVisible(more, 32, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    final moreCenter = tester.getCenter(more);
+    expect(tester.getRect(scroll).contains(moreCenter), isTrue);
+    expect(moreCenter.dy, lessThan(180)); // 380px window - 200px IME.
+    expect(more.hitTestable(), findsOneWidget);
+    expect(shared.calls, hasLength(callsBeforeMore));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(shared.calls.last.cursor, 'compact-next');
+    expect(shared.verified, isEmpty);
+    final item = find.byKey(const ValueKey('chat-shared-compact-source'));
+    await tester.scrollUntilVisible(item, 32, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    final visibleItem = tester.getRect(item).intersect(tester.getRect(scroll));
+    expect(visibleItem.height, greaterThanOrEqualTo(44));
+    expect(visibleItem.center.dy, lessThan(180));
+    await tester.tapAt(visibleItem.center);
+    await tester.pumpAndSettle();
+    expect(shared.verified.single.messageId, 'compact-source');
+    expect(find.byType(ChatSharedDialog), findsOneWidget);
+    expect(find.text(label), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shared links clear on stale realtime but can be searched', (
     tester,
   ) async {

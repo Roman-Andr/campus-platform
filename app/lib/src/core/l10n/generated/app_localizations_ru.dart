@@ -2731,10 +2731,55 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сообщение не отправлено. Попробуйте ещё раз.';
 
   @override
+  String get chatSharedTitle => 'Общие вложения';
+
+  @override
+  String get chatSharedMedia => 'Медиа';
+
+  @override
+  String get chatSharedLinks => 'Ссылки';
+
+  @override
+  String get chatSharedSearch => 'Поиск по общим вложениям';
+
+  @override
+  String get chatSharedEmptyWindow =>
+      'В этих сообщениях совпадений нет. Можно проверить более ранние.';
+
+  @override
+  String get chatSharedEmpty => 'Общие вложения не найдены.';
+
+  @override
+  String get chatSharedUnavailable => 'Общие вложения больше недоступны.';
+
+  @override
+  String get chatSharedRefreshHint => 'Обновите список или выполните поиск.';
+
+  @override
+  String get chatSharedOpenSource => 'Открыть исходное сообщение';
+
+  @override
+  String get chatSharedMore => 'Ещё';
+
+  @override
+  String get chatSharedClose => 'Закрыть';
+
+  @override
+  String chatSharedPhotos(int count) {
+    return 'Фото: $count';
+  }
+
+  @override
   String get chatSearchTitle => 'Поиск в чатах';
 
   @override
   String get chatSearchHint => 'Слово или фраза';
+
+  @override
+  String get chatSharedFiles => 'Файлы';
+
+  @override
+  String get chatSharedFileSearch => 'Поиск по имени файла';
 
   @override
   String get chatSearchClear => 'Очистить поиск';

@@ -156,8 +156,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ref.read(chatRealtimeProvider),
             onPresence: () => _activity?.presenceWakeup(),
             onContentChanged: () {
-              if (!_sharedContentChanges.isClosed)
+              if (!_sharedContentChanges.isClosed) {
                 _sharedContentChanges.add(null);
+              }
             },
             onStatus: (status) => _activity?.setRealtime(
               status.phase == RealtimeSubscriptionPhase.subscribed &&

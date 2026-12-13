@@ -180,57 +180,75 @@ class _ChatSharedDialogState extends ConsumerState<ChatSharedDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final canRead = _ownsScope();
+    final media = MediaQuery.of(context);
+    final keyboardOpen = media.viewInsets.bottom > 0;
     return AlertDialog(
-      title: Text(l.chatSharedTitle),
+      semanticLabel: l.chatSharedTitle,
+      insetPadding: keyboardOpen
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
+          : null,
+      contentPadding: keyboardOpen
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 4)
+          : null,
+      actionsPadding: keyboardOpen
+          ? const EdgeInsets.fromLTRB(16, 0, 16, 4)
+          : null,
       content: SizedBox(
         width: CampusGeometry.readingWidth,
-        height: math.min(460.0, MediaQuery.sizeOf(context).height * 0.55),
-        child: canRead
-            ? Column(
-                children: [
-                  Wrap(
-                    spacing: CampusSpace.xs,
-                    children: [
-                      for (final (kind, label) in [
-                        (ChatSharedKind.media, l.chatSharedMedia),
-                        (ChatSharedKind.links, l.chatSharedLinks),
-                        (ChatSharedKind.files, l.chatSharedFiles),
-                      ])
-                        ChoiceChip(
-                          label: Text(label),
-                          selected: _kind == kind,
-                          onSelected: (_) => _select(kind),
-                        ),
-                    ],
-                  ),
-                  TextField(
-                    controller: _query,
-                    key: const Key('chat-shared-query'),
-                    textInputAction: TextInputAction.search,
-                    maxLength: 500,
-                    onChanged: (_) => _invalidate(),
-                    onSubmitted: (_) => _search(),
-                    decoration: InputDecoration(
-                      labelText: _kind == ChatSharedKind.files
-                          ? l.chatSharedFileSearch
-                          : l.chatSharedSearch,
-                      counterText: '',
-                      suffixIcon: IconButton(
-                        tooltip: l.chatSharedSearch,
-                        onPressed: _search,
-                        icon: const Icon(Icons.search),
+        height: math.min(460.0, media.size.height * 0.55),
+        child: ListenableBuilder(
+          listenable: _pager,
+          builder: (context, _) => ListView(
+            key: const Key('chat-shared-scroll'),
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l.chatSharedTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              if (canRead && _ownsScope()) ...[
+                Wrap(
+                  spacing: CampusSpace.xs,
+                  children: [
+                    for (final (kind, label) in [
+                      (ChatSharedKind.media, l.chatSharedMedia),
+                      (ChatSharedKind.links, l.chatSharedLinks),
+                      (ChatSharedKind.files, l.chatSharedFiles),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: _kind == kind,
+                        onSelected: (_) => _select(kind),
                       ),
+                  ],
+                ),
+                TextField(
+                  controller: _query,
+                  key: const Key('chat-shared-query'),
+                  textInputAction: TextInputAction.search,
+                  maxLength: 500,
+                  onChanged: (_) => _invalidate(),
+                  onSubmitted: (_) => _search(),
+                  decoration: InputDecoration(
+                    labelText: _kind == ChatSharedKind.files
+                        ? l.chatSharedFileSearch
+                        : l.chatSharedSearch,
+                    counterText: '',
+                    suffixIcon: IconButton(
+                      tooltip: l.chatSharedSearch,
+                      onPressed: _search,
+                      icon: const Icon(Icons.search),
                     ),
                   ),
-                  Expanded(
-                    child: ListenableBuilder(
-                      listenable: _pager,
-                      builder: (context, _) => _results(context),
-                    ),
-                  ),
-                ],
-              )
-            : Center(child: Text(l.chatSharedUnavailable)),
+                ),
+                ..._results(context),
+              ] else
+                Center(child: Text(l.chatSharedUnavailable)),
+            ],
+          ),
+        ),
       ),
       actions: [
         TextButton(
@@ -241,92 +259,89 @@ class _ChatSharedDialogState extends ConsumerState<ChatSharedDialog> {
     );
   }
 
-  Widget _results(BuildContext context) {
+  List<Widget> _results(BuildContext context) {
     final l = context.l10n;
-    if (!_ownsScope()) return Center(child: Text(l.chatSharedUnavailable));
     if (_pager.loading && _pager.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const [Center(child: CircularProgressIndicator())];
     }
     final items = _pager.items;
-    return ListView(
-      children: [
-        if (!_submitted || _pager.error != null)
-          ListTile(
-            title: Text(
-              _openingFailed || _pager.error != null
-                  ? l.chatSharedUnavailable
-                  : l.chatSharedRefreshHint,
-            ),
-            trailing: IconButton(
-              key: const Key('chat-shared-refresh'),
-              tooltip: l.chatSharedSearch,
-              onPressed: _search,
-              icon: const Icon(Icons.refresh),
-            ),
-          )
-        else if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(CampusSpace.sm),
-            child: Text(
-              _pager.hasMore ? l.chatSharedEmptyWindow : l.chatSharedEmpty,
-            ),
+    return [
+      if (!_submitted || _pager.error != null)
+        ListTile(
+          title: Text(
+            _openingFailed || _pager.error != null
+                ? l.chatSharedUnavailable
+                : l.chatSharedRefreshHint,
           ),
-        for (final item in items)
-          ListTile(
-            key: ValueKey('chat-shared-${item.id}'),
-            enabled: _opening == null,
-            leading: Icon(switch (item.kind) {
-              ChatSharedKind.media => Icons.photo_outlined,
-              ChatSharedKind.links => Icons.link,
-              ChatSharedKind.files => Icons.description_outlined,
-            }),
-            title: switch (item.kind) {
-              ChatSharedKind.media => Text(
-                l.chatSharedPhotos(item.photoIds.length),
-              ),
-              ChatSharedKind.links => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final label in item.linkLabels)
-                    Text(
-                      _inertLabel(label),
-                      textDirection: TextDirection.ltr,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+          trailing: IconButton(
+            key: const Key('chat-shared-refresh'),
+            tooltip: l.chatSharedSearch,
+            onPressed: _search,
+            icon: const Icon(Icons.refresh),
+          ),
+        )
+      else if (items.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(CampusSpace.sm),
+          child: Text(
+            _pager.hasMore ? l.chatSharedEmptyWindow : l.chatSharedEmpty,
+          ),
+        ),
+      for (final item in items)
+        ListTile(
+          key: ValueKey('chat-shared-${item.id}'),
+          enabled: _opening == null,
+          leading: Icon(switch (item.kind) {
+            ChatSharedKind.media => Icons.photo_outlined,
+            ChatSharedKind.links => Icons.link,
+            ChatSharedKind.files => Icons.description_outlined,
+          }),
+          title: switch (item.kind) {
+            ChatSharedKind.media => Text(
+              l.chatSharedPhotos(item.photoIds.length),
+            ),
+            ChatSharedKind.links => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final label in item.linkLabels)
+                  Text(
+                    _inertLabel(label),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+            ChatSharedKind.files => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final document in item.documents) ...[
+                  Text(
+                    _inertLabel(document.name),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${document.mediaType} · ${l.chatDocumentBytes(document.sizeBytes)}',
+                  ),
                 ],
-              ),
-              ChatSharedKind.files => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final document in item.documents) ...[
-                    Text(
-                      _inertLabel(document.name),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '${document.mediaType} · ${l.chatDocumentBytes(document.sizeBytes)}',
-                    ),
-                  ],
-                ],
-              ),
-            },
-            subtitle: Text(l.chatSharedOpenSource),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _opening == null ? () => unawaited(_open(item)) : null,
-          ),
-        if (_pager.hasMore)
-          TextButton(
-            key: const Key('chat-shared-more'),
-            onPressed: _pager.loading || _opening != null
-                ? null
-                : () => unawaited(_pager.more()),
-            child: Text(l.chatSharedMore),
-          ),
-        if (_pager.loading || _opening != null) const LinearProgressIndicator(),
-      ],
-    );
+              ],
+            ),
+          },
+          subtitle: Text(l.chatSharedOpenSource),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _opening == null ? () => unawaited(_open(item)) : null,
+        ),
+      if (_pager.hasMore)
+        TextButton(
+          key: const Key('chat-shared-more'),
+          onPressed: _pager.loading || _opening != null
+              ? null
+              : () => unawaited(_pager.more()),
+          child: Text(l.chatSharedMore),
+        ),
+      if (_pager.loading || _opening != null) const LinearProgressIndicator(),
+    ];
   }
 
   /// Text-only, stripped of control/direction overrides and never linkified.
