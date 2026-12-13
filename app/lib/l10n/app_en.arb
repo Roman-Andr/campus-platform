@@ -5134,5 +5134,33 @@
   "publicationReactionsUnavailable": "Reactions are unavailable.",
   "@publicationReactionsUnavailable": {
     "description": "Publication reaction: publicationReactionsUnavailable"
+  },
+  "pageManageCommentEdit": "Edit comment",
+  "@pageManageCommentEdit": {
+    "description": "Page comment management: pageManageCommentEdit"
+  },
+  "pageManageCommentDelete": "Delete comment",
+  "@pageManageCommentDelete": {
+    "description": "Page comment management: pageManageCommentDelete"
+  },
+  "pageManageCommentHide": "Hide comment",
+  "@pageManageCommentHide": {
+    "description": "Page comment management: pageManageCommentHide"
+  },
+  "pageManageCommentConfirmDelete": "Delete your comment?",
+  "@pageManageCommentConfirmDelete": {
+    "description": "Page comment management: pageManageCommentConfirmDelete"
+  },
+  "pageManageCommentConfirmHide": "Hide this comment from other readers? You can’t undo this here.",
+  "@pageManageCommentConfirmHide": {
+    "description": "Page comment management: pageManageCommentConfirmHide"
+  },
+  "pageManageCommentFailed": "Couldn’t change the comment.",
+  "@pageManageCommentFailed": {
+    "description": "Page comment management: pageManageCommentFailed"
+  },
+  "pageManageCommentUncertain": "The change may already be saved. Refresh the thread to check.",
+  "@pageManageCommentUncertain": {
+    "description": "Page comment management: pageManageCommentUncertain"
   }
 }

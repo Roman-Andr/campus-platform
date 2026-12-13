@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.expression import Exists
 
+from campus.core.audit import record_action
 from campus.core.web import (
     DbSession,
     Problem,
@@ -18,7 +19,12 @@ from campus.core.web import (
     replayed_response,
 )
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.communities.service import get_post, has_role, reader_page
+from campus.modules.communities.service import (
+    can_edit_personal_page,
+    get_post,
+    has_role,
+    reader_page,
+)
 from campus.modules.communities.subscriptions import (
     can_comment_on_page,
     can_view_page_content,
@@ -57,6 +63,7 @@ from campus.modules.publications import (
 router = api_router(prefix="/{page_id}/posts/{post_id}/comments")
 Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=100)]
+_EDITOR_HIDE_SOURCE = "editor"
 
 
 class PageCommentList(CommentList):
@@ -157,7 +164,10 @@ async def owned_comment(
 
 
 async def project_owned_comment(
-    session: AsyncSession, comment: PublicationComment
+    session: AsyncSession,
+    comment: PublicationComment,
+    *,
+    can_hide: bool,
 ) -> CommentOutput:
     parent = (
         await session.get(PublicationComment, comment.parent_id)
@@ -176,7 +186,7 @@ async def project_owned_comment(
         await session.get(User, comment.author_id),
         quote,
         own=True,
-        can_hide=False,
+        can_hide=can_hide,
     )
 
 
@@ -188,25 +198,30 @@ def saved_comment(body: bytes | memoryview) -> CommentOutput:
 
 
 async def require_current_projection(
-    session: AsyncSession, comment: PublicationComment, cached: CommentOutput
+    session: AsyncSession,
+    comment: PublicationComment,
+    cached: CommentOutput,
+    *,
+    can_hide: bool,
 ) -> None:
     if comment.status != PostStatus.PUBLISHED:
         raise ProblemError(NOT_FOUND)
     # Idempotency may not return old body, quote, author or capabilities.
-    if cached != await project_owned_comment(session, comment):
+    if cached != await project_owned_comment(session, comment, can_hide=can_hide):
         raise ProblemError(CONFLICT)
 
 
 async def creation_access(
     page_id: UUID, post_id: UUID, session: DbSession, actor: Permissions
-) -> Publication:
+) -> tuple[Publication, bool]:
     page, post = await read_thread(session, actor, page_id, post_id, lock=True)
+    can_hide = can_edit_personal_page(page, actor)
     await check_creation(session, actor, page, post)
     if (cached := replayed_response()) is not None:
         original = saved_comment(cached.body)
         comment = await owned_comment(session, actor, post, original.id)
-        await require_current_projection(session, comment, original)
-    return post
+        await require_current_projection(session, comment, original, can_hide=can_hide)
+    return post, can_hide
 
 
 async def edit_access(
@@ -215,12 +230,15 @@ async def edit_access(
     comment_id: UUID,
     session: DbSession,
     actor: Permissions,
-) -> PublicationComment:
-    _, post = await read_thread(session, actor, page_id, post_id, lock=True)
+) -> tuple[PublicationComment, bool]:
+    page, post = await read_thread(session, actor, page_id, post_id, lock=True)
+    can_hide = can_edit_personal_page(page, actor)
     comment = await owned_comment(session, actor, post, comment_id)
     if (cached := replayed_response()) is not None:
-        await require_current_projection(session, comment, saved_comment(cached.body))
-    return comment
+        await require_current_projection(
+            session, comment, saved_comment(cached.body), can_hide=can_hide
+        )
+    return comment, can_hide
 
 
 async def delete_access(
@@ -250,7 +268,7 @@ async def list_page_comments(  # noqa: PLR0913, PLR0917 - path, request and pagi
         session,
         post.id,
         viewer_id=actor.user_id,
-        can_hide=False,
+        can_hide=can_edit_personal_page(page, actor),
         offset=offset,
         limit=limit + 1,
         visible=visible_thread(page.id, post.id, actor),
@@ -279,8 +297,9 @@ async def create_page_comment(
     actor: Permissions,
     settings: CommunitySettings,
     _profile: ProfiledUser,
-    post: Annotated[Publication, Depends(creation_access)],
+    access: Annotated[tuple[Publication, bool], Depends(creation_access)],
 ) -> CommentOutput:
+    post, can_hide = access
     comment = await add_comment(
         session,
         post,
@@ -289,7 +308,7 @@ async def create_page_comment(
         data.parent_id,
         settings,
     )
-    return await project_owned_comment(session, comment)
+    return await project_owned_comment(session, comment, can_hide=can_hide)
 
 
 @router.put("/{comment_id}")
@@ -297,14 +316,15 @@ async def edit_page_comment(
     data: CommentInput,
     session: DbSession,
     settings: CommunitySettings,
-    comment: Annotated[PublicationComment, Depends(edit_access)],
+    access: Annotated[tuple[PublicationComment, bool], Depends(edit_access)],
 ) -> CommentOutput:
+    comment, can_hide = access
     revise_comment(
         session,
         comment,
         clean(data.body, settings.publication_comment_max_length, required=True),
     )
-    return await project_owned_comment(session, comment)
+    return await project_owned_comment(session, comment, can_hide=can_hide)
 
 
 @router.delete("/{comment_id}", status_code=204)
@@ -312,3 +332,62 @@ async def delete_page_comment(
     comment: Annotated[PublicationComment, Depends(delete_access)],
 ) -> None:
     delete_comment(comment)
+
+
+async def curation_access(
+    page_id: UUID,
+    post_id: UUID,
+    comment_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> PublicationComment:
+    page, post = await read_thread(session, actor, page_id, post_id, lock=True)
+    if not can_edit_personal_page(page, actor):
+        raise ProblemError(FORBIDDEN)
+    comment = await session.scalar(
+        select(PublicationComment)
+        .where(
+            PublicationComment.id == comment_id,
+            PublicationComment.publication_id == post.id,
+        )
+        .with_for_update(of=PublicationComment)
+        .execution_options(populate_existing=True)
+    )
+    if comment is None or comment.moderation_decision_id is not None:
+        raise ProblemError(NOT_FOUND)
+    curated = (
+        comment.status == PostStatus.HIDDEN
+        and comment.hide_source == _EDITOR_HIDE_SOURCE
+    )
+    if not curated and (
+        replayed_response() is not None or comment.status != PostStatus.PUBLISHED
+    ):
+        raise ProblemError(NOT_FOUND)
+    return comment
+
+
+@router.put(
+    "/{comment_id}/hide",
+    status_code=204,
+    response_class=Response,
+    responses={404: {"model": Problem}},
+)
+async def hide_personal_page_comment(
+    session: DbSession,
+    actor: Permissions,
+    comment: Annotated[PublicationComment, Depends(curation_access)],
+) -> Response:
+    """Hide a comment as the personal page owner, without a moderation case."""
+    if comment.status == PostStatus.PUBLISHED:
+        comment.status = PostStatus.HIDDEN
+        comment.hide_source = _EDITOR_HIDE_SOURCE
+        await record_action(
+            session,
+            actor_id=actor.user_id,
+            action="community.comment.hide",
+            object_type="publication_comment",
+            object_id=comment.id,
+            before={"status": PostStatus.PUBLISHED},
+            after={"status": PostStatus.HIDDEN, "hide_source": _EDITOR_HIDE_SOURCE},
+        )
+    return Response(status_code=204, headers={"Cache-Control": "private, no-store"})

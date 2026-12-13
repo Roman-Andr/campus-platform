@@ -282,6 +282,53 @@ class CommunityPagesClient {
     );
   }
 
+  /// Hide Personal Page Comment
+  ///
+  /// Hide a comment as the personal page owner, without a moderation case.
+  Future<void> hidePersonalPageComment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required String commentId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(commentId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/comments/" +
+          Uri.encodeComponent(commentId) +
+          "/hide",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Read Page Reactions
   Future<models.PublicationReactionState> readPageReactions({
     Map<String, Object?> extra = const {

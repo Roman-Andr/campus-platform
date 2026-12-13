@@ -14280,6 +14280,48 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Реакции недоступны.'**
   String get publicationReactionsUnavailable;
+
+  /// Page comment management: pageManageCommentEdit
+  ///
+  /// In ru, this message translates to:
+  /// **'Править комментарий'**
+  String get pageManageCommentEdit;
+
+  /// Page comment management: pageManageCommentDelete
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить комментарий'**
+  String get pageManageCommentDelete;
+
+  /// Page comment management: pageManageCommentHide
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть комментарий'**
+  String get pageManageCommentHide;
+
+  /// Page comment management: pageManageCommentConfirmDelete
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить ваш комментарий?'**
+  String get pageManageCommentConfirmDelete;
+
+  /// Page comment management: pageManageCommentConfirmHide
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть комментарий от других читателей? Отменить это здесь нельзя.'**
+  String get pageManageCommentConfirmHide;
+
+  /// Page comment management: pageManageCommentFailed
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось изменить комментарий.'**
+  String get pageManageCommentFailed;
+
+  /// Page comment management: pageManageCommentUncertain
+  ///
+  /// In ru, this message translates to:
+  /// **'Возможно, изменение уже сохранено. Обновите ветку, чтобы проверить.'**
+  String get pageManageCommentUncertain;
 }
 
 class _AppLocalizationsDelegate

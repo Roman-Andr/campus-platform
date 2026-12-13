@@ -28,6 +28,18 @@ const _labels = (
   uncertain: 'May already be posted. Check this thread before starting again.',
   posted: 'Comment posted',
 );
+const _managementLabels = (
+  edit: 'Edit',
+  delete: 'Delete',
+  hide: 'Hide',
+  cancel: 'Cancel',
+  save: 'Save',
+  confirmDelete: 'Delete this comment?',
+  confirmHide: 'Hide this comment?',
+  failed: 'Comment action rejected',
+  uncertain: 'Comment action may be saved',
+);
+const _confirm = Key('page-comment-manage-confirm');
 const _field = Key('page-comment-draft');
 const _send = Key('page-comment-send');
 
@@ -37,6 +49,9 @@ CommentOutput _comment(
   String? quote,
   String? body = 'Synthetic comment',
   PostStatus status = PostStatus.published,
+  bool canEdit = false,
+  bool canDelete = false,
+  bool canHide = false,
 }) => CommentOutput(
   id: id,
   parentId: parent,
@@ -48,9 +63,9 @@ CommentOutput _comment(
   hideSource: null,
   createdAt: DateTime.utc(2026, 12, 13),
   editedAt: null,
-  canEdit: false,
-  canDelete: false,
-  canHide: false,
+  canEdit: canEdit,
+  canDelete: canDelete,
+  canHide: canHide,
 );
 
 final class _Fixture {
@@ -72,7 +87,11 @@ final class _Fixture {
   WritePageComment write = (_, intent, _) async =>
       _comment('saved', parent: intent.parentId, body: intent.body);
 
-  Future<void> open(WidgetTester tester, {bool settle = true}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    bool settle = true,
+    PageCommentManagement? management,
+  }) async {
     addTearDown(changes.close);
     await tester.pumpWidget(
       MaterialApp(
@@ -86,6 +105,7 @@ final class _Fixture {
                 builder: (_) => PageCommentThread(
                   scope: scope,
                   labels: _labels,
+                  management: management,
                   sourceIsCurrent: () => active,
                   sourceChanges: changes.stream,
                   newKey: () => 'key-${++number}',
@@ -301,4 +321,206 @@ void main() {
       expect(f.writes, hasLength(1));
     },
   );
+  testWidgets(
+    'own edit retains confirmed rejected draft and reloads authority',
+    (tester) async {
+      final f = _Fixture();
+      var edited = false;
+      final attempts = <({String commentId, String? body, String key})>[];
+      f.read = (_, _, _, _) async => (
+        items: [
+          _comment(
+            'mine',
+            body: edited ? 'Canonical edit' : 'Original edit',
+            canEdit: true,
+          ),
+          _comment('other'),
+        ],
+        nextOffset: null,
+        canComment: true,
+      );
+      await f.open(
+        tester,
+        management: PageCommentManagement(
+          labels: _managementLabels,
+          edit: (scope, intent, cancel) async {
+            expect(scope, same(f.scope));
+            expect(scope.owner, same(f.scope.owner));
+            expect(cancel.isCancelled, isFalse);
+            attempts.add(intent);
+            if (attempts.length == 1) {
+              throw const PageCommentFailure(PageCommentFailureKind.rejected);
+            }
+            edited = true;
+          },
+        ),
+      );
+      expect(find.byKey(const Key('page-comment-edit-other')), findsNothing);
+      await tester.tap(find.byKey(const Key('page-comment-edit-mine')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      const field = Key('page-comment-manage-body');
+      expect(
+        tester.widget<TextField>(find.byKey(field)).controller!.text,
+        'Original edit',
+      );
+      await tester.enterText(find.byKey(field), 'Client draft');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_confirm));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byKey(field)).controller!.text,
+        'Client draft',
+      );
+      expect(f.reads, hasLength(1));
+      await tester.tap(find.byKey(_confirm));
+      await tester.pumpAndSettle();
+      expect(attempts, [
+        (commentId: 'mine', body: 'Client draft', key: 'key-1'),
+        (commentId: 'mine', body: 'Client draft', key: 'key-2'),
+      ]);
+      expect(f.reads.map((r) => r.offset), [0, 0]);
+      expect(find.text('Canonical edit'), findsOneWidget);
+      expect(find.text('Original edit'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'authoritative hide uses confirmation and discards stale quotes',
+    (tester) async {
+      final f = _Fixture();
+      var hidden = false;
+      var writes = 0;
+      f.read = (_, _, _, _) async => (
+        items: [
+          if (!hidden)
+            _comment('root', body: 'Becomes unavailable', canHide: true),
+          _comment(
+            'child',
+            parent: 'root',
+            quote: hidden ? null : 'Old quoted secret',
+          ),
+        ],
+        nextOffset: null,
+        canComment: false,
+      );
+      await f.open(
+        tester,
+        management: PageCommentManagement(
+          labels: _managementLabels,
+          hide: (scope, intent, _) async {
+            expect(scope, same(f.scope));
+            expect(intent, (commentId: 'root', body: null, key: 'key-1'));
+            writes++;
+            hidden = true;
+          },
+        ),
+      );
+      expect(find.byKey(const Key('page-comment-hide-child')), findsNothing);
+      expect(find.byKey(const Key('page-comment-delete-root')), findsNothing);
+      final hide = find.byKey(const Key('page-comment-hide-root'));
+      await tester.tap(hide);
+      await tester.pumpAndSettle();
+      expect(find.text('Hide this comment?'), findsOneWidget);
+      expect(writes, 0);
+      await tester.tap(find.byKey(const Key('page-comment-manage-cancel')));
+      await tester.pumpAndSettle();
+      expect(writes, 0);
+      await tester.tap(hide);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_confirm));
+      await tester.pumpAndSettle();
+      expect(writes, 1);
+      expect(f.reads, hasLength(2));
+      expect(find.text('Becomes unavailable'), findsNothing);
+      expect(find.text('Old quoted secret'), findsNothing);
+      expect(find.text('Quote unavailable'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'delete cancellation, lost session, and late success stay scoped',
+    (tester) async {
+      final f = _Fixture();
+      final result = Completer<void>();
+      CancelToken? pending;
+      var writes = 0;
+      f.read = (_, _, _, _) async => (
+        items: [
+          _comment('mine', body: 'Body from previous account', canDelete: true),
+        ],
+        nextOffset: null,
+        canComment: true,
+      );
+      await f.open(
+        tester,
+        management: PageCommentManagement(
+          labels: _managementLabels,
+          delete: (scope, intent, cancel) {
+            expect(scope, same(f.scope));
+            expect(intent, (commentId: 'mine', body: null, key: 'key-1'));
+            writes++;
+            pending = cancel;
+            return result.future;
+          },
+        ),
+      );
+      final delete = find.byKey(const Key('page-comment-delete-mine'));
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this comment?'), findsOneWidget);
+      expect(writes, 0);
+      await tester.tap(find.byKey(_confirm));
+      await tester.pump();
+      expect(writes, 1);
+      expect(
+        tester.widget<FilledButton>(find.byKey(_confirm)).onPressed,
+        isNull,
+      );
+      f.active = false;
+      f.changes.add(null);
+      await tester.pumpAndSettle();
+      expect(pending!.isCancelled, isTrue);
+      result.complete();
+      await tester.pumpAndSettle();
+      expect(f.reads, hasLength(1));
+      expect(writes, 1);
+      expect(find.text('Body from previous account'), findsNothing);
+      expect(delete, findsNothing);
+    },
+  );
+
+  testWidgets('uncertain delete offers only fresh read before any new write', (
+    tester,
+  ) async {
+    final f = _Fixture();
+    var writes = 0;
+    f.read = (_, _, _, _) async => (
+      items: [if (writes == 0) _comment('mine', canDelete: true)],
+      nextOffset: null,
+      canComment: true,
+    );
+    await f.open(
+      tester,
+      management: PageCommentManagement(
+        labels: _managementLabels,
+        delete: (_, _, _) async {
+          writes++;
+          throw TimeoutException('synthetic lost receipt');
+        },
+      ),
+    );
+    await tester.tap(find.byKey(const Key('page-comment-delete-mine')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_confirm));
+    await tester.pumpAndSettle();
+    expect(writes, 1);
+    expect(f.reads, hasLength(1));
+    expect(find.byKey(_send), findsNothing);
+    expect(find.byKey(_confirm), findsNothing);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(f.reads, hasLength(2));
+    expect(writes, 1);
+  });
 }
