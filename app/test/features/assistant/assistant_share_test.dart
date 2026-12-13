@@ -241,6 +241,37 @@ void main() {
     },
   );
 
+  testWidgets('a timed-out document read falls back without using its bytes', (
+    tester,
+  ) async {
+    final pending = Completer<Object?>();
+    final runtime = await _mount(
+      tester,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              throw StateError('A timed-out share cannot request a preview.'),
+    );
+    await tester.enterText(find.byType(TextField), 'keep this draft');
+    runtime.native.pending = _documentOffer;
+    runtime.native.delayedDocument = pending;
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pump();
+    expect(runtime.native.documentReads, hasLength(1));
+    pending.completeError(PlatformException(code: 'assistant_share_timeout'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Could not read the shared document'),
+      findsOneWidget,
+    );
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.byTooltip('Remove document excerpt'), findsNothing);
+    expect(find.text('keep this draft'), findsOneWidget);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
   testWidgets('a late shared document read cannot cross an account change', (
     tester,
   ) async {
@@ -365,6 +396,42 @@ void main() {
       expect(find.byTooltip('Remove photo'), findsOneWidget);
       expect(runtime.api.sent.map((request) => request.method), ['GET']);
     });
+  }
+
+  for (final timeout in [true, false]) {
+    testWidgets(
+      timeout
+          ? 'photo read preserves the draft and suggests manual selection on timeout'
+          : 'photo read preserves the draft silently on cancellation',
+      (tester) async {
+        final runtime = await _mount(tester);
+        await tester.enterText(find.byType(TextField), 'unfinished draft');
+        final read = Completer<String?>();
+        runtime.native.delayed = read;
+        await _changed(tester);
+        if (timeout) {
+          await tester.pump(const Duration(seconds: 8));
+          read.completeError(
+            PlatformException(code: 'assistant_share_timeout'),
+          );
+        } else {
+          read.complete(null);
+        }
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Could not read the shared photo. '
+            'You can choose it again using Attach photo.',
+          ),
+          timeout ? findsOneWidget : findsNothing,
+        );
+        if (!timeout) expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('unfinished draft'), findsOneWidget);
+        expect(runtime.container.read(assistantSharedDraftProvider), isNull);
+        expect(runtime.api.sent.map((request) => request.method), ['GET']);
+      },
+    );
   }
 
   testWidgets('a share preserves a pushed named conversation and its draft', (

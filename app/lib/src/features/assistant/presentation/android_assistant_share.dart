@@ -174,7 +174,8 @@ class _AndroidAssistantShareState extends ConsumerState<AndroidAssistantShare> {
       }
     } on PlatformException catch (error) {
       // An unavailable share bridge must not make the regular app unusable.
-      if (error.code == 'assistant_share_busy' &&
+      if ((error.code == 'assistant_share_busy' ||
+              error.code == 'assistant_share_timeout') &&
           mounted &&
           identical(owner, _activeOwner()) &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
