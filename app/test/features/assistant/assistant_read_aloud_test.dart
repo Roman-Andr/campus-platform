@@ -96,6 +96,7 @@ class _History implements AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
   }) {
     if (!clearedOnSend) throw UnimplementedError();
     return Stream.error(

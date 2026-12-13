@@ -6240,6 +6240,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/document-preview/{file_format}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Assistant Document
+     * @description Preview bounded text from one uploaded document without retaining the file.
+     */
+    post: operations['preview_assistant_document'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/assistant/bookmarks': {
     parameters: {
       query?: never;
@@ -7719,6 +7739,25 @@ export interface components {
       /** Title */
       title: string;
     };
+    /**
+     * AssistantDocumentFormat
+     * @enum {string}
+     */
+    AssistantDocumentFormat: 'pdf' | 'docx' | 'txt';
+    /** AssistantDocumentPreview */
+    AssistantDocumentPreview: {
+      /** Sections */
+      sections: components['schemas']['AssistantDocumentSection'][];
+      /** Excerpt Max Chars */
+      excerpt_max_chars: number;
+    };
+    /** AssistantDocumentSection */
+    AssistantDocumentSection: {
+      /** Page */
+      page?: number | null;
+      /** Text */
+      text: string;
+    };
     /** AssistantExchange */
     AssistantExchange: {
       /**
@@ -7793,6 +7832,8 @@ export interface components {
       photo_ids?: string[];
       /** Context */
       context?: components['schemas']['AssistantContextRef'];
+      /** Document Excerpt */
+      document_excerpt?: string;
     };
     /** AssistantListingEditPreview */
     AssistantListingEditPreview: {
@@ -13297,6 +13338,10 @@ export interface components {
         | 'assistant-listing-edit-changed'
         | 'assistant-listing-edit-unavailable'
         | 'assistant-pin-limit'
+        | 'assistant_document_preview_unavailable'
+        | 'assistant_document_too_large'
+        | 'assistant_document_unreadable'
+        | 'assistant_document_unsupported'
         | 'bad_request'
         | 'block_self'
         | 'booking_already_cancelled'
@@ -52299,6 +52344,127 @@ export interface operations {
       };
       /** @description Internal error (internal_error). */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  preview_assistant_document: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        file_format: components['schemas']['AssistantDocumentFormat'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/octet-stream': string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantDocumentPreview'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Content Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };
