@@ -295,7 +295,9 @@ async def test_discard_private_help_draft_without_publishing(
     )
     if not with_photo:
         result = await request(
-            owner, "POST", f"{path}/publish-help-draft",
+            owner,
+            "POST",
+            f"{path}/publish-help-draft",
             draft_publication(draft, clock.now() + timedelta(days=1)),
         )
         assert result.status_code == 409
