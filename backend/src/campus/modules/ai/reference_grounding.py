@@ -54,6 +54,7 @@ def _inert_excerpt(text: str) -> str:
 @dataclass(frozen=True, slots=True)
 class ReferenceExcerpt:
     id: UUID
+    document_id: UUID
     text: str
 
 
@@ -71,20 +72,33 @@ def _note(source: ReferenceExcerpt, number: int, locale: Locale) -> tuple[str, s
 
 
 @dataclass(frozen=True, slots=True)
-class ReferenceEvidence:
-    """Bounded excerpts exactly as the model received them, not search rows."""
+class ReferenceTargets:
+    """Only the fragment IDs retained in the bounded, masked tool output."""
 
-    excerpts: tuple[ReferenceExcerpt, ...]
+    ids: tuple[UUID, ...]
 
     @classmethod
-    def from_retained(cls, retained: dict[str, Any]) -> ReferenceEvidence:
+    def from_retained(cls, retained: dict[str, Any]) -> ReferenceTargets:
         return cls(
             tuple(
-                ReferenceExcerpt(UUID(item["id"]), item["text"])
+                UUID(item["id"])
                 for item in retained.get("items", [])
                 if item["source"] == "official" and item.get("topic_id") is None
             )
         )
+
+    def resolve(self, current: dict[UUID, tuple[UUID, str]]) -> ReferenceEvidence:
+        if set(self.ids) != current.keys():
+            return ReferenceEvidence(())
+        # Preserve model numbering. Escape original text, never provider aliases.
+        return ReferenceEvidence(
+            tuple(ReferenceExcerpt(key, *current[key]) for key in self.ids)
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceEvidence:
+    excerpts: tuple[ReferenceExcerpt, ...]
 
     def answer(self, text: str, locale: Locale) -> tuple[str, list[tuple[str, str]]]:
         try:
@@ -110,7 +124,8 @@ class ReferenceEvidence:
         ):
             raise ValueError
         if selection.status == "conflict":
-            if len(indices) < _MIN_CONFLICT_SOURCES:
+            documents = {self.excerpts[index].document_id for index in indices}
+            if len(documents) < _MIN_CONFLICT_SOURCES:
                 raise ValueError
             return _CONFLICT, indices
         if not indices:

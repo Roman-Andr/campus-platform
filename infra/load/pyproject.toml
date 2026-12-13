@@ -3,6 +3,7 @@ name = "campus-load"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "geventhttpclient>=2.6,<3",
     "locust>=2.43,<3",
     "prometheus-client>=0.22,<1",
     "psutil>=7,<8",

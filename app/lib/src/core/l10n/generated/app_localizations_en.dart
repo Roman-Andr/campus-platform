@@ -6968,6 +6968,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Telegram sign-in is unavailable. Use your email code.';
 
   @override
+  String get foodReplacementLifetime => 'New food availability (minutes)';
+
+  @override
   String get foodLifetime => 'Food availability (minutes)';
 
   @override
@@ -7172,6 +7175,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPosts => 'Posts';
+
+  @override
+  String get personalPageTitle => 'Personal page';
+
+  @override
+  String get pageCommentPolicy => 'Who can comment';
+
+  @override
+  String get pageMorePosts => 'Load more posts';
+
+  @override
+  String get pageEveryone => 'Everyone';
+
+  @override
+  String get pageSubscribers => 'Subscribers';
+
+  @override
+  String get pageNobody => 'Nobody';
+
+  @override
+  String get pageCloseComments => 'Close comments';
+
+  @override
+  String get pageOpenComments => 'Reopen comments';
+
+  @override
+  String get pageUnavailable => 'This page is unavailable.';
 
   @override
   String get communityNoPosts => 'No posts yet';

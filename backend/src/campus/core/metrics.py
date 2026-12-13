@@ -142,6 +142,14 @@ class TaskMetricsMiddleware(TaskiqMiddleware):
         super().__init__()
         self.metrics = metrics
 
+    def startup(self) -> None:
+        # All schedules are registered by broker startup. Export real zero
+        # counters before the first scrape, even for infrequent tasks.
+        if self.broker.is_worker_process:
+            for task in self.broker.get_all_tasks():
+                for status in ("success", "error"):
+                    self.metrics.tasks.labels(task, status)
+
     def task_label(self, message: TaskiqMessage) -> str:
         # Task names are code registrations, never arbitrary broker input.
         return (

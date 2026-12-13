@@ -87,22 +87,20 @@ async def readable_fragments(
     )
 
 
-async def official_fragments_current(
+async def current_official_fragments(
     session: AsyncSession, fragment_ids: set[UUID]
-) -> bool:
-    """Recheck official evidence after awaiting model selection."""
-    if not fragment_ids:
-        return True
+) -> dict[UUID, tuple[UUID, str]]:
+    """Return document IDs and original text only for live official fragments."""
     uploads = current_upload()
-    current = await session.scalars(
-        select(ReferenceFragment.id)
+    current = await session.execute(
+        select(ReferenceFragment.id, uploads.c.document_id, ReferenceFragment.text)
         .join(uploads, ReferenceFragment.upload_id == uploads.c.id)
         .where(
             ReferenceFragment.id.in_(fragment_ids),
             ReferenceFragment.topic_id.is_(None),
         )
     )
-    return set(current) == fragment_ids
+    return {row.id: (row.document_id, row.text) for row in current}
 
 
 def to_match(row: Row[FragmentRow]) -> Match:

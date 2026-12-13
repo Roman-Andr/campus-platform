@@ -4,10 +4,12 @@ import '../../../../core/api/api_client.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/food.dart';
+import 'food_time_left.dart';
 
 class FoodPublicationFields extends StatelessWidget {
   const FoodPublicationFields({
     required this.lifetime,
+    this.original,
     required this.maxMinutes,
     required this.publishing,
     this.enabled = true,
@@ -15,6 +17,7 @@ class FoodPublicationFields extends StatelessWidget {
   });
 
   final TextEditingController lifetime;
+  final DateTime? original;
   final int maxMinutes;
   final bool Function() publishing;
   final bool enabled;
@@ -26,19 +29,26 @@ class FoodPublicationFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CampusSpace.sm,
       children: [
+        if (original case final deadline? when lifetime.text.trim().isEmpty)
+          FoodTimeLeft(deadline),
         TextFormField(
           key: const Key('food-lifetime'),
           controller: lifetime,
           enabled: enabled,
           decoration: InputDecoration(
-            labelText: l.foodLifetime,
-            hintText: '$maxMinutes',
-            helperText: l.foodLifetimeLimit(maxMinutes),
+            labelText: original == null
+                ? l.foodLifetime
+                : l.foodReplacementLifetime,
+            hintText: original == null ? '$maxMinutes' : null,
+            helperText: original == null
+                ? l.foodLifetimeLimit(maxMinutes)
+                : null,
             helperMaxLines: 2,
           ),
           keyboardType: TextInputType.number,
           validator: (value) =>
-              !publishing() || validFoodLifetime(value ?? '', maxMinutes)
+              !publishing() ||
+                  validFoodLifetime(value ?? '', maxMinutes, original: original)
               ? null
               : l.foodLifetimeInvalid(maxMinutes),
         ),
