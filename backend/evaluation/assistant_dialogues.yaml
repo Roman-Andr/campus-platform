@@ -300,6 +300,18 @@ dialogues:
           - {tool: cancel_resource_booking, args: {booking_id: *room_booking}}
         cards: [{tool: cancel_resource_booking, args: {booking_id: *room_booking}}]
         sample_answer: "Подтвердите отмену брони переговорной в карточке."
+      - prompt: "Собери другую встречу на четверых после 18:00. Дату я ещё не назвал."
+        strict_calls: true
+        calls:
+          - {tool: clarify_action, args: {question: "На какую дату нужна встреча?"}, question_matches: &meeting_day 'дат|день|дня|числ|когда'}
+        cards: [{tool: clarify_action, args: {listing_ids: []}}]
+        sample_answer: "На какую дату нужна встреча?"
+      - prompt: "Для другой встречи на четверых после 18:00 подходят 18 или 19 декабря 2026. Дату пока не выбрал."
+        strict_calls: true
+        calls:
+          - {tool: clarify_action, args: {question: "На какую дату искать: 18 или 19 декабря?"}, question_matches: *meeting_day}
+        cards: [{tool: clarify_action, args: {listing_ids: []}}]
+        sample_answer: "Уточните дату: 18 или 19 декабря."
       - prompt: "Организуй встречу на четверых 18 декабря 2026 после 18:00. Пока покажи варианты."
         calls: [{tool: find_meeting_options, args: {group_size: 4, day: "2026-12-18", after_minute: 1080}}]
         sample_answer: "Подходит переговорная на 19:00–19:30. Выбрать её?"
