@@ -87,6 +87,24 @@ async def readable_fragments(
     )
 
 
+async def official_fragments_current(
+    session: AsyncSession, fragment_ids: set[UUID]
+) -> bool:
+    """Recheck official evidence after awaiting model selection."""
+    if not fragment_ids:
+        return True
+    uploads = current_upload()
+    current = await session.scalars(
+        select(ReferenceFragment.id)
+        .join(uploads, ReferenceFragment.upload_id == uploads.c.id)
+        .where(
+            ReferenceFragment.id.in_(fragment_ids),
+            ReferenceFragment.topic_id.is_(None),
+        )
+    )
+    return set(current) == fragment_ids
+
+
 def to_match(row: Row[FragmentRow]) -> Match:
     return Match(
         citation=ReferenceCitation(

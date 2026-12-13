@@ -14,6 +14,7 @@ import 'core/telegram/telegram_chrome.dart';
 import 'core/telegram/telegram_mini_app.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/offline_banner.dart';
+import 'features/assistant/presentation/android_assistant_share.dart';
 import 'features/consents/presentation/consents_screen.dart';
 import 'features/settings/application/settings_controller.dart';
 import 'features/settings/domain/app_settings.dart';
@@ -49,10 +50,13 @@ class CampusApp extends ConsumerWidget {
       ),
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
-        final contents = CampusMotionVisibility(
-          child: RealtimeStatusBanner(
-            child: OfflineBanner(
-              child: ConsentGuard(child: child ?? const SizedBox.shrink()),
+        final contents = AndroidAssistantShare(
+          router: router,
+          child: CampusMotionVisibility(
+            child: RealtimeStatusBanner(
+              child: OfflineBanner(
+                child: ConsentGuard(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         );

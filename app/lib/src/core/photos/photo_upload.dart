@@ -21,6 +21,10 @@ class PhotoConfig {
     required this.listingLimit,
     required this.pollInterval,
     required this.processingTimeout,
+    this.maxPixels = const int.fromEnvironment(
+      'CAMPUS_PHOTO_MAX_PIXELS',
+      defaultValue: 40000000,
+    ),
   });
 
   factory PhotoConfig.fromEnvironment() => const PhotoConfig(
@@ -48,6 +52,9 @@ class PhotoConfig {
 
   /// Largest accepted source file; the server's `CAMPUS_PHOTO_MAX_BYTES`.
   final int maxBytes;
+
+  /// Largest source pixel count allowed by the photo service.
+  final int maxPixels;
 
   /// Photos per listing; the server's `CAMPUS_PHOTO_LISTING_LIMIT`.
   final int listingLimit;

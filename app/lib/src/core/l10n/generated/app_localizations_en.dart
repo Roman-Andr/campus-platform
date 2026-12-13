@@ -5801,10 +5801,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantCopyCode => 'Copy code';
 
   @override
+  String get assistantGalleryBefore => 'Before';
+
+  @override
+  String get assistantGalleryAfter => 'After';
+
+  @override
+  String get assistantGalleryUnavailable =>
+      'Photos unavailable or changed. Ask for a new gallery preview.';
+
+  @override
+  String get assistantGalleryChoose => 'Choose photos';
+
+  @override
+  String get assistantGalleryApply => 'Apply gallery changes';
+
+  @override
+  String get assistantGalleryEmpty => 'No attached photos';
+
+  @override
+  String get assistantGalleryCover => 'Cover';
+
+  @override
+  String get assistantGallerySelectionHelp =>
+      'Choose a cover, reorder, or detach photos. Nothing changes until you confirm.';
+
+  @override
+  String get assistantGallerySetCover => 'Set as cover';
+
+  @override
+  String get assistantGalleryMoveUp => 'Move up';
+
+  @override
+  String get assistantGalleryMoveDown => 'Move down';
+
+  @override
+  String get assistantGalleryDetach => 'Detach from listing';
+
+  @override
+  String get assistantGalleryReset => 'Reset choices';
+
+  @override
+  String get assistantGalleryReview => 'Review gallery changes';
+
+  @override
+  String get assistantShareReview =>
+      'Review the shared text before adding it to the draft.';
+
+  @override
+  String get assistantShareTooLong =>
+      'The two texts won’t fit together. Shorten the current draft first.';
+
+  @override
+  String get assistantShareAdd => 'Add to draft';
+
+  @override
+  String get assistantShareKeep => 'Keep draft as is';
+
+  @override
+  String get assistantSharePhotoReview =>
+      'Review shared photo before adding it to this draft.';
+
+  @override
+  String get assistantSharePhotoName => 'Shared photo';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'There is no room for this photo in the draft.';
+
+  @override
+  String get assistantSharePhotoBusy =>
+      'Could not read the shared photo. You can choose it again using Attach photo.';
+
+  @override
+  String get assistantPinLimit =>
+      'Unpin a message in this conversation before pinning another one.';
+
+  @override
+  String get assistantPinnedMessages => 'Pinned messages';
+
+  @override
+  String get assistantPinMessage => 'Pin message';
+
+  @override
+  String get assistantUnpinMessage => 'Unpin message';
+
+  @override
+  String get assistantPinsLatest => 'Back to latest messages';
+
+  @override
+  String get assistantPinnedPhoto => 'Photo message';
+
+  @override
+  String get assistantPinnedReply => 'Assistant reply';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override
   String get assistantOpen => 'Open assistant';
+
+  @override
+  String get assistantPhotoEdit => 'Edit photo';
+
+  @override
+  String get assistantPhotoEditFailed =>
+      'Could not edit this photo. Try a smaller JPG, PNG or WebP.';
+
+  @override
+  String get assistantPhotoEditDrag => 'Drag over the area to crop or hide.';
+
+  @override
+  String get assistantPhotoEditCrop => 'Crop';
+
+  @override
+  String get assistantPhotoEditRotate => 'Rotate right';
+
+  @override
+  String get assistantPhotoEditMask => 'Hide details';
+
+  @override
+  String get assistantPhotoEditUndo => 'Undo';
+
+  @override
+  String get assistantPhotoEditApply => 'Apply selection';
+
+  @override
+  String get assistantPhotoEditClearSelection => 'Clear selection';
+
+  @override
+  String get assistantPhotoEditUse => 'Use edited photo';
 
   @override
   String get assistantPhotoAttach => 'Attach photo';
@@ -5818,6 +5944,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantPhotoFailed =>
       'Could not upload the photos. Try sending again or remove the file.';
+
+  @override
+  String get assistantPhotoAttaching => 'Attaching the photo…';
+
+  @override
+  String get assistantPhotoCheckStatus => 'Check status';
 
   @override
   String get assistantPrompt => 'Message the assistant';
@@ -5848,6 +5980,77 @@ class AppLocalizationsEn extends AppLocalizations {
       'The dictation would exceed the message length limit. Try a shorter phrase.';
 
   @override
+  String get assistantReferenceStarter => 'Ask the official reference';
+
+  @override
+  String get assistantReferencePrompt => 'Campus reference: ';
+
+  @override
+  String get assistantAskAboutCard => 'Ask the assistant';
+
+  @override
+  String get assistantContextLoading => 'Loading attached card…';
+
+  @override
+  String get assistantContextUnavailable =>
+      'Attached card unavailable. Remove it to send.';
+
+  @override
+  String get assistantContextRemove => 'Remove attached card';
+
+  @override
+  String get assistantDocumentChoose => 'Choose a document';
+
+  @override
+  String get assistantDocumentTypes => 'Documents (PDF, DOCX, TXT)';
+
+  @override
+  String get assistantDocumentTooLarge =>
+      'The document is too large to preview.';
+
+  @override
+  String get assistantDocumentNoText =>
+      'No readable text. Some scanned PDFs have no text layer.';
+
+  @override
+  String get assistantDocumentUploadDisclosure =>
+      'Your selected file goes to the Campus server to extract its text. Campus does not save the original or send it to the AI model. The AI model receives only the text you select, after you tap Send.';
+
+  @override
+  String get assistantDocumentPrivacy =>
+      'The file is only used for this preview. Only the text you select is shared when you send; it may appear in the answer.';
+
+  @override
+  String assistantDocumentPage(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String get assistantDocumentSelectPage => 'Include this page';
+
+  @override
+  String get assistantDocumentPreview => 'Document text preview';
+
+  @override
+  String get assistantDocumentUseSelection => 'Use highlighted text';
+
+  @override
+  String get assistantDocumentUsePreview => 'Use this whole text';
+
+  @override
+  String get assistantDocumentSelected => 'Text that will be attached';
+
+  @override
+  String get assistantDocumentExcerptTooLong =>
+      'The selection is too long. Choose a smaller excerpt.';
+
+  @override
+  String get assistantDocumentAttachSelection => 'Attach selected text';
+
+  @override
+  String get assistantDocumentRemove => 'Remove document excerpt';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override
@@ -5861,6 +6064,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantSend => 'Send message';
+
+  @override
+  String get assistantStop => 'Stop response';
+
+  @override
+  String get assistantResponseStopped =>
+      'Response stopped. This partial answer is only shown here.';
+
+  @override
+  String get assistantEditAndRetry => 'Edit and retry';
 
   @override
   String get assistantSpeechPlay => 'Read answer aloud';
@@ -5998,6 +6211,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantCrossBorderConfirm => 'Allow cross-border data transfer';
 
   @override
+  String get assistantConversations => 'Assistant conversations';
+
+  @override
+  String get assistantConversationNew => 'New chat';
+
+  @override
+  String get assistantConversationSearch => 'Search conversations';
+
+  @override
+  String get assistantConversationEmpty => 'No conversations found';
+
+  @override
+  String get assistantConversationDefault => 'Main conversation';
+
+  @override
+  String get assistantConversationUntitled => 'Untitled conversation';
+
+  @override
+  String get assistantConversationRename => 'Rename conversation';
+
+  @override
+  String get assistantConversationDelete => 'Delete conversation';
+
+  @override
+  String get assistantConversationDeleteConfirm =>
+      'Delete this conversation and its messages? This cannot be undone.';
+
+  @override
+  String get assistantConversationName => 'Conversation name';
+
+  @override
+  String get assistantConversationSave => 'Save name';
+
+  @override
+  String get assistantConversationMore => 'Load more conversations';
+
+  @override
+  String get assistantConversationDiscardTitle => 'Discard draft?';
+
+  @override
+  String get assistantConversationDiscardPrompt =>
+      'Unsent text and attachments in this chat will be discarded.';
+
+  @override
+  String get assistantConversationDiscard => 'Discard draft';
+
+  @override
+  String get assistantTemporaryTitle => 'Temporary chat';
+
+  @override
+  String get assistantTemporaryEnd => 'End temporary chat';
+
+  @override
+  String get assistantTemporaryNotice =>
+      'Text only, without Campus lookups, actions or attachments. This chat is not added to your history and is cleared when you leave the screen or background the app. The AI provider processes the text and may retain it under its policy. Campus keeps usage and short-lived retry data.';
+
+  @override
   String assistantReadCall(String name) {
     return 'Read function: $name';
   }
@@ -6006,7 +6276,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantListing => 'Open listing';
 
   @override
+  String get assistantListingEditBefore => 'Before';
+
+  @override
+  String get assistantListingEditAfter => 'After';
+
+  @override
+  String get assistantListingEditTitle => 'Title';
+
+  @override
+  String get assistantListingEditDescription => 'Description';
+
+  @override
+  String get assistantListingEditApply => 'Apply edit';
+
+  @override
   String get assistantActionConfirm => 'Confirm';
+
+  @override
+  String get assistantPublishListing => 'Publish';
+
+  @override
+  String get assistantOpenListing => 'Open listing';
 
   @override
   String get assistantActionEdit => 'Edit';
