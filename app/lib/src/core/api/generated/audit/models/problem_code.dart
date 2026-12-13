@@ -54,6 +54,13 @@ enum ProblemCodeValue {
   bookingSlotBusy("booking_slot_busy"),
   bookingSlotLimit("booking_slot_limit"),
   bookingStarted("booking_started"),
+  chatDocumentConflict("chat-document-conflict"),
+  chatDocumentInvalid("chat-document-invalid"),
+  chatDocumentTooLarge("chat-document-too-large"),
+  chatDocumentType("chat-document-type"),
+  chatDocumentUnavailable("chat-document-unavailable"),
+  chatDocumentUploadLimit("chat-document-upload-limit"),
+  chatMessageDocumentsInvalid("chat-message-documents-invalid"),
   chatSummaryUnavailable("chat-summary-unavailable"),
   chatForbidden("chat_forbidden"),
   chatGroupManaged("chat_group_managed"),
@@ -467,6 +474,27 @@ sealed class ProblemCode {
   );
   static const bookingStarted = ProblemCodeKnown(
     ProblemCodeValue.bookingStarted,
+  );
+  static const chatDocumentConflict = ProblemCodeKnown(
+    ProblemCodeValue.chatDocumentConflict,
+  );
+  static const chatDocumentInvalid = ProblemCodeKnown(
+    ProblemCodeValue.chatDocumentInvalid,
+  );
+  static const chatDocumentTooLarge = ProblemCodeKnown(
+    ProblemCodeValue.chatDocumentTooLarge,
+  );
+  static const chatDocumentType = ProblemCodeKnown(
+    ProblemCodeValue.chatDocumentType,
+  );
+  static const chatDocumentUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.chatDocumentUnavailable,
+  );
+  static const chatDocumentUploadLimit = ProblemCodeKnown(
+    ProblemCodeValue.chatDocumentUploadLimit,
+  );
+  static const chatMessageDocumentsInvalid = ProblemCodeKnown(
+    ProblemCodeValue.chatMessageDocumentsInvalid,
   );
   static const chatSummaryUnavailable = ProblemCodeKnown(
     ProblemCodeValue.chatSummaryUnavailable,
