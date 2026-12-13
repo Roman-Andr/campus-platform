@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import time_machine
 from pydantic import SecretStr
 from sqlalchemy import select, update
 
@@ -19,7 +20,7 @@ from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.files import File
 from campus.modules.files import api as files_api
 from campus.modules.files.service import replace_listing_photos
-from campus.modules.listings import CONFLICT, Listing
+from campus.modules.listings import CONFLICT, Listing, ListingStatus
 from tests.test_ai_gateway import offline as offline  # noqa: PLC0414
 from tests.test_assistant import (
     URL,
@@ -348,3 +349,40 @@ async def test_sealed_gallery_and_attachment_share_one_listing_version(
         assert stale.status_code == 409, stale.text
         assert not copies
         assert await _state(owner, listing_id) == (initial_version + 1, selected)
+
+
+@pytest.mark.parametrize("seconds_after", [0, 1])
+async def test_attachment_rechecks_expiry_before_copying(
+    owner: Account, monkeypatch: pytest.MonkeyPatch, seconds_after: int
+) -> None:
+    listing, before, _ = await _publish_gallery(owner)
+    auth = owner.auth
+    listing_id = listing["id"]
+    row = await auth.db.get(Listing, UUID(listing_id))
+    assert row is not None
+    expires_at = clock.now() + timedelta(minutes=1)
+    row.expires_at = expires_at
+    await auth.db.commit()
+    source = await upload(owner)
+    [card] = (await propose(owner, listing_id, [source], monkeypatch))["actions"]
+    conversation = (await auth.client.get(URL, headers=owner.headers)).json()[
+        "conversation_id"
+    ]
+    staged = await approval(owner, card["id"], source, conversation)
+    assert staged.json()["state"] == "confirmed"
+
+    def refuse_copy(_storage: Storage, _source: str, _target: str) -> None:
+        pytest.fail("Expired listings must not receive photo copies")
+
+    monkeypatch.setattr(Storage, "copy_photo_variant", refuse_copy)
+    monkeypatch.setattr(
+        photo_assignment, "get_settings", lambda: auth.app.state.settings
+    )
+    with time_machine.travel(expires_at + timedelta(seconds=seconds_after), tick=False):
+        await work(owner, card["id"])
+
+    await auth.db.refresh(row)
+    assert row.status == ListingStatus.ACTIVE
+    assert await _state(owner, listing_id) == (listing["version"], before)
+    refreshed = await auth.client.get(URL, headers=owner.headers)
+    assert refreshed.json()["items"][0]["actions"][0]["state"] == "failed"

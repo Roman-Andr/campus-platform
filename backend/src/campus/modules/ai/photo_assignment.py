@@ -109,16 +109,16 @@ async def _retained(
 
 
 def validate_listing(listing: Listing, owner_id: UUID) -> None:
-    from campus.modules.listings import FORBIDDEN, ListingStatus  # noqa: PLC0415
+    from campus.modules.listings import FORBIDDEN, require_live  # noqa: PLC0415
 
     if listing.author_id != owner_id:
         raise ProblemError(FORBIDDEN)
-    if (
-        listing.purged_at is not None
-        or listing.is_document_notice
-        or listing.status not in (ListingStatus.ACTIVE, ListingStatus.BUSY)
-    ):
+    if listing.purged_at is not None or listing.is_document_notice:
         raise ProblemError(ATTACH_FAILED)
+    try:
+        require_live(listing)
+    except ProblemError as exc:
+        raise ProblemError(ATTACH_FAILED) from exc
 
 
 async def _listing_files(
