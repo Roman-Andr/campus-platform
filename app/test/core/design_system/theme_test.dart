@@ -26,6 +26,7 @@ void main() {
           (c.error, c.onError),
           (c.errorContainer, c.onErrorContainer),
           (c.surface, c.onSurface),
+          (c.inverseSurface, c.onInverseSurface),
           (c.surfaceContainerLow, c.onSurfaceVariant),
           (status.success, status.onSuccess),
           (status.warning, status.onWarning),

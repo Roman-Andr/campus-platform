@@ -13,6 +13,7 @@ import 'package:campus/src/features/assistant/application/assistant_share_image.
 import 'package:campus/src/features/assistant/application/assistant_share_wait.dart';
 import 'package:campus/src/features/assistant/presentation/android_assistant_share.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_context.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_document.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_draft_thumbnail.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
@@ -33,6 +34,10 @@ final _pngShare = {
   'bytes': base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX6cAAAAASUVORK5CYII=',
   ),
+};
+const _documentOffer = {
+  'documentOffer': '12345678-aaaa-bbbb-cccc-123456789abc',
+  'mime': 'text/plain',
 };
 
 void main() {
@@ -175,6 +180,206 @@ void main() {
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
 
+  testWidgets(
+    'shared document opens only after explicit preview and attaches text only',
+    (tester) async {
+      var previews = 0;
+      final runtime = await _mount(
+        tester,
+        startOutside: true,
+        withBranchHistory: true,
+        documentPreview:
+            ({required fileFormat, required body, cancelToken}) async {
+              previews++;
+              expect(fileFormat, AssistantDocumentFormat.txt);
+              expect(body, utf8.encode('transient source'));
+              return const AssistantDocumentPreview(
+                excerptMaxChars: 250,
+                sections: [
+                  AssistantDocumentSection(text: 'Chosen visible text.'),
+                ],
+              );
+            },
+      );
+      unawaited(runtime.router.push<void>(AppRoutes.assistantFor('planning')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'keep this draft');
+      final branch = find.byTooltip(
+        'Branch from this message',
+        skipOffstage: false,
+      );
+      expect(branch, findsOneWidget);
+      runtime.native.pending = _documentOffer;
+      runtime.native.documentReply = {
+        'mime': 'text/plain',
+        'bytes': Uint8List.fromList(utf8.encode('transient source')),
+      };
+      await _changed(tester);
+      expect(
+        find.textContaining('Your selected file goes to the Campus server'),
+        findsOneWidget,
+      );
+      expect(runtime.native.documentReads, isEmpty);
+      expect(previews, 0);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Document text preview'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        runtime.native.documentReads.single['documentOffer'],
+        _documentOffer['documentOffer'],
+      );
+      expect(
+        runtime.native.documentReads.single['owner'],
+        runtime.native.activations.last,
+      );
+      expect(previews, 1);
+      expect(branch, findsNothing);
+      await tester.tap(find.text('Use this whole text'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Attach selected text'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove document excerpt'), findsOneWidget);
+      expect(branch, findsOneWidget);
+      expect(find.text('keep this draft'), findsOneWidget);
+      expect(runtime.api.sent.map((request) => request.method), ['GET']);
+      expect(runtime.api.sent.single.query['conversation_id'], 'planning');
+    },
+  );
+
+  testWidgets('a timed-out document read falls back without using its bytes', (
+    tester,
+  ) async {
+    final pending = Completer<Object?>();
+    final runtime = await _mount(
+      tester,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              throw StateError('A timed-out share cannot request a preview.'),
+    );
+    await tester.enterText(find.byType(TextField), 'keep this draft');
+    runtime.native.pending = _documentOffer;
+    runtime.native.delayedDocument = pending;
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pump();
+    expect(runtime.native.documentReads, hasLength(1));
+    pending.completeError(PlatformException(code: 'assistant_share_timeout'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Could not read the shared document'),
+      findsOneWidget,
+    );
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.byTooltip('Remove document excerpt'), findsNothing);
+    expect(find.text('keep this draft'), findsOneWidget);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('a late shared document read cannot cross an account change', (
+    tester,
+  ) async {
+    final result = Completer<Object?>();
+    final runtime = await _mount(
+      tester,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              throw StateError(
+                'A previous account must never send document bytes.',
+              ),
+    );
+    runtime.native.pending = _documentOffer;
+    runtime.native.delayedDocument = result;
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pump();
+    expect(runtime.native.documentReads, hasLength(1));
+    await runtime.storage.write(const AuthToken(accessToken: 'other-account'));
+    runtime.status.set(AuthenticationStatus.unauthenticated);
+    await tester.pump();
+    result.complete({
+      'mime': 'text/plain',
+      'bytes': Uint8List.fromList([65]),
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.byTooltip('Remove document excerpt'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('unmount removes only the private shared-document modal', (
+    tester,
+  ) async {
+    final show = ValueNotifier(true);
+    addTearDown(show.dispose);
+    final runtime = await _mount(
+      tester,
+      showAssistant: show,
+      documentPreview:
+          ({required fileFormat, required body, cancelToken}) async =>
+              const AssistantDocumentPreview(
+                excerptMaxChars: 250,
+                sections: [
+                  AssistantDocumentSection(text: 'Private shared preview.'),
+                ],
+              ),
+    );
+    runtime.native.pending = _documentOffer;
+    runtime.native.documentReply = {
+      'mime': 'text/plain',
+      'bytes': Uint8List.fromList([65]),
+    };
+    await _changed(tester);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Document text preview'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AssistantDocumentDialog), findsOneWidget);
+    expect(find.text('Private shared preview.'), findsOneWidget);
+    show.value = false;
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement page'), findsOneWidget);
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(find.text('Private shared preview.'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('native expiry removes only the matching document offer', (
+    tester,
+  ) async {
+    final runtime = await _mount(tester);
+    runtime.native.pending = _documentOffer;
+    await _changed(tester);
+    final preview = find.widgetWithText(FilledButton, 'Document text preview');
+    expect(preview, findsOneWidget);
+
+    Future<void> expire(String id) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        _channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('documentExpired', id),
+        ),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await expire('different-offer');
+    expect(preview, findsOneWidget);
+    await expire(_documentOffer['documentOffer']!);
+    expect(preview, findsNothing);
+    expect(runtime.native.documentReads, isEmpty);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
   for (final oversize in [false, true]) {
     testWidgets('JPEG review previews only bounded inputs: oversize=$oversize', (
       tester,
@@ -199,6 +404,42 @@ void main() {
       expect(find.byTooltip('Remove photo'), findsOneWidget);
       expect(runtime.api.sent.map((request) => request.method), ['GET']);
     });
+  }
+
+  for (final timeout in [true, false]) {
+    testWidgets(
+      timeout
+          ? 'photo read preserves the draft and suggests manual selection on timeout'
+          : 'photo read preserves the draft silently on cancellation',
+      (tester) async {
+        final runtime = await _mount(tester);
+        await tester.enterText(find.byType(TextField), 'unfinished draft');
+        final read = Completer<String?>();
+        runtime.native.delayed = read;
+        await _changed(tester);
+        if (timeout) {
+          await tester.pump(const Duration(seconds: 8));
+          read.completeError(
+            PlatformException(code: 'assistant_share_timeout'),
+          );
+        } else {
+          read.complete(null);
+        }
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Could not read the shared photo. '
+            'You can choose it again using Attach photo.',
+          ),
+          timeout ? findsOneWidget : findsNothing,
+        );
+        if (!timeout) expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('unfinished draft'), findsOneWidget);
+        expect(runtime.container.read(assistantSharedDraftProvider), isNull);
+        expect(runtime.api.sent.map((request) => request.method), ['GET']);
+      },
+    );
   }
 
   testWidgets('a share preserves a pushed named conversation and its draft', (
@@ -357,6 +598,82 @@ void main() {
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
 
+  testWidgets('document picker cannot start without an active account', (
+    tester,
+  ) async {
+    var picks = 0;
+    final runtime = await _mount(
+      tester,
+      signedIn: false,
+      onDocumentPick: () => picks++,
+      documentPreview: ({required fileFormat, required body, cancelToken}) {
+        throw StateError('Signed-out selection cannot produce a preview.');
+      },
+    );
+    final attach = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Choose a document',
+    );
+    expect(tester.widget<IconButton>(attach).onPressed, isNull);
+    expect(picks, 0);
+
+    await runtime.storage.write(const AuthToken(accessToken: 'test-account-b'));
+    runtime.status.set(AuthenticationStatus.authenticated);
+    await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(attach).onPressed, isNotNull);
+    expect(picks, 0);
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  for (final delayed in [false, true]) {
+    testWidgets('account change hides a private document preview ($delayed)', (
+      tester,
+    ) async {
+      const document = AssistantDocumentPreview(
+        excerptMaxChars: 250,
+        sections: [
+          AssistantDocumentSection(page: 1, text: 'Private account A excerpt.'),
+        ],
+      );
+      final pending = Completer<AssistantDocumentPreview>();
+      CancelToken? previewToken;
+      final runtime = await _mount(
+        tester,
+        documentPreview: ({required fileFormat, required body, cancelToken}) {
+          expect(fileFormat, AssistantDocumentFormat.pdf);
+          expect(body, [1, 2, 3]);
+          previewToken = cancelToken;
+          return delayed ? pending.future : Future.value(document);
+        },
+      );
+      await tester.tap(find.byTooltip('Choose a document'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Choose a document'));
+      await tester.pumpAndSettle();
+
+      expect(previewToken, isNotNull);
+      expect(
+        find.byType(AssistantDocumentDialog),
+        delayed ? findsNothing : findsOneWidget,
+      );
+
+      await runtime.storage.delete();
+      runtime.status.set(AuthenticationStatus.unauthenticated);
+      await tester.pumpAndSettle();
+      await runtime.storage.write(
+        const AuthToken(accessToken: 'test-account-b'),
+      );
+      runtime.status.set(AuthenticationStatus.authenticated);
+      if (delayed) pending.complete(document);
+      await tester.pumpAndSettle();
+
+      expect(previewToken!.isCancelled, isTrue);
+      expect(find.byType(AssistantDocumentDialog), findsNothing);
+      expect(find.text('Old-account.pdf'), findsNothing);
+      expect(runtime.api.sent.map((request) => request.method), ['GET']);
+    });
+  }
+
   testWidgets('late native payload from the old account is discarded', (
     tester,
   ) async {
@@ -420,6 +737,9 @@ class _NativeShare {
   Completer<String?>? delayed;
   final activations = <String?>[];
   final reads = <String>[];
+  Object? documentReply;
+  Completer<Object?>? delayedDocument;
+  final documentReads = <Map<Object?, Object?>>[];
 
   Future<Object?> call(MethodCall call) async {
     switch (call.method) {
@@ -439,6 +759,16 @@ class _NativeShare {
         final text = pending;
         pending = null;
         return wait == null ? text : await wait.future;
+      case 'readDocument':
+        final args = call.arguments as Map<Object?, Object?>;
+        documentReads.add(args);
+        final wait = delayedDocument;
+        delayedDocument = null;
+        final result = documentReply;
+        documentReply = null;
+        return wait == null ? result : await wait.future;
+      case 'discardDocument':
+        return null;
       default:
         throw MissingPluginException();
     }
@@ -471,6 +801,10 @@ _mount(
   String? coldShare,
   PhotoPicker? picker,
   AssistantContextTarget? card,
+  AssistantDocumentPreviewer? documentPreview,
+  VoidCallback? onDocumentPick,
+  ValueNotifier<bool>? showAssistant,
+  bool withBranchHistory = false,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -497,7 +831,19 @@ _mount(
   }
   final api = FakeHttpAdapter()
     ..reply(200, {
-      'items': <Object?>[],
+      if (withBranchHistory) 'conversation_id': 'planning',
+      'items': <Object?>[
+        if (withBranchHistory)
+          {
+            'id': 'completed-shared-source-turn',
+            'created_at': '2026-12-12T10:00:00Z',
+            'prompt': 'Existing question',
+            'answer': 'Existing answer',
+            'tokens': 12,
+            'listing_ids': <String>[],
+            'read_calls': <String>[],
+          },
+      ],
       'next_page': null,
       'provider_consent_required': false,
       'message_max_chars': 2000,
@@ -511,6 +857,17 @@ _mount(
       authStorageProvider.overrideWithValue(storage),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
       if (picker != null) photoPickerProvider.overrideWithValue(picker),
+      if (documentPreview != null) ...[
+        assistantDocumentPickerProvider.overrideWithValue((_) async {
+          onDocumentPick?.call();
+          return XFile.fromData(
+            Uint8List.fromList([1, 2, 3]),
+            name: 'Old-account.pdf',
+            path: 'Old-account.pdf',
+          );
+        }),
+        assistantDocumentPreviewProvider.overrideWithValue(documentPreview),
+      ],
       if (card != null)
         assistantContextPreviewProvider.overrideWith(
           (ref, scope) async => AssistantContextPreview(
@@ -540,11 +897,19 @@ _mount(
         path: AppRoutes.assistant,
         builder: (_, state) {
           final thread = state.uri.queryParameters['conversation'];
-          return AssistantScreen(
+          final screen = AssistantScreen(
             key: ValueKey(thread),
             conversationId: thread,
             initialContext: readAssistantContext(state.uri),
           );
+          return showAssistant == null
+              ? screen
+              : ValueListenableBuilder(
+                  valueListenable: showAssistant,
+                  builder: (_, visible, _) => visible
+                      ? screen
+                      : const Scaffold(body: Text('Replacement page')),
+                );
         },
       ),
     ],

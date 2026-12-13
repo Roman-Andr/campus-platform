@@ -154,3 +154,104 @@ member digests, individual expiry and no cached response. Missing consent
 and exhausted quota do not enter the set; the gateway still checks consent
 and reserves the actual quota. Rejected requests do not renew its TTL.
 An unavailable replay store fails closed before any provider request.
+
+## Transient PDF, DOCX and TXT preview
+
+The authenticated upload takes one binary body, not a filename or URL.
+It is capped while reading and rate-limited per account. The local parser
+runs with separate time, CPU and address-space limits, does not persist the
+original, and returns plain text only, without loading external links,
+running document code, rendering HTML, or calling an AI provider. The
+archive preflight rejects encrypted entries, excessive expansion, macros,
+embedded objects and XML DTDs. PDF keeps actual page numbers; DOCX and UTF-8
+TXT do not have invented pages. Image-only PDFs without extractable text
+are unsupported; [pypdf does not perform OCR][pypdf]. DOCX text uses the
+existing [python-docx paragraph/table API][docx].
+
+The app sends only the explicitly chosen text when the user sends the draft.
+The raw document, file name and unselected preview text are never sent to
+the model. The selection is pseudonymized and separately encoded as
+untrusted data. The turn's replay binding includes only a keyed fingerprint
+of the excerpt (plus any existing typed card reference), not the excerpt
+itself. As with ordinary dialogue, text quoted in the assistant's answer
+may be retained in private chat history until cleared or expired.
+
+[pypdf]: https://pypdf.readthedocs.io/en/7.0.0/user/extract-text.html
+[docx]: https://python-docx.readthedocs.io/en/stable/api/document.html
+
+Official-reference requests still bind the selection for replay, but do not
+pass it to the model or use it as official evidence.
+
+### Quote a retained answer
+
+The no-store fragment reader accepts the UUID of an existing selected
+conversation, including the concrete UUID of the default conversation. It
+does not create conversations or call a provider. Its canonical v1 fragments
+exclude formula, hidden, and ambiguous Markdown spans. A locator identifies
+a bounded half-open Unicode scalar span in an authenticated fragment.
+
+Ordinary Send resolves the source again before replay or provider processing.
+It retains only a keyed locator digest alongside any card or document
+binding. The explicitly selected text is a separate pseudonymized, escaped,
+untrusted provider data field in ordinary mode. The official-reference path
+binds the selection but excludes it from attached provider input and evidence.
+Temporary chats cannot read or submit retained quote fragments.
+
+## Private Giveaway draft with a selected chat photo
+
+A separate proposal can select one existing assistant photo for a fresh
+private Giveaway draft. It does not write a draft before confirmation and
+never publishes. The dedicated confirmation binds the exact retained owned
+conversation and displayed photo to the stored proposal. It creates the
+ordinary private draft and stages the copy in one transaction; a failed
+stage leaves no draft or queued attachment. Replay addresses the action,
+not a second listing. The worker rechecks the private draft's exact version,
+owner, kind and empty gallery, then copies only the sanitized variants. It
+does not attach to an edited, published, or already-populated draft.
+
+## Saved assistant messages
+
+Bookmarks are private pointers to an owned, retained, completed turn and one
+part (prompt or reply), optionally with an 80-character user label. The saved
+list contains no copied messages, previews, actions, attachments or hidden
+data. Bookmark labels are not model context. Conversation deletion, history
+clear and expiry hide originals and their pointers; physical turn/user
+deletion cascades to bookmarks. Temporary sessions don't persist turns and
+can't be saved. In the app, opening a bookmark uses the same owner-scoped
+history anchor as pins, but bookmarks don't consume the per-thread pin limit.
+
+### Branching a conversation
+
+A branch creates a new private conversation containing the retained, completed
+text up to a selected exchange. The API accepts a conversation ID and a turn
+ID, and optionally a title. It rechecks both IDs under the owner's assistant lock.
+The exact selected exchange must still have both usable text parts; there is
+no fallback to an earlier exchange. Copies keep their
+original retention timestamps and contain no action proposals, citations,
+photos, document attachments, pin state, or stored request keys. Text lines
+with link-like syntax are omitted rather than reconstructing link targets.
+The branch and its source have independent history and can be deleted
+independently. Creation uses the same account conversation cap and stores a
+keyed owner/source/anchor/title binding only for the idempotency window. No provider is
+called when making a branch.
+
+### Retained photo library
+
+The retained-photo API for a saved conversation lists only unique, ready,
+unexpired photos referenced by its completed retained turns, newest upload
+first. The optional conversation scope on photo reads reauthorizes that
+reference before signing the existing short-lived private URLs, capping them
+at that dialogue's last retained claim and the file's own expiry. Legacy
+owner-wide explicit photo links keep their existing scope and signing policy.
+A client can add a retained photo to a draft without sending it. Sending the draft supplies ordered scoped reuse references
+separately from fresh/legacy photo IDs; the server verifies every reused
+reference again under the owner and file locks. The two ordered groups are
+part of the existing request replay binding. Clearing or expiring turns does
+not create any second copy of their files. The library does not claim to list
+documents: transient analysis excerpts are not saved original documents.
+A document variant would require a separate explicit save choice, with the
+filename and expiry shown before saving. Do not derive this from a previously
+sent excerpt: a saved original must be a private owned asset tied to the
+ordinary conversation, with its lifetime capped by both document TTL and
+conversation retention. Reusing it would reopen the excerpt picker without
+sending to the model; the user must still confirm exactly what text to send.

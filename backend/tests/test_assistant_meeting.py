@@ -9,12 +9,12 @@ from zoneinfo import ZoneInfo
 
 import pytest
 import time_machine
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from campus.core import clock
 from campus.modules.ai.actions import BOOK_RESOURCE, action_catalog
 from campus.modules.booking import Booking
-from campus.modules.identity import Role
+from campus.modules.identity import Role, User
 from tests.affiliation_helpers import account_id, confirm_areas
 from tests.test_assistant import (
     allow_actions,
@@ -310,8 +310,9 @@ async def test_named_meeting_choice_and_confirmation_require_originating_dialogu
             selection, headers=headers_for(headers), params=query
         )
         assert refused.status_code == 404
+    selection_headers = headers_for(headers)
     chosen = await auth.client.post(
-        selection, headers=headers_for(headers), params={"conversation_id": source}
+        selection, headers=selection_headers, params={"conversation_id": source}
     )
     assert chosen.status_code == 200, chosen.text
     card = chosen.json()
@@ -323,12 +324,31 @@ async def test_named_meeting_choice_and_confirmation_require_originating_dialogu
         )
         assert refused.status_code == 404
     assert await auth.db.scalar(select(func.count()).select_from(Booking)) == 0
+    confirmation_headers = headers_for(headers)
     booked = await auth.client.post(
-        confirmation, headers=headers_for(headers), params={"conversation_id": source}
+        confirmation, headers=confirmation_headers, params={"conversation_id": source}
     )
     assert booked.status_code == 200, booked.text
     assert booked.json()["state"] == "executed"
     assert booked.json()["meeting_invitation"]["resource_id"] == selected["resource_id"]
+
+    # Even exact idempotent replays must re-check the current account restriction.
+    await auth.db.execute(
+        update(User)
+        .where(User.id == account_id(borrower))
+        .values(deletion_due_at=clock.now() + timedelta(hours=1))
+    )
+    await auth.db.commit()
+    for path, request_headers in (
+        (selection, selection_headers),
+        (confirmation, confirmation_headers),
+    ):
+        blocked = await auth.client.post(
+            path, headers=request_headers, params={"conversation_id": source}
+        )
+        assert blocked.status_code == 403, blocked.text
+        assert blocked.json()["code"] == "account_deletion_pending"
+    assert await auth.db.scalar(select(func.count()).select_from(Booking)) == 1
 
 
 async def test_retention_expiry_invalidates_unexpired_meeting_card(

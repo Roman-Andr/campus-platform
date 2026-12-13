@@ -3,8 +3,8 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from datetime import timedelta
-from typing import Any
+from datetime import datetime, timedelta
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -295,7 +295,8 @@ async def test_conversation_limit_does_not_break_replay_or_default(auth: Auth) -
 async def test_pending_turn_in_one_conversation_does_not_block_or_clear_another(
     auth: Auth, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    configure(auth)
+    # Both synthetic turns reserve tokens while the first stream is pending.
+    configure(auth, ai_daily_tokens=500_000)
     _, headers = await ready(auth)
     a = await create(auth, headers_for(headers))
     b = await create(auth, headers_for(headers))
@@ -415,3 +416,174 @@ async def test_resolve_card_rejects_wrong_active_thread_but_keeps_legacy_binding
     legacy = await auth.client.post(path + "/reject", headers=headers_for(headers))
     assert legacy.status_code == 200, legacy.text
     assert legacy.json() == rejected.json()
+
+
+async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -> None:
+    configure(auth, assistant_conversation_limit=3)
+    user_id, headers = await ready(auth)
+    _, outsider = await ready(auth, email="branch-other@university.example")
+    source_id = await create(auth, headers_for(headers))
+    separate_id = await create(auth, headers_for(headers))
+    source = UUID(source_id)
+    now = clock.now()
+    old = now - timedelta(days=400)
+    first, anchor, later = sorted(uuid4() for _ in range(3))
+    pending, expired, foreign = uuid4(), uuid4(), uuid4()
+    unsafe_prompt, unsafe_answer = uuid4(), uuid4()
+    auth.db.add_all(
+        AssistantTurn(
+            id=turn_id,
+            user_id=user_id,
+            conversation_id=conversation,
+            created_at=created_at,
+            prompt=prompt,
+            answer=answer,
+            tokens=40 if answer is not None else None,
+            listing_ids=[uuid4()],
+            photo_ids=[uuid4()],
+            read_calls=["my_reservations"],
+            action_notices=[{"opaque": "never copied"}],
+            request_key=uuid4(),
+            context_ref={"kind": "listing", "id": str(uuid4())},
+            prompt_pinned_at=now,
+            answer_pinned_at=now,
+        )
+        for turn_id, conversation, created_at, prompt, answer in (
+            (first, source, now, "Earlier message.", "Earlier answer."),
+            (
+                anchor,
+                source,
+                now,
+                "At 10:30.\nhttps://photos.example/secret?token=private",
+                "Selected text.\n[private](/api/private)\n"
+                "&lt;https://campus.local/secret&gt;\nwww.example.org",
+            ),
+            (later, source, now, "Later message", "Later answer"),
+            (pending, source, now, "Unfinished", None),
+            (unsafe_prompt, source, now, "https://private.example/draft", "An answer."),
+            (unsafe_answer, source, now, "A prompt.", "[Only link](/private)"),
+            (expired, source, old, "Expired message", "Expired answer"),
+            (foreign, UUID(separate_id), now, "Other thread", "Other answer"),
+        )
+    )
+    await auth.db.commit()
+    path = f"{CONVERSATIONS}/{source_id}/branches"
+    key = headers_for(headers)
+    body = {"turn_id": str(anchor), "title": "Independent draft"}
+
+    for denied_headers, denied_id in (
+        (headers, pending),
+        (headers, expired),
+        (headers, foreign),
+        (headers, unsafe_prompt),
+        (headers, unsafe_answer),
+        (outsider, anchor),
+    ):
+        denied = await auth.client.post(
+            path, headers=headers_for(denied_headers), json={"turn_id": str(denied_id)}
+        )
+        assert denied.status_code == 404, denied.text
+
+    malformed = await auth.client.post(
+        path, headers=key, json={**body, "return_original_photos": True}
+    )
+    assert malformed.status_code == 422
+    result = await auth.client.post(path, headers=key, json=body)
+    assert result.status_code == 201, result.text
+    assert result.headers["Cache-Control"] == "private, no-store"
+    branch_id = result.json()["id"]
+    assert branch_id not in {source_id, separate_id}
+    assert result.json()["title"] == "Independent draft"
+    assert (
+        await auth.client.post(path, headers=key, json=body)
+    ).json() == result.json()
+    changed = await auth.client.post(
+        path, headers=key, json={**body, "turn_id": str(first)}
+    )
+    assert changed.status_code == 422, changed.text
+    changed_title = await auth.client.post(
+        path, headers=key, json={**body, "title": "Different title"}
+    )
+    assert changed_title.status_code == 422, changed_title.text
+    reused_as_empty = await auth.client.post(CONVERSATIONS, headers=key)
+    assert reused_as_empty.status_code == 422, reused_as_empty.text
+    capped = await auth.client.post(path, headers=headers_for(headers), json=body)
+    assert capped.status_code == 409, capped.text
+
+    items = await _assert_branch_text_only(
+        auth, headers, branch_id, {str(first), str(anchor), str(later)}, now
+    )
+
+    deleted_other = await auth.client.delete(
+        f"{CONVERSATIONS}/{separate_id}", headers=headers_for(headers)
+    )
+    assert deleted_other.status_code == 204, deleted_other.text
+    branched_twice = await auth.client.post(
+        f"{CONVERSATIONS}/{branch_id}/branches",
+        headers=headers_for(headers),
+        json={"turn_id": items[1]["id"]},
+    )
+    assert branched_twice.status_code == 201, branched_twice.text
+    twice_history = await auth.client.get(
+        MESSAGES,
+        params={"conversation_id": branched_twice.json()["id"]},
+        headers=headers,
+    )
+    [copied] = twice_history.json()["items"]
+    assert copied["prompt"] == "Earlier message."
+    assert copied["id"] != items[1]["id"]
+    deleted_branch = await auth.client.delete(
+        f"{CONVERSATIONS}/{branch_id}", headers=headers_for(headers)
+    )
+    assert deleted_branch.status_code == 204, deleted_branch.text
+    assert (await auth.client.post(path, headers=key, json=body)).status_code == 404
+
+
+async def _assert_branch_text_only(
+    auth: Auth,
+    headers: dict[str, str],
+    branch_id: str,
+    source_ids: set[str],
+    now: datetime,
+) -> list[dict[str, Any]]:
+    history = await auth.client.get(
+        MESSAGES, params={"conversation_id": branch_id}, headers=headers
+    )
+    assert history.status_code == 200, history.text
+    items = cast("list[dict[str, Any]]", history.json()["items"])
+    assert [(item["prompt"], item["answer"]) for item in items] == [
+        ("At 10:30.", "Selected text."),
+        ("Earlier message.", "Earlier answer."),
+    ]
+    assert not {item["id"] for item in items} & source_ids
+    assert all(
+        item["tokens"] == 0
+        and not any(
+            item[field]
+            for field in (
+                "photo_ids",
+                "read_calls",
+                "listing_ids",
+                "action_notices",
+                "actions",
+            )
+        )
+        for item in items
+    )
+    stored = (
+        await auth.db.scalars(
+            select(AssistantTurn).where(
+                AssistantTurn.conversation_id == UUID(branch_id)
+            )
+        )
+    ).all()
+    assert [turn.created_at for turn in stored] == [now, now]
+    assert all(
+        turn.request_key is None
+        and turn.context_ref is None
+        and turn.prompt_pinned_at is None
+        and turn.answer_pinned_at is None
+        for turn in stored
+    )
+
+    return items

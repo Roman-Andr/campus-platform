@@ -742,10 +742,14 @@ async def test_realtime_failure_keeps_message(
     bob = await account(chat_auth, "bob@university.example")
     chat_id = (await create_chat(alice, bob)).json()["id"]
 
-    async def broken(_channel: str, _data: dict[str, Any], _delivery_id: UUID) -> None:
-        raise ConnectionError("realtime is down")
+    attempts: list[UUID] = []
 
-    monkeypatch.setattr("campus.modules.chat.consumers.publish_channel", broken)
+    async def lose_ack(_channel: str, _data: dict[str, Any], delivery_id: UUID) -> None:
+        attempts.append(delivery_id)
+        if len(attempts) == 1:
+            raise ConnectionError("lost acknowledgement")
+
+    monkeypatch.setattr("campus.modules.chat.consumers.publish_channel", lose_ack)
     # Clear the sign-in jobs before committing the message.
     await chat_auth.db.execute(delete(OutboxMessage))
     await chat_auth.db.commit()
@@ -766,6 +770,17 @@ async def test_realtime_failure_keeps_message(
     recovered = await history(bob, chat_id)
     assert recovered.status_code == 200
     assert [item["text"] for item in recovered.json()["items"]] == ["saved anyway"]
+
+    # Centrifugo uses the outbox id as its deduplication key. Retrying a
+    # lost acknowledgement must reuse the key and stop after success.
+    with time_machine.travel(outbox.available_at, tick=False):
+        await process_outbox(sessions, chat_auth.settings)
+        await process_outbox(sessions, chat_auth.settings)
+    await chat_auth.db.refresh(outbox)
+    assert outbox.processed_at is not None
+    assert outbox.attempts == 2
+    assert outbox.last_error is None
+    assert attempts == [outbox.id, outbox.id]
 
 
 async def test_messages_are_partitioned_by_creation_time(

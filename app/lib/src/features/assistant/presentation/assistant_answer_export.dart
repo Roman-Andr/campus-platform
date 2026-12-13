@@ -93,7 +93,9 @@ class _AnswerExportState extends ConsumerState<_AnswerExportDialog> {
   bool _failed = false;
 
   Future<void> _save(AssistantExportFormat format, {int? tableIndex}) async {
-    if (_busy) return;
+    // A dismissed dialog stays mounted during its exit animation.
+    final route = ModalRoute.of(context);
+    if (_busy || route == null || !route.isCurrent) return;
     setState(() {
       _busy = true;
       _failed = false;
@@ -107,7 +109,7 @@ class _AnswerExportState extends ConsumerState<_AnswerExportDialog> {
         AssistantExportFormat.markdown => document.markdown(),
         AssistantExportFormat.csv => document.csv(tableIndex!),
       };
-      if (!mounted) return;
+      if (!mounted || !route.isCurrent) return;
       final name = tableIndex == null
           ? 'campus-assistant-answer'
           : 'campus-assistant-table-${tableIndex + 1}';
@@ -116,7 +118,7 @@ class _AnswerExportState extends ConsumerState<_AnswerExportDialog> {
         format,
         bytes,
       );
-      if (!mounted) return;
+      if (!mounted || !route.isCurrent) return;
       switch (result) {
         case AssistantExportSaveResult.saved:
           Navigator.of(context).pop();

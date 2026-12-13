@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Uuid, cast, func, literal, select
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -99,13 +99,30 @@ async def grant_chat_access(session: AsyncSession, chat_id: UUID, user_id: UUID)
     Safe to repeat: a concurrent or later grant clears a previous revocation.
     Call it in the transaction that adds the chat membership.
     """
+    return await grant_chat_access_bulk(session, chat_id, {user_id})
+
+
+async def grant_chat_access_bulk(
+    session: AsyncSession, chat_id: UUID, user_ids: set[UUID]
+) -> str:
+    """Repair all grants in one round trip, acquiring conflicts in UUID order.
+
+    The array is a single parameter regardless of the size of the group.
+    PostgreSQL locks conflicting rows even when the WHERE clause skips an
+    already-active grant, so revocations stay serialized with reactivation.
+    """
     channel = chat_channel(chat_id)
+    members = func.unnest(cast(sorted(user_ids), ARRAY(Uuid)))
     await session.execute(
         insert(ChannelGrant)
-        .values(channel=channel.name, user_id=user_id)
+        .from_select(
+            [ChannelGrant.channel, ChannelGrant.user_id],
+            select(literal(channel.name), members),
+        )
         .on_conflict_do_update(
             index_elements=[ChannelGrant.channel, ChannelGrant.user_id],
             set_={"revoked_at": None},
+            where=ChannelGrant.revoked_at.is_not(None),
         )
     )
     return channel.name

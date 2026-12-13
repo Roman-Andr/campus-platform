@@ -171,6 +171,25 @@ class Settings(BaseSettings):
     assistant_message_chars: int = Field(default=2000, gt=0)
     assistant_photo_limit: int = Field(default=4, gt=0, le=10)
     assistant_photo_staged_limit: int = Field(default=12, gt=0)
+    assistant_document_max_bytes: int = Field(default=5 * 1024**2, gt=0, le=8 * 1024**2)
+    assistant_document_preview_chars: int = Field(default=32_000, gt=0, le=64_000)
+    assistant_document_excerpt_chars: int = Field(default=4000, gt=0, le=8000)
+    assistant_document_max_pdf_pages: int = Field(default=40, gt=0, le=100)
+    assistant_document_max_expanded_bytes: int = Field(
+        default=24 * 1024**2, gt=0, le=50 * 1024**2
+    )
+    assistant_document_max_archive_entries: int = Field(default=256, gt=0, le=1000)
+    assistant_document_memory_bytes: int = Field(
+        default=256 * 1024**2, ge=64 * 1024**2, le=512 * 1024**2
+    )
+    assistant_document_read_timeout: timedelta = Field(
+        default=timedelta(seconds=15), gt=timedelta(0), le=timedelta(seconds=60)
+    )
+    assistant_document_parse_timeout: timedelta = Field(
+        default=timedelta(seconds=6), gt=timedelta(0), le=timedelta(seconds=30)
+    )
+    assistant_document_previews_per_minute: int = Field(default=6, gt=0, le=60)
+    assistant_document_concurrency: int = Field(default=2, gt=0, le=8)
     assistant_action_ttl: timedelta = Field(
         default=timedelta(minutes=10), gt=timedelta()
     )

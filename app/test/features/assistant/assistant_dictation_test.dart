@@ -41,8 +41,11 @@ class _AssistantApi implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
+    QuoteLocator? quote,
   }) {
     prompts.add(text);
     return const Stream.empty();

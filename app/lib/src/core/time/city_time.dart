@@ -8,6 +8,7 @@ bool _initialized = false;
 
 /// Loads the bundled IANA database once, on every supported platform.
 tz.Location cityLocation(String timezone) {
+  if (timezone == 'UTC') return tz.UTC;
   if (!_initialized) {
     data.initializeTimeZones();
     _initialized = true;

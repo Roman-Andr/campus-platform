@@ -15,10 +15,11 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    select,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from campus.core.db import Base, Entity
 
@@ -94,6 +95,7 @@ class AssistantConversation(Entity):
     is_default: Mapped[bool]
     create_key: Mapped[UUID | None]
     deleted_at: Mapped[datetime | None]
+    branch_key_digest: Mapped[str | None] = mapped_column(String(64))
 
 
 class AssistantTurn(Entity):
@@ -136,11 +138,46 @@ class AssistantTurn(Entity):
     answer_pinned_at: Mapped[datetime | None]
     tokens: Mapped[int | None] = mapped_column(BigInteger)
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
+    reused_photo_ids: Mapped[list[UUID]] = mapped_column(
+        ARRAY(Uuid), server_default="{}"
+    )
     listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     read_calls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 
     action_notices: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default="[]"
+    )
+
+
+class AssistantBookmark(Entity):
+    """The owner's label and pointer; never a copy of dialogue or attachments."""
+
+    __tablename__ = "ai_assistant_bookmark"
+    __table_args__ = (
+        CheckConstraint("part IN ('prompt', 'answer')", name="valid_part"),
+        UniqueConstraint("user_id", "turn_id", "part"),
+        Index(
+            "ix_ai_assistant_bookmark_user_created_id",
+            "user_id",
+            "created_at",
+            "id",
+        ),
+        Index("ix_ai_assistant_bookmark_turn_id", "turn_id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE")
+    )
+    turn_id: Mapped[UUID] = mapped_column(
+        ForeignKey("ai_assistant_turn.id", ondelete="CASCADE")
+    )
+    part: Mapped[str] = mapped_column(String(6))
+    label: Mapped[str | None] = mapped_column(String(80))
+    conversation_id: Mapped[UUID] = column_property(
+        select(AssistantTurn.conversation_id)
+        .where(AssistantTurn.id == turn_id)
+        .correlate_except(AssistantTurn)
+        .scalar_subquery()
     )
 
 

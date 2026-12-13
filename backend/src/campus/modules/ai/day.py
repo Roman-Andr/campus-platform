@@ -74,8 +74,9 @@ class DayItem:
 async def _listing_items(
     session: AsyncSession, user_id: UUID, start: datetime, end: datetime
 ) -> list[DayItem]:
-    """Only dated rows for a current participation, or an event the user hosts."""
+    """Only dated rows for a current participation, hosted event or lesson."""
     from campus.modules.listings import (  # noqa: PLC0415 - listing API cycle
+        RIDE_KIND,
         SIGNUP_KINDS,
         Interaction,
         InteractionStatus,
@@ -86,7 +87,14 @@ async def _listing_items(
 
     active = (InteractionStatus.ACCEPTED, InteractionStatus.COMPLETED)
     event = Listing.kind.in_(SIGNUP_KINDS)
-    in_day = and_(Listing.event_starts_at < end, Listing.event_ends_at > start)
+    # A ride's stored end closes QR attendance, not the journey.
+    in_day = and_(
+        Listing.event_starts_at < end,
+        or_(
+            Listing.event_starts_at >= start,
+            and_(Listing.kind != RIDE_KIND, Listing.event_ends_at > start),
+        ),
+    )
     schedule = and_(Meeting.scheduled_at >= start, Meeting.scheduled_at < end)
     due = and_(
         Interaction.status == InteractionStatus.ACCEPTED,
@@ -111,7 +119,10 @@ async def _listing_items(
             Interaction,
             and_(
                 Interaction.listing_id == Listing.id,
-                Interaction.participant_id == user_id,
+                or_(
+                    Interaction.participant_id == user_id,
+                    and_(Listing.kind == "skill", host),
+                ),
                 Interaction.status.in_(active),
             ),
         )
@@ -141,7 +152,7 @@ async def _listing_items(
                         row.title,
                         row.status or "hosting",
                         row.event_starts_at,
-                        row.event_ends_at,
+                        None if row.kind == RIDE_KIND else row.event_ends_at,
                         row.id,
                     )
                 )

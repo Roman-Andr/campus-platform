@@ -8,6 +8,7 @@ class ActionNotice {
     required this.text,
     this.path,
     this.options,
+    this.documentExcluded,
     this.meetingChoices,
     this.additionalProperties = const {},
   });
@@ -22,6 +23,9 @@ class ActionNotice {
                     AssistantOption.fromJson(item as Map<String, Object?>),
               )
               .toList()
+        : null,
+    documentExcluded: json.containsKey("document_excluded")
+        ? json["document_excluded"] as bool
         : null,
     meetingChoices: json.containsKey("meeting_choices")
         ? (json["meeting_choices"] as List<Object?>)
@@ -44,12 +48,15 @@ class ActionNotice {
 
   final List<AssistantOption>? options;
 
+  final bool? documentExcluded;
+
   final List<AssistantMeetingChoice>? meetingChoices;
 
   static const _knownKeys = <String>{
     "text",
     "path",
     "options",
+    "document_excluded",
     "meeting_choices",
   };
 
@@ -62,6 +69,8 @@ class ActionNotice {
     if (this.path != null) "path": this.path,
     if (this.options != null)
       "options": this.options?.map((item) => item.toJson()).toList(),
+    if (this.documentExcluded != null)
+      "document_excluded": this.documentExcluded,
     if (this.meetingChoices != null)
       "meeting_choices": this.meetingChoices
           ?.map((item) => item.toJson())

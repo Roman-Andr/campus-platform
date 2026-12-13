@@ -95,6 +95,17 @@ class Storage:
             CacheControl="private, no-store",
         )
 
+    def copy_photo_variant(self, source_key: str, destination_key: str) -> None:
+        bucket = self.settings.s3_bucket
+        self.client.copy_object(
+            Bucket=bucket,
+            Key=destination_key,
+            CopySource={"Bucket": bucket, "Key": source_key},
+            MetadataDirective="REPLACE",
+            ContentType="image/jpeg",
+            CacheControl="private, no-store",
+        )
+
     def write_reference_document(self, key: str, data: bytes, media_type: str) -> None:
         self.client.put_object(
             Bucket=self.settings.s3_bucket,

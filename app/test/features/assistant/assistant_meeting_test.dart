@@ -1,4 +1,10 @@
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_action_view.dart';
@@ -86,10 +92,17 @@ Future<void> _screen(WidgetTester tester, ValueNotifier<String> state) async {
   await tester.pumpAndSettle();
 }
 
+class _MeetingOwner extends AuthStatus {
+  @override
+  Future<AuthenticationStatus> build() async =>
+      AuthenticationStatus.authenticated;
+}
+
 void main() {
   testWidgets('room choice only prepares a card; confirmation is separate', (
     tester,
   ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final adapter = FakeHttpAdapter()
       ..route((request) {
         return switch (request.path) {
@@ -130,27 +143,38 @@ void main() {
             'next_page': null,
             'provider_consent_required': false,
             'message_max_chars': 2000,
+            'conversation_id': 'meeting-thread',
           }),
         };
       });
     final dio = Dio()..httpClientAdapter = adapter;
     addTearDown(() => dio.close(force: true));
+    final storage = AuthStorage(campusSecureStorage, isWeb: true);
+    await storage.write(const AuthToken(accessToken: 'meeting-owner'));
+    final container = ProviderContainer.test(
+      overrides: [
+        authStorageProvider.overrideWithValue(storage),
+        authStatusProvider.overrideWith(_MeetingOwner.new),
+        networkStatusProvider.overrideWithValue(true),
+        assistantApiProvider.overrideWithValue(
+          AssistantApi(CampusApi(dio).assistant),
+        ),
+      ],
+    );
+    await container.read(authStatusProvider.future);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          assistantApiProvider.overrideWithValue(
-            AssistantApi(CampusApi(dio).assistant),
-          ),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: [
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+          localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('en'),
-          home: AssistantScreen(),
+          locale: const Locale('en'),
+          home: const AssistantScreen(conversationId: 'meeting-thread'),
         ),
       ),
     );
@@ -169,12 +193,29 @@ void main() {
         adapter.sent.where((request) => request.method == 'POST').toList();
     expect(writes().map((request) => request.path), [_selection]);
     expect(writes().single.data, isNull);
+    expect(writes().single.query['conversation_id'], 'meeting-thread');
     expect(find.text('Group size: 4'), findsOneWidget);
     expect(find.text('Meeting invitation'), findsNothing);
     expect(find.text('Edit'), findsNothing);
 
-    await tester.ensureVisible(find.text('Confirm'));
-    await tester.tap(find.text('Confirm'));
+    final confirm = find.widgetWithText(FilledButton, 'Confirm');
+    await tester.ensureVisible(confirm);
+    final staleConfirm = tester.widget<FilledButton>(confirm).onPressed!;
+    final navigator = Navigator.of(tester.element(confirm));
+    final covered = navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Cover the assistant')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    staleConfirm();
+    await tester.pumpAndSettle();
+    expect(writes().map((request) => request.path), [_selection]);
+    navigator.pop();
+    await covered;
+    await tester.pumpAndSettle();
+
+    await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(writes().map((request) => request.path), [
       _selection,

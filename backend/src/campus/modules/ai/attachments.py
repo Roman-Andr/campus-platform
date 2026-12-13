@@ -67,6 +67,81 @@ def owned_photos(user_id: UUID) -> Select[File]:
     return select(File).where(File.owner_id == user_id, File.purpose == ASSISTANT_PHOTO)
 
 
+def _retained_photo_turns(
+    user_id: UUID,
+    settings: Settings,
+    conversation_id: UUID | None,
+    now: datetime,
+) -> Select[datetime]:
+    reference = select(AssistantTurn.created_at).where(
+        AssistantTurn.user_id == user_id,
+        AssistantTurn.answer.is_not(None),
+        AssistantTurn.created_at > now - settings.assistant_history_retention,
+    )
+    if conversation_id is not None:
+        reference = reference.where(AssistantTurn.conversation_id == conversation_id)
+    return reference
+
+
+def retained_photos(
+    user_id: UUID,
+    settings: Settings,
+    conversation_id: UUID | None,
+) -> Select[File]:
+    """Ready photos referenced by a completed retained turn, once per file."""
+    from campus.modules.files import File  # noqa: PLC0415
+
+    now = clock.now()
+    reference = (
+        _retained_photo_turns(user_id, settings, conversation_id, now)
+        .where(AssistantTurn.photo_ids.contains(array([File.id])))
+        .correlate(File)
+    )
+    return owned_photos(user_id).where(
+        File.status == "ready",
+        File.expires_at > now,
+        reference.exists(),
+    )
+
+
+async def retained_photo_cutoff(
+    session: AsyncSession,
+    settings: Settings,
+    user_id: UUID,
+    conversation_id: UUID,
+    file_id: UUID,
+) -> datetime | None:
+    """Find the signing horizon of the last completed claim in this dialogue."""
+    latest = await session.scalar(
+        _retained_photo_turns(user_id, settings, conversation_id, clock.now())
+        .where(AssistantTurn.photo_ids.contains([file_id]))
+        .order_by(AssistantTurn.created_at.desc())
+        .limit(1)
+    )
+    return latest + settings.assistant_history_retention if latest is not None else None
+
+
+async def validate_reused_photos(
+    session: AsyncSession,
+    settings: Settings,
+    user_id: UUID,
+    conversation_id: UUID,
+    file_ids: Sequence[UUID],
+) -> None:
+    """Verify retained same-thread originals under the owner and file locks."""
+    if not file_ids:
+        return
+    from campus.modules.files import File  # noqa: PLC0415
+
+    ids = await session.scalars(
+        retained_photos(user_id, settings, conversation_id)
+        .with_only_columns(File.id)
+        .where(File.id.in_(file_ids))
+    )
+    if len(ids.all()) != len(file_ids):
+        raise ProblemError(NOT_FOUND)
+
+
 async def _check_upload_budget(
     session: AsyncSession, settings: Settings, user_id: UUID, now: datetime
 ) -> None:

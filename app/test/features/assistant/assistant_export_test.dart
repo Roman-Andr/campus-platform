@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
@@ -10,6 +11,7 @@ import 'package:campus/src/features/assistant/presentation/assistant_screen.dart
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -108,13 +110,145 @@ class _ExportHistory implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
+    QuoteLocator? quote,
   }) => throw UnimplementedError();
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final locale in ['en', 'ru']) {
+    test('exports keep metadata and omit data URIs ($locale)', () {
+      final l10n = lookupAppLocalizations(Locale(locale));
+      final label = locale == 'ru' ? 'Данные' : 'Data';
+      final doc = AssistantExportDocument(
+        '| $label |\n| --- |\n| metadata:42 data:text/plain,private |',
+        removedLink: l10n.assistantExportRemovedLink,
+      );
+      for (final text in [
+        utf8.decode(doc.markdown()),
+        utf8.decode(doc.csv(0)),
+        doc.pdfBlocks.single.text,
+      ]) {
+        expect(text, contains('metadata:42'));
+        expect(text, isNot(contains('private')));
+        expect(
+          text.replaceAll('\\', ''),
+          contains(l10n.assistantExportRemovedLink),
+        );
+      }
+    });
+  }
+
+  test('signed URLs with apostrophes stay private in code and tables', () {
+    const absolute =
+        "https://files.example.test/O'Brien?token=privateA&part=hidden";
+    const relative = "/files/O'Brien?signature=privateB";
+    final doc = _document(
+      '$absolute\n\n```\n$absolute\n$relative\n```\n\n'
+      '| Links |\n| --- |\n| $absolute |\n| `$relative` |',
+    );
+    for (final text in [
+      utf8.decode(doc.markdown()),
+      utf8.decode(doc.csv(0)),
+      doc.pdfBlocks.map((block) => block.text).join('\n'),
+    ]) {
+      expect(text, contains('link omitted'));
+      expect(
+        text,
+        isNot(matches(RegExp('Brien|token|signature|private|part|hidden'))),
+      );
+    }
+  });
+
+  test('PDF and Markdown distinguish completed and pending tasks', () {
+    final doc = _document('- [x] Done\n- [ ] Pending');
+    for (final text in [
+      doc.pdfBlocks.single.text,
+      utf8.decode(doc.markdown()),
+    ]) {
+      expect(text, contains('[x] Done'));
+      expect(text, contains('[ ] Pending'));
+    }
+  });
+
+  for (final creating in [true, false]) {
+    testWidgets(
+      'dismiss export during ${creating ? 'PDF creation' : 'saving'}',
+      (tester) async {
+        final fontReady = Completer<void>();
+        final saved = Completer<AssistantExportSaveResult>();
+        var attempts = 0;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              assistantExportSaverProvider.overrideWithValue((
+                name,
+                format,
+                bytes,
+              ) {
+                attempts++;
+                return saved.future;
+              }),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: const [AppLocalizations.delegate],
+              initialRoute: '/chat',
+              routes: {
+                '/': (_) => const SizedBox(),
+                '/chat': (_) => const Scaffold(
+                  body: AssistantAnswerExport(answer: 'Answer'),
+                ),
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Export answer'));
+        await tester.pumpAndSettle();
+        final fonts = await tester.runAsync(
+          () async => {
+            for (final weight in [400, 700])
+              weight: await rootBundle.load(
+                'assets/fonts/manrope/Manrope-$weight.ttf',
+              ),
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+            'flutter/assets',
+            null,
+          ),
+        );
+        tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+          'flutter/assets',
+          (message) async {
+            await fontReady.future;
+            final path = utf8.decode(Uint8List.sublistView(message!));
+            return fonts![path.endsWith('400.ttf') ? 400 : 700];
+          },
+        );
+        if (!creating) fontReady.complete();
+        await tester.tap(find.text('Save as PDF'));
+        await tester.pump();
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(attempts, creating ? 0 : 1);
+        await tester.tap(find.text('Close'));
+        await tester.pump();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        if (creating) fontReady.complete();
+        saved.complete(AssistantExportSaveResult.saved);
+        await tester.pumpAndSettle();
+        expect(attempts, creating ? 0 : 1);
+        expect(find.byType(AssistantAnswerExport), findsOneWidget);
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
+  }
 
   test('Markdown preserves readable formatting and omits link addresses', () {
     final markdown = utf8.decode(_document(_answer).markdown());

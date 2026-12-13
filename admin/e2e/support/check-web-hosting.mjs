@@ -1,11 +1,15 @@
 import { chromium, firefox } from '@playwright/test';
 
+const studentUrl = new URL('/', process.env.CAMPUS_WEB_ORIGIN || 'https://localhost').href;
+const adminUrl = new URL('/', process.env.CAMPUS_ADMIN_WEB_ORIGIN || 'https://admin.localhost')
+  .href;
+
 for (const engine of [chromium, firefox]) {
   const browser = await engine.launch();
   try {
     for (const { url, ready } of [
-      { url: 'https://localhost/', ready: 'flt-glass-pane' },
-      { url: 'https://admin.localhost/', ready: 'input[type=email]' },
+      { url: studentUrl, ready: 'flt-glass-pane' },
+      { url: adminUrl, ready: 'input[type=email]' },
     ]) {
       const page = await browser.newPage({ ignoreHTTPSErrors: true });
       const errors = [];
