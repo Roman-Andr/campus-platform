@@ -136,9 +136,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (ModalRoute.isCurrentOf(context) == false) {
       _speech.stop();
       _uploadCancel?.cancel();
-      if (_generation case final generation? when !generation.stopped) {
-        generation.stop().ignore();
-      }
+      _stop();
     }
   }
 
@@ -238,6 +236,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             _clearScopedAttachments();
           }
           _attachmentHistoryOwner = owner;
+          // History does not identify the request that produced each turn.
+          // Keep the interrupted draft and its retry key until a send receipt
+          // identifies the completed exchange, or the user clears the draft.
           _anchor = anchor;
           _exchanges.clear();
           _resolvedActions.clear();
@@ -270,6 +271,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     } on Object catch (error) {
       if (!mounted || session.isCancelled) return;
       final failure = ApiFailure.from(error);
+      if (anchor == null &&
+          widget.conversationId != null &&
+          failure is ProblemFailure &&
+          failure.status == 404) {
+        _resetAfterClear(consumeLink: false);
+        context.replace(AppRoutes.assistant);
+        return;
+      }
       setState(() {
         _error = error;
         _savedOriginUnavailable =
@@ -1140,20 +1149,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _stop() {
     final generation = _generation;
     final prompt = _prompt;
-    if (generation == null ||
-        generation.stopped ||
-        prompt == null ||
-        prompt.isEmpty) {
-      return;
+    if (generation == null || generation.stopped) return;
+    // Photo-only sends already retain the attachment in the composer.
+    if (prompt != null && prompt.isNotEmpty) {
+      setState(() {
+        _interrupted = (
+          prompt: prompt,
+          answer: _reply.toString(),
+          canEdit: _generationAllowsEdit,
+        );
+        _prompt = null;
+      });
     }
-    setState(() {
-      _interrupted = (
-        prompt: prompt,
-        answer: _reply.toString(),
-        canEdit: _generationAllowsEdit,
-      );
-      _prompt = null;
-    });
     generation.stop().ignore();
   }
 
@@ -1913,16 +1920,37 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _chooseConversation() async {
+    final session = _cancel;
+    Future<void>? deleting;
     final selection = await showCampusDialog<AssistantConversationChoice>(
       context: context,
-      builder: (_) => AssistantConversations(currentId: _activeConversation),
+      builder: (_) => AssistantConversations(
+        currentId: _activeConversation,
+        deleteCurrent: (id, key) => deleting = ref
+            .read(assistantConversationApiProvider)
+            .delete(id, key, session),
+      ),
     );
     if (!mounted ||
+        session.isCancelled ||
         _busy ||
         _pickingPhotos ||
         _editingPhoto ||
         _choosingDraftAttachment) {
       return;
+    }
+    if (selection == null && deleting != null) {
+      // The picker can close before DELETE completes. Serialize the refresh
+      // behind it even if the response was lost after the server committed.
+      _start();
+      try {
+        await deleting;
+      } on Object {
+        // Reconcile against history below.
+      } finally {
+        if (mounted && !session.isCancelled) setState(() => _busy = false);
+      }
+      if (!mounted || session.isCancelled) return;
     }
     if (selection?.deleted == true) {
       _resetAfterClear(consumeLink: selection!.id == widget.conversationId);
@@ -2024,7 +2052,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         canCompose &&
         !_choosingDraftAttachment &&
         (target == null || preview?.asData?.value != null);
-    final interrupted = _interrupted;
+    // A pin page starts at its anchor. Keep the local draft on the latest
+    // page so even a multi-screen reply cannot displace the pinned row.
+    final interrupted = _anchor == null ? _interrupted : null;
     final latest = _exchanges.firstOrNull;
     // A completed exchange has no draft bytes to restore. Never present a
     // text-only retry as a retry of a prompt that included photos.
