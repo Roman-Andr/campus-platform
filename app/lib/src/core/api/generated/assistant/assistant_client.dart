@@ -35,6 +35,7 @@ import 'models/assistant_temporary_input.dart'
 import 'models/assistant_temporary_options.dart'
     as models
     show AssistantTemporaryOptions;
+import 'models/attachment_approval.dart' as models show AttachmentApproval;
 import 'models/campus_day.dart' as models show CampusDay;
 import 'models/gallery_selection.dart' as models show GallerySelection;
 import 'models/page_assistant_conversation_output.dart'
@@ -757,6 +758,52 @@ class AssistantClient {
       );
       yield* _readEvents((response.data as ResponseBody).stream);
     }(), _cancelToken.cancel);
+  }
+
+  /// Confirm Assistant Photo
+  ///
+  /// Confirm the exact displayed photo and listing for asynchronous attachment.
+  Future<models.AssistantActionCard> confirmAssistantPhoto({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+    required models.AttachmentApproval body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/confirm-photo",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Confirm Assistant Action

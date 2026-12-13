@@ -8,10 +8,15 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../data/assistant_photos.dart';
 
+final assistantPhotoImageProvider = Provider<ImageProvider Function(String)>(
+  (ref) => NetworkImage.new,
+);
+
 class AssistantPhotoView extends ConsumerStatefulWidget {
-  const AssistantPhotoView({required this.id, super.key});
+  const AssistantPhotoView({required this.id, this.onReady, super.key});
 
   final String id;
+  final VoidCallback? onReady;
 
   @override
   ConsumerState<AssistantPhotoView> createState() => _AssistantPhotoViewState();
@@ -19,7 +24,8 @@ class AssistantPhotoView extends ConsumerStatefulWidget {
 
 class _AssistantPhotoViewState extends ConsumerState<AssistantPhotoView> {
   final _cancel = CancelToken();
-  NetworkImage? _image;
+  ImageProvider? _image;
+  bool _rendered = false;
   bool _failed = false;
 
   @override
@@ -33,7 +39,10 @@ class _AssistantPhotoViewState extends ConsumerState<AssistantPhotoView> {
       final photo = await ref
           .read(assistantPhotosProvider)
           .get(widget.id, _cancel);
-      if (mounted) setState(() => _image = NetworkImage(photo.previewUrl));
+      if (mounted) {
+        final image = ref.read(assistantPhotoImageProvider)(photo.previewUrl);
+        setState(() => _image = image);
+      }
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
@@ -55,6 +64,18 @@ class _AssistantPhotoViewState extends ConsumerState<AssistantPhotoView> {
         image: image,
         fit: BoxFit.cover,
         semanticLabel: context.l10n.assistantPhoto,
+        frameBuilder: (context, child, frame, synchronous) {
+          if (frame != null || synchronous) {
+            if (!_rendered && widget.onReady != null) {
+              _rendered = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) widget.onReady?.call();
+              });
+            }
+            return child;
+          }
+          return const PhotoPlaceholder();
+        },
         errorBuilder: (context, error, trace) =>
             const PhotoPlaceholder(icon: Icons.broken_image_outlined),
       ),
