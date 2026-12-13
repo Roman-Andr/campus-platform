@@ -52,7 +52,9 @@ from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.photo_assignment import (
     ATTACH_FAILED,
     ATTACH_PHOTO,
+    HELP_PHOTO_DRAFT,
     PHOTO_DRAFT,
+    PHOTO_DRAFT_KINDS,
     PHOTO_OPERATIONS,
     choose_photo,
     queue_attachment,
@@ -92,6 +94,7 @@ ACTION_LABELS = {
     DRAFT: N_("Send this message"),
     ATTACH_PHOTO: N_("Attach this photo"),
     PHOTO_DRAFT: N_("Create a private giveaway draft with this photo"),
+    HELP_PHOTO_DRAFT: N_("Create a private help request draft with this photo"),
     EDIT_LISTING: N_("Edit my listing"),
 }
 CONSEQUENCES = {
@@ -115,7 +118,10 @@ CONSEQUENCES = {
     EDIT_GALLERY: N_("Choose photos yourself, then confirm the displayed gallery."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
     ATTACH_PHOTO: N_("People who can see this listing will be able to see this photo."),
-    PHOTO_DRAFT: N_("Only you can see this draft. Edit and publish it separately."),
+    **dict.fromkeys(
+        PHOTO_DRAFT_KINDS,
+        N_("Only you can see this draft. Edit and publish it separately."),
+    ),
     EDIT_LISTING: N_("Only the title and description shown here can change."),
 }
 CHANGED = ProblemType(
@@ -195,6 +201,9 @@ class AssistantActionParameters(BaseModel):
     timezone: str | None = None
     interaction_id: UUID | None = None
     photo_id: UUID | None = None
+    listing_version: int | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     gallery: AssistantGalleryPreview | SkipJsonSchema[None] = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -232,6 +241,8 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
         else None
     )
     parameters = AssistantActionParameters.model_validate(row.parameters)
+    if row.operation == HELP_PHOTO_DRAFT and state == ActionState.EXECUTED:
+        parameters.listing_version = row.target_version
     if preview is not None:
         parameters.text = legacy_preview(preview, locale)
     failure = row.failure
@@ -609,6 +620,22 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             "additionalProperties": False,
         },
     )
+    catalog[HELP_PHOTO_DRAFT] = Operation(
+        "",
+        "",
+        "Propose a new private help request draft with the user's single photo "
+        "only on explicit request. Supply their title and description, never "
+        "a photo ID. Do not publish or claim success.",
+        {
+            "type": "object",
+            "properties": {
+                key: operations[PUBLISH_HELP].schema["properties"][key]
+                for key in ("title", "description")
+            },
+            "required": ["title", "description"],
+            "additionalProperties": False,
+        },
+    )
     catalog[EDIT_GALLERY] = Operation(
         "",
         "",
@@ -731,9 +758,9 @@ class MemberDomain:
             session, key, CANCEL_RESOURCE, {"booking_id": str(booking_id)}
         )
 
-    async def queue_giveaway_photo_draft(
+    async def _create_giveaway_photo_draft(
         self, session: AsyncSession, row: AssistantAction
-    ) -> None:
+    ) -> tuple[UUID, int]:
         operation = self.operations[PUBLISH_GIVEAWAY]
         if (
             operation.method != "post"
@@ -753,10 +780,28 @@ class MemberDomain:
         )
         if listing["kind"] != "giveaway" or listing["status"] != "draft":
             raise ProblemError(ATTACH_FAILED)
-        target = (UUID(listing["id"]), listing["version"])
-        await queue_attachment(
-            session, self.request.app.state.settings, self.user_id, row, target=target
-        )
+        return UUID(listing["id"]), int(listing["version"])
+
+    async def queue_photo_draft(
+        self, session: AsyncSession, row: AssistantAction
+    ) -> None:
+        from campus.modules.listings import create_private_help_draft  # noqa: PLC0415
+
+        settings = self.request.app.state.settings
+        if row.operation == HELP_PHOTO_DRAFT:
+            draft = await create_private_help_draft(
+                session,
+                settings,
+                self.user_id,
+                row.target_label,
+                row.parameters["text"],
+            )
+            target = (draft.id, draft.version)
+        elif row.operation == PHOTO_DRAFT:
+            target = await self._create_giveaway_photo_draft(session, row)
+        else:
+            raise ProblemError(ATTACH_FAILED)
+        await queue_attachment(session, settings, self.user_id, row, target=target)
         # The proposal changes target only after draft and queue staging succeed.
         row.target_id, row.target_version = target
 
@@ -1026,7 +1071,7 @@ class Proposals:
         from campus.modules.listings import locked  # noqa: PLC0415
 
         parameters: dict[str, Any] = {}
-        if name == PHOTO_DRAFT:
+        if name in PHOTO_DRAFT_KINDS:
             title = aliases.restore(arguments["title"]).strip()
             description = aliases.restore(arguments["description"]).strip()
             if (
@@ -1037,7 +1082,7 @@ class Proposals:
                 or len(title) > self.settings.listing_title_max_length
                 or len(description) > self.settings.listing_description_max_length
             ):
-                raise ValueError("Invalid giveaway draft text")
+                raise ValueError("Invalid photo draft text")
             target_id, label, version = key, title, None
             parameters["text"] = description
         else:
@@ -1392,8 +1437,8 @@ async def confirm_action(
         async with session.begin_nested():
             await _check_confirmation_target(domain, session, row)
             is_photo = row.operation in PHOTO_OPERATIONS
-            if row.operation == PHOTO_DRAFT:
-                await domain.queue_giveaway_photo_draft(session, row)
+            if row.operation in PHOTO_DRAFT_KINDS:
+                await domain.queue_photo_draft(session, row)
             elif row.operation == ATTACH_PHOTO:
                 await queue_attachment(
                     session, request.app.state.settings, principal.user_id, row

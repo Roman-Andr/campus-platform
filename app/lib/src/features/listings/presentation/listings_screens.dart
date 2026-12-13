@@ -41,6 +41,7 @@ import 'components/listing_translation.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
+import 'help_screen.dart' show HelpDraftOwnerActions;
 import 'interaction_widgets.dart';
 import 'item_listing_screen.dart';
 import 'lesson_widgets.dart';
@@ -913,6 +914,9 @@ class ListingOwnerActions extends ConsumerWidget {
                     (user?.accountType == UserOutputAccountType.employee &&
                         item.audience == Audience.community))));
     final draft = item.status == ListingStatus.draft;
+    if (draft && item.kind == 'help') {
+      return HelpDraftOwnerActions(key: ValueKey(item.id), listing: item);
+    }
     final canRepublish = draft || item.status == ListingStatus.expired;
     final foodLimit = item.isFood && canRepublish
         ? ref
