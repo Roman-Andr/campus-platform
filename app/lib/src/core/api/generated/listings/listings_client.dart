@@ -14,6 +14,9 @@ import 'models/exchange_input.dart' as models show ExchangeInput;
 import 'models/exchange_offer_input.dart' as models show ExchangeOfferInput;
 import 'models/exchange_offer_list.dart' as models show ExchangeOfferList;
 import 'models/giveaway_input.dart' as models show GiveawayInput;
+import 'models/help_draft_publication_input.dart'
+    as models
+    show HelpDraftPublicationInput;
 import 'models/help_request_input.dart' as models show HelpRequestInput;
 import 'models/interaction_cancellation_preview.dart'
     as models
@@ -196,6 +199,50 @@ class ListingsClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/listings/help-requests",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Publish Help Draft
+  ///
+  /// Publish an owned private Help draft with its explicit relevance deadline.
+  Future<models.ListingOutput> publishHelpDraft({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required models.HelpDraftPublicationInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" +
+          Uri.encodeComponent(listingId) +
+          "/publish-help-draft",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

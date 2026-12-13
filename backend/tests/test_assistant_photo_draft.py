@@ -10,13 +10,14 @@ from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
 from campus.core import clock
+from campus.core.deadlines import Deadline
 from campus.core.outbox import OutboxMessage
 from campus.core.storage import Storage
 from campus.modules.ai import photo_assignment
-from campus.modules.ai.photo_assignment import ATTACH_JOB, PHOTO_DRAFT
+from campus.modules.ai.photo_assignment import ATTACH_JOB, HELP_PHOTO_DRAFT, PHOTO_DRAFT
 from campus.modules.files import File
 from campus.modules.identity import User
-from campus.modules.listings import Listing
+from campus.modules.listings import Listing, ListingEvent
 from tests.test_assistant import URL, allow_actions, configure, headers_for, script
 from tests.test_assistant_photo_attachment import approval as confirm_existing
 from tests.test_assistant_photo_attachment import work
@@ -27,16 +28,28 @@ from tests.test_profile import Account
 __all__ = ["auth", "borrower", "owner", "places"]
 
 
-async def approval(account: Account, action: str, photo: str, conversation: str) -> Any:
+async def approval(
+    account: Account,
+    action: str,
+    photo: str,
+    conversation: str,
+    *,
+    help_draft: bool = False,
+) -> Any:
+    endpoint = "confirm-help-photo-draft" if help_draft else "confirm-photo-draft"
     return await account.auth.client.post(
-        f"/api/v1/me/assistant/actions/{action}/confirm-photo-draft",
+        f"/api/v1/me/assistant/actions/{action}/{endpoint}",
         headers=headers_for(account.headers),
         json={"photo_id": photo, "conversation_id": conversation},
     )
 
 
 async def proposal(
-    account: Account, photo: str, monkeypatch: pytest.MonkeyPatch
+    account: Account,
+    photo: str,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    help_draft: bool = False,
 ) -> tuple[dict[str, Any], str]:
     await allow_actions(account)
     configure(
@@ -47,13 +60,109 @@ async def proposal(
         s3_access_key=SecretStr("test-key"),
         s3_secret_key=SecretStr("test-secret"),
     )
-    script(monkeypatch, (PHOTO_DRAFT, {"title": "Lamp", "description": "Free lamp"}))
+    operation = HELP_PHOTO_DRAFT if help_draft else PHOTO_DRAFT
+    script(monkeypatch, (operation, {"title": "Lamp", "description": "Free lamp"}))
+    prompt = (
+        "Draft a help request with it" if help_draft else "Draft a giveaway with it"
+    )
     exchange = await photo_message(
-        account.auth, headers_for(account.headers), [photo], "Draft a giveaway with it"
+        account.auth, headers_for(account.headers), [photo], prompt
     )
     [card] = exchange["actions"]
     history = await account.auth.client.get(URL, headers=account.headers)
     return card, history.json()["conversation_id"]
+
+
+async def test_help_photo_draft_remains_private_until_separate_publication(
+    owner: Account, borrower: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = owner.auth.db
+    storage_config(owner.auth)
+    photo = await upload(owner)
+    card, thread = await proposal(owner, photo, monkeypatch, help_draft=True)
+    assert card["operation"] == HELP_PHOTO_DRAFT
+    assert card["state"] == "proposed"
+    assert await db.scalar(select(func.count()).select_from(Listing)) == 0
+    assert (await approval(owner, card["id"], photo, thread)).status_code == 404
+    assert (
+        await approval(borrower, card["id"], photo, thread, help_draft=True)
+    ).status_code == 404
+    other = str(UUID(int=1))
+    assert (
+        await approval(owner, card["id"], other, thread, help_draft=True)
+    ).status_code == 404
+    first, duplicate = await asyncio.gather(
+        approval(owner, card["id"], photo, thread, help_draft=True),
+        approval(owner, card["id"], photo, thread, help_draft=True),
+    )
+    assert first.status_code == duplicate.status_code == 200, first.text
+    assert first.json() == duplicate.json()
+    assert first.json()["state"] == "confirmed"
+    path = f"/{first.json()['target_id']}"
+    ident = UUID(first.json()["target_id"])
+    assert await db.scalar(select(func.count()).select_from(Listing)) == 1
+    assert (
+        await db.scalar(
+            select(func.count())
+            .select_from(OutboxMessage)
+            .where(OutboxMessage.topic == ATTACH_JOB)
+        )
+        == 1
+    )
+    assert (
+        await db.scalar(select(Deadline.id).where(Deadline.key == f"listing:{ident}"))
+        is None
+    )
+    assert list(
+        await db.scalars(
+            select(ListingEvent.action).where(ListingEvent.listing_id == ident)
+        )
+    ) == ["draft_created"]
+    assert (await request(borrower, "GET", path)).status_code == 404
+    assert (await request(borrower, "GET", f"{path}/photos")).status_code == 404
+    assert (await request(owner, "POST", f"{path}/publish")).status_code == 409
+
+    copied: list[str] = []
+
+    def copy(_storage: Storage, source: str, _destination: str) -> None:
+        copied.append(source.rsplit("/", 1)[1])
+
+    monkeypatch.setattr(Storage, "copy_photo_variant", copy)
+    monkeypatch.setattr(
+        photo_assignment, "get_settings", lambda: owner.auth.app.state.settings
+    )
+    await work(owner, card["id"])
+    await work(owner, card["id"], attempt=2)
+    assert copied == ["photo", "preview"]
+    final = await approval(owner, card["id"], photo, thread, help_draft=True)
+    assert final.json()["state"] == "executed"
+    draft = (await request(owner, "GET", path)).json()
+    assert final.json()["parameters"]["listing_version"] == draft["version"]
+    assert (draft["kind"], draft["status"], draft["expires_at"]) == (
+        "help",
+        "draft",
+        None,
+    )
+    photos = (await request(owner, "GET", f"{path}/photos")).json()["items"]
+    assert [item["id"] for item in photos] == [card["id"]]
+
+    categories = (await request(owner, "GET", "/categories")).json()["items"]
+    publication = await request(
+        owner,
+        "POST",
+        f"{path}/publish-help-draft",
+        {
+            "version": draft["version"],
+            "title": "Need a hand",
+            "description": "Help carry a lamp",
+            "category_id": categories[0]["id"],
+            "actual_until": (clock.now() + timedelta(days=1)).isoformat(),
+        },
+    )
+    assert publication.status_code == 200, publication.text
+    assert publication.json()["status"] == "active"
+    public_photos = (await request(borrower, "GET", f"{path}/photos")).json()["items"]
+    assert [item["id"] for item in public_photos] == [card["id"]]
 
 
 async def test_confirmed_photo_draft_stays_private(

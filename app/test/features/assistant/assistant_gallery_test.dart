@@ -13,6 +13,7 @@ import 'package:campus/src/features/assistant/presentation/assistant_screen.dart
 import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/create_listing_screen.dart';
+import 'package:campus/src/features/listings/presentation/help_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,7 @@ Widget _screen(
   AuthStorage? storage,
   _TestStatus? auth,
   bool editorHarness = false,
+  String galleryListing = 'my-listing',
 }) {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
@@ -89,7 +91,7 @@ Widget _screen(
         itemDraftSessionProvider.overrideWith((_, _) => ('synthetic', null)),
         itemDraftStoreProvider.overrideWithValue(InMemoryItemDraftStore()),
       ],
-      listingPhotosProvider('my-listing').overrideWith(
+      listingPhotosProvider(galleryListing).overrideWith(
         (_) async => [
           for (final id in current)
             PhotoOutput(
@@ -131,7 +133,11 @@ Future<void> _untilVisible(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
-FakeHttpAdapter _executedDraft() => FakeHttpAdapter()
+FakeHttpAdapter _executedDraft({
+  String operation = assistantGiveawayPhotoDraftOperation,
+  String id = 'exact-giveaway-draft',
+  int? listingVersion,
+}) => FakeHttpAdapter()
   ..reply(200, {
     'conversation_id': _conversation,
     'items': [
@@ -147,11 +153,14 @@ FakeHttpAdapter _executedDraft() => FakeHttpAdapter()
           {
             ..._card,
             'id': 'draft-action',
-            'operation': assistantGiveawayPhotoDraftOperation,
-            'target_id': 'exact-giveaway-draft',
+            'operation': operation,
+            'target_id': id,
             'target_label': 'A private giveaway',
             'state': 'executed',
-            'parameters': {'text': 'Private proposal'},
+            'parameters': {
+              'text': 'Private proposal',
+              'listing_version': ?listingVersion,
+            },
           },
         ],
       },
@@ -162,6 +171,71 @@ FakeHttpAdapter _executedDraft() => FakeHttpAdapter()
   });
 
 void main() {
+  for (final version in [2, 3]) {
+    testWidgets(
+      'Help photo draft checks exact version before opening ($version)',
+      (tester) async {
+        const id = 'exact-help-draft';
+        final api =
+            _executedDraft(
+                operation: assistantHelpPhotoDraftOperation,
+                id: id,
+                listingVersion: 2,
+              )
+              ..reply(200, {
+                ...listingJson(id: id, status: 'draft', kind: 'help'),
+                'version': version,
+              })
+              ..reply(200, {
+                ...listingJson(id: id, kind: 'help'),
+                'version': 3,
+              });
+        final storage = AuthStorage(campusSecureStorage, isWeb: true);
+        await storage.write(const AuthToken(accessToken: 'help-account-a'));
+        final auth = _TestStatus();
+        await tester.pumpWidget(
+          _screen(
+            api,
+            ['confirmed-photo'],
+            galleryListing: id,
+            storage: storage,
+            auth: auth,
+            editorHarness: true,
+          ),
+        );
+        final open = find.text('Open private draft');
+        await _untilVisible(tester, open);
+        await Scrollable.ensureVisible(tester.element(open), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(open.hitTestable());
+        if (version != 2) {
+          await _untilVisible(
+            tester,
+            find.text('This private draft is no longer available.'),
+          );
+          expect(find.byType(CreateHelpScreen), findsNothing);
+          expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+          return;
+        }
+        final editor = find.byType(CreateHelpScreen);
+        await _untilVisible(tester, editor);
+        expect(find.byKey(const Key('listing-gallery')), findsOneWidget);
+        expect(find.byKey(const Key('help-deadline')), findsOneWidget);
+        expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+        final publish = find.byKey(const Key('help-publish'));
+        await Scrollable.ensureVisible(tester.element(publish), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(publish.hitTestable());
+        await tester.pumpAndSettle();
+        final sent = api.sent.singleWhere((call) => call.method == 'POST');
+        expect(sent.path, '/api/v1/listings/$id/publish-help-draft');
+        expect(sent.json['version'], 2);
+        expect(sent.json['actual_until'], isNotNull);
+        expect(sent.headers['Idempotency-Key'], isNotEmpty);
+      },
+    );
+  }
+
   for (final (status, author, kind) in [
     ('draft', null, 'giveaway'),
     ('active', null, 'giveaway'),

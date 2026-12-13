@@ -796,6 +796,52 @@ class AssistantClient {
     );
   }
 
+  /// Confirm Assistant Help Photo Draft
+  ///
+  /// Confirm the sealed photo for one new private Help draft.
+  Future<models.AssistantActionCard> confirmAssistantHelpPhotoDraft({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+    required models.AttachmentApproval body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/confirm-help-photo-draft",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Confirm Assistant Action
   ///
   /// Apply the immutable proposal once after the user selects Confirm.

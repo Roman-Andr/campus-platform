@@ -2403,5 +2403,8 @@ msgstr "Открепите одно сообщение, чтобы закреп�
 msgid "Create a private giveaway draft with this photo"
 msgstr "Создать приватный черновик выдачи с этим фото"
 
+msgid "Create a private help request draft with this photo"
+msgstr "Создать приватный черновик запроса о помощи с этим фото"
+
 msgid "Only you can see this draft. Edit and publish it separately."
 msgstr "Этот черновик виден только вам. Отредактируйте и опубликуйте его отдельно."

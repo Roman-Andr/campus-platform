@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:dio/dio.dart' show Options;
+import 'package:dio/dio.dart' show CancelToken, Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -400,6 +400,27 @@ class ListingPublisher {
         .listings
         .publishHelpRequest(body: body, options: options);
     if (_ref.mounted) _refreshListingViews(_ref.invalidate);
+  }
+
+  Future<void> publishHelpDraft(
+    String id,
+    HelpDraftPublicationInput body, {
+    required Options options,
+    required CancelToken cancelToken,
+  }) async {
+    await _ref
+        .read(campusApiProvider)
+        .listings
+        .publishHelpDraft(
+          listingId: id,
+          body: body,
+          options: options,
+          cancelToken: cancelToken,
+        );
+    if (_ref.mounted && !cancelToken.isCancelled) {
+      _ref.invalidate(listingProvider(id));
+      _refreshListingViews(_ref.invalidate);
+    }
   }
 
   Future<void> edit(String id, ListingEdit body) async {

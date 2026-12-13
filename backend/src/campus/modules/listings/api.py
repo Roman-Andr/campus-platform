@@ -147,6 +147,7 @@ from campus.modules.listings.service import (
     accepted_interactions,
     active_offer,
     active_waitlist,
+    append_event,
     author_response_due_at,
     cancel_listing_by_author,
     cancel_purchase,
@@ -1304,6 +1305,46 @@ async def publish_loan(
     if not data.draft:
         await expiry_deadline(session, listing)
     return ListingOutput.model_validate(listing)
+
+
+async def create_private_help_draft(
+    session: AsyncSession,
+    settings: Settings,
+    owner_id: UUID,
+    title: str,
+    description: str,
+) -> Listing:
+    """Stage a private Help draft in the confirmed photo transaction."""
+    user = await lock_affiliation_user(session, owner_id)
+    if (
+        not user.profile_complete
+        or user.city_id is None
+        or user.deletion_due_at is not None
+    ):
+        raise ProblemError(FORBIDDEN)
+    audience = (
+        Audience.COMMUNITY
+        if user.account_type == AccountType.EMPLOYEE
+        else Audience.STUDENTS
+    )
+    check_text(title, description, settings)
+    await check_publish_access(session, user, Visibility.CITY, audience, draft=True)
+    listing = Listing(
+        author_id=owner_id,
+        author_dormitory_id=user.dormitory_id,
+        kind="help",
+        title=title,
+        description=description,
+        visibility=Visibility.CITY,
+        audience=audience,
+        city_id=user.city_id,
+        status=ListingStatus.DRAFT,
+    )
+    session.add(listing)
+    await session.flush()
+    # History only: no publication quota, public index, notice or deadline.
+    append_event(session, listing, owner_id, "draft_created", None, via_assistant=True)
+    return listing
 
 
 @router.post("/help-requests", status_code=201)
