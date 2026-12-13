@@ -5870,6 +5870,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».';
 
   @override
+  String get assistantShareDocumentUnavailable =>
+      'Не удалось прочитать переданный документ. Попробуйте ещё раз через «Выбрать документ».';
+
+  @override
   String get assistantPinLimit =>
       'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.';
 

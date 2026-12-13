@@ -25,6 +25,7 @@ import '../../listings/application/listings.dart';
 import '../../listings/presentation/create_listing_screen.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/assistant_share.dart';
+import '../application/assistant_share_document.dart';
 import '../data/assistant_api.dart';
 import '../data/assistant_generation.dart';
 import '../data/assistant_photo_raster.dart';
@@ -95,6 +96,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   AssistantQuoteDraft? _quote;
   bool _choosingDraftAttachment = false;
   Route<dynamic>? _privateDraftRoute;
+  CancelToken? _sharedDocumentPreviewCancel;
   String? _cursor;
   AssistantPins? _pins;
   AssistantHistoryOrigin? _anchor;
@@ -158,6 +160,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void dispose() {
     _cancel.cancel();
+    _sharedDocumentPreviewCancel?.cancel();
     final modal = _privateDraftRoute;
     if (modal != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -496,9 +499,124 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  Future<void> _previewSharedDocument(AssistantSharedDraft shared) async {
+    final offer = shared.document;
+    final status = ref.read(authStatusProvider).asData?.value;
+    final owner = _shareOwner(status);
+    if (offer == null ||
+        owner == null ||
+        !identical(owner, shared.owner) ||
+        _clearForeignDraft(status) ||
+        _choosingDraftAttachment ||
+        _document != null ||
+        _busy ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _consentRequired ||
+        _anchor != null ||
+        !ref.read(networkStatusProvider) ||
+        ModalRoute.isCurrentOf(context) != true ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    final inbox = ref.read(assistantSharedDraftProvider.notifier);
+    if (!inbox.dismiss(shared, owner)) return;
+    _bindDraftSession(owner);
+    final session = _cancel;
+    final request = CancelToken();
+    _sharedDocumentPreviewCancel = request;
+    Route<dynamic>? sharedModal;
+    final foreground = AppLifecycleListener(
+      onInactive: () {
+        request.cancel();
+        offer.discard().ignore();
+        final modal = sharedModal;
+        if (modal != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (modal.isActive) modal.navigator?.removeRoute(modal);
+          });
+        }
+      },
+    );
+    final l = context.l10n;
+    bool current() =>
+        mounted &&
+        !request.isCancelled &&
+        !session.isCancelled &&
+        identical(session, _cancel) &&
+        _ownsDraftSession(owner) &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    bool visible() => current() && ModalRoute.isCurrentOf(context) == true;
+    setState(() => _choosingDraftAttachment = true);
+    try {
+      final format = switch (offer.mime) {
+        'application/pdf' => AssistantDocumentFormat.pdf,
+        'text/plain' => AssistantDocumentFormat.txt,
+        _ => AssistantDocumentFormat.docx,
+      };
+      final preview = await _extractSharedDocument(
+        offer,
+        format,
+        request,
+        visible,
+      );
+      if (preview == null || !visible()) return;
+      final draft = await _showPrivateDraftDialog<AssistantDocumentDraft>(
+        request,
+        onRoute: (modal) => sharedModal = modal,
+        builder: (_) => AssistantDocumentDialog(
+          name: l.assistantDocumentPreview,
+          preview: preview,
+        ),
+      );
+      if (visible() && draft != null && _document == null) {
+        setState(() => _document = draft);
+      }
+    } on Object catch (error) {
+      if (!mounted || !visible()) return;
+      final failure = ApiFailure.from(error);
+      final status = failure is ProblemFailure ? failure.problem.status : null;
+      final message = switch (error) {
+        AssistantSharedDocumentUnavailable() =>
+          l.assistantShareDocumentUnavailable,
+        _ when status == 413 => l.assistantDocumentTooLarge,
+        _ when status == 415 || status == 422 => l.assistantDocumentNoText,
+        _ => _failureMessage(l, error),
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      offer.discard().ignore();
+      foreground.dispose();
+      if (identical(_sharedDocumentPreviewCancel, request)) {
+        _sharedDocumentPreviewCancel = null;
+        if (mounted && identical(session, _cancel)) {
+          setState(() => _choosingDraftAttachment = false);
+        }
+      }
+    }
+  }
+
+  Future<AssistantDocumentPreview?> _extractSharedDocument(
+    AssistantSharedDocumentOffer offer,
+    AssistantDocumentFormat format,
+    CancelToken request,
+    bool Function() visible,
+  ) async {
+    final bytes = await offer.read();
+    if (!visible()) return null;
+    if (bytes == null) throw const AssistantSharedDocumentUnavailable();
+    return ref.read(assistantDocumentPreviewProvider)(
+      fileFormat: format,
+      body: bytes,
+      cancelToken: request,
+    );
+  }
+
   Future<T?> _showPrivateDraftDialog<T>(
     CancelToken session, {
     required WidgetBuilder builder,
+    void Function(Route<dynamic>)? onRoute,
   }) async {
     final navigator = Navigator.of(context, rootNavigator: true);
     final gone = Completer<void>();
@@ -517,6 +635,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ),
     );
     _privateDraftRoute = modal;
+    onRoute?.call(modal);
     try {
       return await navigator.push(modal);
     } finally {
@@ -1381,6 +1500,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
     _draftSessionOwner = null;
     _historyOwner = null;
+    _sharedDocumentPreviewCancel?.cancel();
+    _sharedDocumentPreviewCancel = null;
     _uploadCancel?.cancel();
     _uploadCancel = null;
     if (_generation case final generation?) generation.close().ignore();
@@ -1491,6 +1612,48 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sharedDocumentReview(AssistantSharedDraft shared, bool canCompose) {
+    final l = context.l10n;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(CampusSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.assistantDocumentUploadDisclosure),
+            Wrap(
+              spacing: CampusSpace.xs,
+              children: [
+                FilledButton(
+                  onPressed:
+                      canCompose &&
+                          !_choosingDraftAttachment &&
+                          _document == null
+                      ? () => _previewSharedDocument(shared)
+                      : null,
+                  child: Text(l.assistantDocumentPreview),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final owner = _shareOwner(
+                      ref.read(authStatusProvider).asData?.value,
+                    );
+                    if (ref
+                        .read(assistantSharedDraftProvider.notifier)
+                        .dismiss(shared, owner)) {
+                      shared.document?.discard().ignore();
+                    }
+                  },
+                  child: Text(l.assistantShareKeep),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -2004,7 +2167,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               ),
             if (shared != null && identical(shareOwner, shared.owner))
-              if (shared.image == null)
+              if (shared.document != null)
+                _sharedDocumentReview(shared, canCompose)
+              else if (shared.image == null)
                 _sharedTextReview(shared, canCompose)
               else
                 _sharedPhotoReview(shared, canCompose, sharedPreviewAllowed),

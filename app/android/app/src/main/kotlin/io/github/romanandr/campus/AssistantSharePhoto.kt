@@ -49,7 +49,7 @@ internal object AssistantSharePhoto {
         context: Context,
         source: Source,
         configuredMax: Int,
-        ticket: AssistantSharePhotoWorker.Ticket,
+        ticket: AssistantSharePhotoWorker.Ticket<*>,
     ): Photo? {
         val cancel = ticket.signal
         val max = minOf(MAX_BYTES, configuredMax)
