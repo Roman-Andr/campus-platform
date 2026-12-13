@@ -9,8 +9,8 @@ import java.io.IOException
 
 /** Process-wide lane: a provider that ignores cancellation cannot grow a queue. */
 internal object AssistantSharePhotoWorker {
-    internal class Ticket(
-        var completion: ((AssistantSharePhoto.Photo?) -> Unit)?,
+    internal class Ticket<T : Any>(
+        var completion: ((T?) -> Unit)?,
     ) {
         val signal = CancellationSignal()
         @Volatile var canceled = false
@@ -21,28 +21,35 @@ internal object AssistantSharePhotoWorker {
 
         fun useDescriptor(resource: Closeable) = attach(this, resource, stream = false)
         fun useStream(resource: Closeable) = attach(this, resource, stream = true)
+        fun clearCompletion() { completion = null }
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var active: Ticket? = null
+    private var active: Ticket<*>? = null
 
-    @Synchronized
     fun start(
         application: Context,
         source: AssistantSharePhoto.Source,
         limit: Int,
         completion: (AssistantSharePhoto.Photo?) -> Unit,
-    ): Ticket? {
+    ): Ticket<AssistantSharePhoto.Photo>? =
+        start({ AssistantSharePhoto.read(application, source, limit, it) }, completion)
+
+    @Synchronized
+    fun <T : Any> start(
+        read: (Ticket<T>) -> T?,
+        completion: (T?) -> Unit,
+    ): Ticket<T>? {
         if (active != null) return null
         val ticket = Ticket(completion)
         active = ticket
         Thread({
-            var photo: AssistantSharePhoto.Photo? = null
+            var bytes: T? = null
             try {
-                photo = AssistantSharePhoto.read(application, source, limit, ticket)
+                bytes = read(ticket)
             } finally {
                 stopReading(ticket)
-                val delivered = photo
+                val delivered = bytes
                 main.post { takeCompletion(ticket)?.invoke(delivered) }
             }
         }, "campus-share-read").start()
@@ -50,18 +57,18 @@ internal object AssistantSharePhotoWorker {
     }
 
     @Synchronized
-    private fun attach(ticket: Ticket, resource: Closeable, stream: Boolean): Boolean {
+    private fun attach(ticket: Ticket<*>, resource: Closeable, stream: Boolean): Boolean {
         if (ticket.canceled) return false
         if (stream) ticket.stream = resource else ticket.descriptor = resource
         return true
     }
 
     @Synchronized
-    private fun takeCompletion(ticket: Ticket): ((AssistantSharePhoto.Photo?) -> Unit)? =
+    private fun <T : Any> takeCompletion(ticket: Ticket<T>): ((T?) -> Unit)? =
         ticket.completion.also { ticket.completion = null }
 
     @Synchronized
-    private fun stopReading(ticket: Ticket) {
+    private fun stopReading(ticket: Ticket<*>) {
         ticket.reading = false
         ticket.descriptor = null
         ticket.stream = null
@@ -69,8 +76,8 @@ internal object AssistantSharePhotoWorker {
     }
 
     @Synchronized
-    fun cancel(ticket: Ticket) {
-        ticket.completion = null
+    fun cancel(ticket: Ticket<*>) {
+        ticket.clearCompletion()
         if (ticket.canceled) return
         ticket.canceled = true
         if (!ticket.reading) return
@@ -105,12 +112,12 @@ internal object AssistantSharePhotoWorker {
     }
 
     @Synchronized
-    private fun endCleanup(ticket: Ticket) {
+    private fun endCleanup(ticket: Ticket<*>) {
         ticket.cleanup--
         release(ticket)
     }
 
-    private fun release(ticket: Ticket) {
+    private fun release(ticket: Ticket<*>) {
         if (active === ticket && !ticket.reading && ticket.cleanup == 0) active = null
     }
 

@@ -35,6 +35,10 @@ internal class AssistantShareInbox<T> {
 
     fun owns(owner: String) = session == owner
 
+    fun discardIf(matches: (T) -> Boolean) {
+        if (pending?.let { matches(it.payload) } == true) pending = null
+    }
+
     fun clear() {
         pending = null
         session = null
