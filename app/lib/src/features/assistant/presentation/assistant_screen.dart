@@ -1501,7 +1501,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               children: [
                 FilledButton(
                   onPressed:
-                      canCompose && !_choosingDraftAttachment && _document == null
+                      canCompose &&
+                          !_choosingDraftAttachment &&
+                          _document == null
                       ? () => _previewSharedDocument(shared)
                       : null,
                   child: Text(l.assistantDocumentPreview),
