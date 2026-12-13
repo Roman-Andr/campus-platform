@@ -4364,6 +4364,7 @@
   "@telegramSignInUnavailable": {
     "description": "Error when Telegram sign-in is disabled."
   },
+  "foodReplacementLifetime": "New food availability (minutes)",
   "foodLifetime": "Food availability (minutes)",
   "foodLifetimeLimit": "Default and maximum: {minutes} min",
   "@foodLifetimeLimit": {"placeholders": {"minutes": {"type": "int"}}},

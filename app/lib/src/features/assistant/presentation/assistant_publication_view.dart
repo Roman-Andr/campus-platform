@@ -36,6 +36,9 @@ class AssistantPublicationView extends StatelessWidget {
           Text(
             '${l.helpDeadline}: ${formatCityTime(deadline, timezone: preview.timezone, city: preview.timezone, l10n: l, includeDate: true)}',
           ),
+        // Only food giveaways have a deadline in the publication preview.
+        if (preview.kind == 'giveaway' && preview.deadline != null)
+          Text(l.foodWarning),
         if (preview.kind == 'help')
           Text(
             '${l.listingEditorTerms}: ${switch (preview.pointsDurationMinutes) {

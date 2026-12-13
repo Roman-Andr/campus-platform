@@ -12158,6 +12158,12 @@ abstract class AppLocalizations {
   /// **'Вход через Telegram недоступен. Используйте код из письма.'**
   String get telegramSignInUnavailable;
 
+  /// No description provided for @foodReplacementLifetime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый срок актуальности еды (минуты)'**
+  String get foodReplacementLifetime;
+
   /// No description provided for @foodLifetime.
   ///
   /// In ru, this message translates to:

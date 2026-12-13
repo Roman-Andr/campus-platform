@@ -6947,6 +6947,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Telegram sign-in is unavailable. Use your email code.';
 
   @override
+  String get foodReplacementLifetime => 'New food availability (minutes)';
+
+  @override
   String get foodLifetime => 'Food availability (minutes)';
 
   @override
