@@ -2,12 +2,14 @@
 
 import json
 from collections.abc import AsyncIterator
+from datetime import timedelta
 from io import BytesIO
 from typing import Any
 from zipfile import ZipFile
 
 import httpx2
 import pytest
+import time_machine
 from docx import Document
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -15,6 +17,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from sqlalchemy import select
 
+from campus.core import clock
 from campus.modules.ai import gateway
 from campus.modules.ai.models import AssistantTurn
 from tests.test_assistant import URL, allow_actions, configure, headers_for
@@ -238,16 +241,22 @@ async def test_preview_enforces_streamed_byte_and_account_limits(
         yield b"a" * 12
         yield b"b" * 12
 
-    first = await auth.client.post(
-        f"{PREVIEW}/txt",
-        headers=owner.headers | _BINARY,
-        content=chunks(),
-    )
-    assert first.status_code == 413, first.text
-    assert (await _preview(owner, "txt", b"readable")).status_code == 200
-    limited = await _preview(owner, "txt", b"third")
-    assert limited.status_code == 429, limited.text
-    assert int(limited.headers["Retry-After"]) > 0
+    # Keep the three requests in one fixed UTC rate-limit bucket even
+    # when the wall clock happens to be near the end of a minute.
+    now = clock.now()
+    with time_machine.travel(now, tick=False) as time:
+        first = await auth.client.post(
+            f"{PREVIEW}/txt",
+            headers=owner.headers | _BINARY,
+            content=chunks(),
+        )
+        assert first.status_code == 413, first.text
+        assert (await _preview(owner, "txt", b"readable")).status_code == 200
+        limited = await _preview(owner, "txt", b"third")
+        assert limited.status_code == 429, limited.text
+        assert int(limited.headers["Retry-After"]) > 0
+        time.move_to(now + timedelta(minutes=1), tick=False)
+        assert (await _preview(owner, "txt", b"new minute")).status_code == 200
 
 
 async def test_preview_and_send_enforce_page_and_excerpt_limits(owner: Account) -> None:
