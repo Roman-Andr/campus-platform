@@ -5999,6 +5999,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantContextRemove => 'Remove attached card';
 
   @override
+  String get assistantQuotePick => 'Quote from this reply';
+
+  @override
+  String get assistantQuoteHelp =>
+      'Select up to 400 characters from one fragment. Attaching only adds it to your draft.';
+
+  @override
+  String get assistantQuoteAttach => 'Attach quote';
+
+  @override
+  String get assistantQuoteRemove => 'Remove quote';
+
+  @override
+  String get assistantQuoteUnavailable =>
+      'This reply has no available quote fragments.';
+
+  @override
   String get assistantDocumentChoose => 'Choose a document';
 
   @override
@@ -6949,6 +6966,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get telegramSignInUnavailable =>
       'Telegram sign-in is unavailable. Use your email code.';
+
+  @override
+  String get foodReplacementLifetime => 'New food availability (minutes)';
 
   @override
   String get foodLifetime => 'Food availability (minutes)';

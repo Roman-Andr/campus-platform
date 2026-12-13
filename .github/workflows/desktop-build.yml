@@ -2,6 +2,10 @@ name: Build desktop packages
 
 on:
   workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -25,7 +29,27 @@ jobs:
       run:
         working-directory: app
     steps:
+      - name: Validate requested release tag
+        if: inputs.release_tag != ''
+        working-directory: .
+        shell: bash
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ $TAG =~ ^v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+          persist-credentials: false
+      # Git Bash on windows-2022 no longer always includes unzip.
+      - name: Ensure Flutter can extract the Windows SDK
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            choco install unzip --yes --no-progress
+          fi
+          unzip -v
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -44,10 +68,15 @@ jobs:
             libsecret-1-dev libnotify-dev libayatana-appindicator3-dev desktop-file-utils xvfb xauth xdotool gnome-keyring
       - name: Read package metadata
         shell: bash
+        env:
+          TAG: ${{ inputs.release_tag }}
         run: |
           name="$(awk '/^name:/ { print $2 }' pubspec.yaml)"
           version="$(awk '/^version:/ { print $2 }' pubspec.yaml)"
           [[ "$name" =~ ^[a-z][a-z0-9_]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
+          if [[ -n "$TAG" ]]; then
+            [[ "v${version%+*}" == "$TAG" ]]
+          fi
           echo "APP_NAME=$name" >> "$GITHUB_ENV"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
           echo "ASSET_VERSION=${version/+/-}" >> "$GITHUB_ENV"
@@ -56,11 +85,11 @@ jobs:
         env:
           PLATFORM: ${{ matrix.platform }}
           API_URL: >-
-            ${{ github.event_name == 'push' &&
+            ${{ (github.event_name == 'push' || inputs.release_tag != '') &&
               (vars.CAMPUS_API_URL || 'https://campus.romanandr.ru') ||
               'http://127.0.0.1:8000' }}
           REALTIME_URL: >-
-            ${{ github.event_name == 'push' &&
+            ${{ (github.event_name == 'push' || inputs.release_tag != '') &&
               (vars.CAMPUS_REALTIME_URL || 'wss://campus.romanandr.ru/connection/websocket') ||
               'ws://127.0.0.1:8001/connection/websocket' }}
         run: |
@@ -83,7 +112,7 @@ jobs:
           path: app/build/desktop-packages/*
           if-no-files-found: error
       - name: Start the Linux sign-in stand
-        if: matrix.platform == 'linux' && github.event_name == 'workflow_dispatch'
+        if: matrix.platform == 'linux' && github.event_name == 'workflow_dispatch' && inputs.release_tag == ''
         working-directory: infra
         run: |
           cp .env.example .env
@@ -99,7 +128,7 @@ jobs:
           docker compose run --rm --no-deps migrate campus-seed
       - name: Sign in against the local API on Linux
         timeout-minutes: 8
-        if: matrix.platform == 'linux' && github.event_name == 'workflow_dispatch'
+        if: matrix.platform == 'linux' && github.event_name == 'workflow_dispatch' && inputs.release_tag == ''
         run: |
           export XDG_DATA_HOME="$(mktemp -d)"
           trap 'rm -rf "$XDG_DATA_HOME"' EXIT
@@ -109,6 +138,6 @@ jobs:
               --dart-define=CAMPUS_API_URL=http://127.0.0.1:8000
           '
       - name: Stop the Linux sign-in stand
-        if: always() && matrix.platform == 'linux' && github.event_name == 'workflow_dispatch'
+        if: always() && matrix.platform == 'linux' && github.event_name == 'workflow_dispatch' && inputs.release_tag == ''
         working-directory: infra
         run: docker compose down --volumes
