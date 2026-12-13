@@ -6260,6 +6260,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/messages/{turn_id}/quote-fragments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Assistant Quote Fragments
+     * @description Read quoteable plain fragments from one retained private answer.
+     */
+    get: operations['list_assistant_quote_fragments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/assistant/day': {
     parameters: {
       query?: never;
@@ -7775,6 +7795,8 @@ export interface components {
       context?: components['schemas']['AssistantContextRef'];
       /** Document Excerpt */
       document_excerpt?: string;
+      /** Quote */
+      quote?: components['schemas']['QuoteLocator'];
     };
     /** AssistantListingEditPreview */
     AssistantListingEditPreview: {
@@ -7897,6 +7919,26 @@ export interface components {
        * @default 5
        */
       limit: number;
+    };
+    /** AssistantQuoteFragment */
+    AssistantQuoteFragment: {
+      /** Ordinal */
+      ordinal: number;
+      /** Text */
+      text: string;
+      /** Digest */
+      digest: string;
+    };
+    /** AssistantQuoteFragments */
+    AssistantQuoteFragments: {
+      /**
+       * Version
+       * @default v1
+       * @constant
+       */
+      version: 'v1';
+      /** Fragments */
+      fragments: components['schemas']['AssistantQuoteFragment'][];
     };
     /** AssistantTemporaryContext */
     AssistantTemporaryContext: {
@@ -14199,6 +14241,30 @@ export interface components {
       start?: string | null;
       /** End */
       end?: string | null;
+    };
+    /**
+     * QuoteLocator
+     * @description A half-open Unicode scalar span in a server-issued fragment.
+     */
+    QuoteLocator: {
+      /**
+       * Version
+       * @constant
+       */
+      version: 'v1';
+      /**
+       * Turn Id
+       * Format: uuid
+       */
+      turn_id: string;
+      /** Ordinal */
+      ordinal: number;
+      /** Start */
+      start: number;
+      /** End */
+      end: number;
+      /** Digest */
+      digest: string;
     };
     /**
      * QuoteOutput
@@ -52411,6 +52477,98 @@ export interface operations {
       };
       /** @description Service Unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  list_assistant_quote_fragments: {
+    parameters: {
+      query: {
+        conversation_id: string;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        turn_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantQuoteFragments'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
         headers: {
           [name: string]: unknown;
         };

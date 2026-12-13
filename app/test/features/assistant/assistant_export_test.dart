@@ -104,6 +104,7 @@ class _ExportHistory implements AssistantApi {
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
+    QuoteLocator? quote,
   }) => throw UnimplementedError();
 }
 

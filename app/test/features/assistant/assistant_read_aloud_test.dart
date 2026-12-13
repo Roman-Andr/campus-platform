@@ -97,6 +97,7 @@ class _History implements AssistantApi {
     String? conversationId,
     AssistantContextRef? context,
     String? documentExcerpt,
+    QuoteLocator? quote,
   }) {
     if (!clearedOnSend) throw UnimplementedError();
     return Stream.error(
