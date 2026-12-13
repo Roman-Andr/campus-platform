@@ -5,6 +5,7 @@ from datetime import timedelta
 from uuid import UUID, uuid4
 
 import httpx2
+import pytest
 from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -255,3 +256,39 @@ async def test_reactions_removed_on_real_anonymization_and_whole_chat_purge(
         )
         is None
     )
+
+
+@pytest.mark.parametrize("remove", [False, True])
+async def test_concurrent_reaction_and_message_change(
+    chat_auth: Auth, remove: bool
+) -> None:
+    alice = await account(chat_auth, "edit-author@university.example")
+    bob = await account(chat_auth, "edit-reader@university.example")
+    room = (await create_chat(alice, bob)).json()["id"]
+    target = await message(alice, room)
+    api = chat_auth.client
+    path = f"{ROOT}/{room}/messages/{target}"
+    change = (
+        api.delete(path, headers=keyed(alice))
+        if remove
+        else api.patch(
+            path, json={"text": "Edited synthetic text"}, headers=keyed(alice)
+        )
+    )
+    reaction, result = await asyncio.gather(react(bob, room, target, "like"), change)
+    assert result.status_code == (204 if remove else 200), result.text
+    assert reaction.status_code in ({204, 404} if remove else {204}), reaction.text
+
+    view = await counts(bob, room, target)
+    assert view.status_code == 200, view.text
+    items = view.json()["items"]
+    if remove:
+        assert items == []
+    else:
+        assert items == [
+            {
+                "message_id": target,
+                "counts": [{"kind": "like", "count": 1}],
+                "own_kind": "like",
+            }
+        ]

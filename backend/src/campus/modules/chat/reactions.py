@@ -142,11 +142,13 @@ async def _authorize(
     peer = personal_peer(current, user_id) if place else None
     if peer is not None:
         await serialize_contact_pair(session, user_id, peer)
-    # Same order as personal sends and group membership sync. Confirm current
-    # membership in a fresh statement after waiting for the Chat row lock.
+    # Match send/membership lock order without blocking the FK key-share
+    # needed to write a message version during edit or delete.
     if (
         await session.scalar(
-            select(Chat.id).where(Chat.id == chat_id).with_for_update()
+            select(Chat.id)
+            .where(Chat.id == chat_id)
+            .with_for_update(of=Chat, key_share=True)
         )
         is None
     ):
